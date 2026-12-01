@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only apps signed with the same key as this one can hold it: the Curodav apps hand each other their tokens with it. -->
+    <permission android:name="org.curodav.permission.PAIR" android:protectionLevel="signature" />
+    <uses-permission android:name="org.curodav.permission.PAIR" />
+    <queries>
+        <package android:name="org.curodav.mini" />
+        <package android:name="org.curodav.plack" />
+        <package android:name="org.curodav.sound" />
+        <package android:name="org.curodav.pineart" />
+    </queries>
+    <application>
+        <receiver android:name="org.curodav.sdk.PairReceiver" android:exported="true" android:permission="org.curodav.permission.PAIR">
+            <intent-filter><action android:name="org.curodav.action.PAIR" /></intent-filter>
+        </receiver>
+    </application>
+</manifest>

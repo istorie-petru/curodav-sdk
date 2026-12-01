@@ -1,0 +1,3 @@
+-keepclassmembers class org.curodav.sdk.** { *; }
+-dontwarn org.slf4j.**
+-dontwarn io.netty.**

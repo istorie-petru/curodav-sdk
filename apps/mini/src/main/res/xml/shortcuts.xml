@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="task" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/new_item">
+        <intent android:action="android.intent.action.VIEW" android:data="curodav-productivity://new" android:targetPackage="org.curodav.mini" android:targetClass="org.curodav.mini.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="new" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/new_note">
+        <intent android:action="android.intent.action.VIEW" android:data="curodav-notes://new" android:targetPackage="org.curodav.mini" android:targetClass="org.curodav.mini.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="week" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/this_week">
+        <intent android:action="android.intent.action.VIEW" android:data="curodav-notes://week" android:targetPackage="org.curodav.mini" android:targetClass="org.curodav.mini.MainActivity" />
+    </shortcut>
+</shortcuts>

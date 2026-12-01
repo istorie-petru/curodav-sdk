@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_agenda">What is next today, with tasks to tick</string>
+    <string name="widget_month">Today\'s date, the week, or the whole month</string>
+    <string name="widget_habits">Today\'s habits, ticked from the home screen</string>
+</resources>

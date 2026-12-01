@@ -1,0 +1,400 @@
+package org.curodav.mini.files
+
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.app.Application
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.curodav.sdk.Conflict
+import org.curodav.sdk.Connection
+import org.curodav.sdk.ConnectionStore
+import org.curodav.sdk.CurodavClient
+import org.curodav.sdk.FileItem
+import org.curodav.sdk.OfflineStore
+import org.curodav.sdk.TrashItem
+import java.io.File
+
+/** What the open document screen shows. */
+sealed interface Doc {
+    val item: FileItem
+    data class Text(override val item: FileItem, val text: String, val editable: Boolean) : Doc
+    data class Image(override val item: FileItem, val bytes: ByteArray) : Doc
+}
+
+/** The dashboard and the folder browser (together "Browse"), and what is saved on the phone. */
+enum class Tab { Explore, Files, Saved }
+
+/** Full screens pushed over the tabs. */
+enum class Screen { Recent }
+
+/** A file waiting to be uploaded. */
+class Pending(val name: String, val bytes: ByteArray, val mime: String)
+
+/** An upload that hit a taken name and waits for Keep both / Replace / Skip. */
+data class ConflictState(val folder: String, val queue: List<Pending>, val taken: Set<String>, val chosen: Map<String, Conflict> = emptyMap())
+
+data class FilesState(
+    val connection: Connection? = null,
+    val tab: Tab = Tab.Explore,
+    val screen: Screen? = null,
+    val path: String = "",
+    val items: List<FileItem> = emptyList(),
+    val canAdd: Boolean = false,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val undoIds: List<String> = emptyList(),
+    val doc: Doc? = null,
+    val offline: Boolean = false,
+    val query: String = "",
+    val searching: Boolean = false,
+    val results: List<FileItem>? = null,
+    val selected: Set<String> = emptySet(),
+    val spaces: List<FileItem> = emptyList(),
+    val recent: List<FileItem> = emptyList(),
+    val saved: List<FileItem> = emptyList(),
+    val pinned: Set<String> = emptySet(),
+    val trash: List<TrashItem> = emptyList(),
+    val cacheBytes: Long = 0,
+    val external: File? = null,
+    val shared: List<Uri> = emptyList(),
+    val conflict: ConflictState? = null,
+) {
+    /** What a row needs to know about itself, so a row redraws only when its own marks change. */
+    fun marks(item: FileItem) = RowMarks(selected.isNotEmpty(), item.path in selected, item.path in pinned || item.path in savedPaths)
+    private val savedPaths: Set<String> by lazy { saved.mapTo(HashSet()) { it.path } }
+}
+
+data class RowMarks(val selecting: Boolean, val selected: Boolean, val saved: Boolean)
+
+class FilesViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = ConnectionStore(app)
+    private val offline = OfflineStore(app)
+    private val cacheDir = app.cacheDir
+    private val settingsStore = SettingsStore(app)
+    val settings: StateFlow<AppSettings> = settingsStore.flow
+    private var client: CurodavClient? = null
+    private val _state = MutableStateFlow(FilesState())
+    val state: StateFlow<FilesState> = _state.asStateFlow()
+    private val thumbs = LruCache<String, ImageBitmap>(80)
+
+    init { store.load()?.let { connect(it, persist = false) } }
+
+    fun updateSettings(change: (AppSettings) -> AppSettings) = settingsStore.update(change)
+
+    fun connect(connection: Connection, persist: Boolean = true) {
+        client?.close()
+        client = CurodavClient(connection)
+        if (persist) store.save(connection)
+        _state.update { FilesState(connection = connection) }
+        refreshAll()
+    }
+
+    fun disconnect() {
+        client?.close(); client = null; store.clear()
+        _state.value = FilesState()
+    }
+
+    private fun launch(block: suspend (CurodavClient) -> Unit) {
+        val c = client ?: return
+        viewModelScope.launch {
+            runCatching { block(c) }.onFailure { e -> _state.update { it.copy(loading = false, error = e.message ?: e.toString()) } }
+        }
+    }
+
+    // ---- loading ----
+
+    fun refreshAll() { loadSpaces(); loadRecent(); open(_state.value.path); refreshSaved() }
+
+    private fun loadSpaces() = launch { c ->
+        val listing = runCatching { c.listFiles("Home") }.getOrNull()
+        if (listing != null) offline.saveListing("Home", listing)
+        val items = (listing ?: offline.loadListing("Home"))?.items.orEmpty()
+        _state.update { it.copy(spaces = items.filter { f -> f.isFolder }) }
+    }
+
+    private fun loadRecent() = launch { c ->
+        val items = runCatching { c.recent(60) }.getOrNull()
+        _state.update { it.copy(recent = items ?: it.recent) }
+    }
+
+    fun refreshSaved() = _state.update { it.copy(saved = offline.pinnedItems(), cacheBytes = offline.sizeBytes()) }
+
+    fun open(path: String) = launch { c ->
+        _state.update { it.copy(loading = true, error = null, path = path, selected = emptySet()) }
+        val real = path.ifEmpty { "Home" }
+        val listing = runCatching { c.listFiles(real) }.getOrNull()
+        if (listing != null) {
+            offline.saveListing(real, listing)
+            _state.update { it.copy(loading = false, offline = false, query = "", results = null, items = listing.items, canAdd = listing.can_add, pinned = pinnedIn(listing.items)) }
+        } else {
+            val cached = offline.loadListing(real) ?: throw IllegalStateException("Cannot reach the server and this folder is not saved on the device")
+            _state.update { it.copy(loading = false, offline = true, query = "", results = null, items = cached.items, canAdd = false, pinned = pinnedIn(cached.items)) }
+        }
+    }
+
+    fun refresh() = refreshAll()
+
+    private fun pinnedIn(items: List<FileItem>) = items.filter { offline.isPinned(it.path) }.map { it.path }.toSet()
+
+    // ---- navigation ----
+
+    fun selectTab(tab: Tab) = _state.update { it.copy(tab = tab, screen = null, doc = null, selected = emptySet()) }
+
+    /** Opens a folder in the Files tab (from an Explore card or a search result). */
+    fun openFolder(path: String) {
+        _state.update { it.copy(tab = Tab.Files, screen = null, doc = null, searching = false) }
+        open(path)
+    }
+
+    fun startSearch() = _state.update { it.copy(tab = Tab.Files, screen = null, searching = true) }
+    fun stopSearch() = _state.update { it.copy(searching = false, query = "", results = null) }
+
+    fun showScreen(screen: Screen?) {
+        _state.update { it.copy(screen = screen) }
+    }
+
+    /** Back one step; false at the top (the system then leaves the app). */
+    fun back(): Boolean {
+        val s = _state.value
+        when {
+            s.selected.isNotEmpty() -> _state.update { it.copy(selected = emptySet()) }
+            s.doc != null -> _state.update { it.copy(doc = null) }
+            s.screen != null -> _state.update { it.copy(screen = null) }
+            s.searching -> stopSearch()
+            s.tab == Tab.Files && s.path.isNotEmpty() -> open(s.path.substringBeforeLast('/', "").let { if (it == "Home") "" else it })
+            s.tab != Tab.Explore -> selectTab(Tab.Explore)
+            else -> return false
+        }
+        return true
+    }
+
+    // ---- search ----
+
+    fun search(query: String) = _state.update { it.copy(query = query, results = if (query.isBlank()) null else it.results) }
+
+    fun searchServer(query: String) = launch { c ->
+        _state.update { it.copy(loading = true, error = null) }
+        val found = c.searchFiles(query.trim())
+        _state.update { it.copy(loading = false, results = found) }
+    }
+
+    // ---- thumbnails ----
+
+    fun cachedThumbnail(item: FileItem): ImageBitmap? = thumbs.get(item.path)
+
+    /** Read and decoded away from the main thread, at about the size shown, so scrolling past pictures stays smooth. */
+    suspend fun thumbnail(item: FileItem, size: Int = 256): ImageBitmap? {
+        if (item.name.substringAfterLast('.', "").lowercase() !in IMAGES) return null
+        thumbs.get(item.path)?.let { return it }
+        val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val bytes = offline.pinnedFile(item.path)?.readBytes() ?: runCatching { client?.thumbnail(item.path, size) }.getOrNull() ?: return@withContext null
+            decodeSmall(bytes, size)?.asImageBitmap()
+        } ?: return null
+        thumbs.put(item.path, bmp)
+        return bmp
+    }
+
+    // ---- opening and editing ----
+
+    fun openFile(item: FileItem) = launch { c ->
+        _state.update { it.copy(loading = true, error = null) }
+        val ext = item.name.substringAfterLast('.', "").lowercase()
+        val doc = when {
+            ext in IMAGES && item.size < 24L * 1024 * 1024 -> Doc.Image(item, offline.pinnedFile(item.path)?.readBytes() ?: c.readBytes(item.path))
+            ext in TEXTS || item.size < 64 * 1024 && ext.isEmpty() -> Doc.Text(item, offline.pinnedFile(item.path)?.readText() ?: c.readText(item.path), item.can_change && !_state.value.offline)
+            else -> { _state.update { it.copy(loading = false) }; openExternally(item); return@launch }
+        }
+        _state.update { it.copy(loading = false, doc = doc) }
+    }
+
+    fun saveText(item: FileItem, text: String) = launch { c ->
+        c.saveText(item.path, text)
+        _state.update { it.copy(message = "Saved", doc = (it.doc as? Doc.Text)?.copy(text = text)) }
+    }
+
+    fun openExternally(item: FileItem) = launch { c ->
+        _state.update { it.copy(loading = true) }
+        val file = offline.pinnedFile(item.path) ?: File(cacheDir, "open").apply { mkdirs() }.let { dir ->
+            File(dir, item.name).also { c.download(item.path, it) }
+        }
+        _state.update { it.copy(loading = false, external = file) }
+    }
+
+    fun externalHandled() = _state.update { it.copy(external = null) }
+
+    // ---- saved on this device ----
+
+    fun togglePin(item: FileItem) = launch { c ->
+        if (offline.isPinned(item.path)) offline.unpin(item.path) else offline.pin(item) { c.download(item.path, it) }
+        _state.update { it.copy(pinned = pinnedIn(it.items), saved = offline.pinnedItems(), cacheBytes = offline.sizeBytes(), message = if (offline.isPinned(item.path)) "Saved on this device" else "Removed from this device") }
+    }
+
+    fun pinSelected() = launch { c ->
+        val items = _state.value.items.filter { it.path in _state.value.selected && !it.isFolder }
+        items.filter { !offline.isPinned(it.path) }.forEach { item -> offline.pin(item) { c.download(item.path, it) } }
+        _state.update { it.copy(selected = emptySet(), pinned = pinnedIn(it.items), saved = offline.pinnedItems(), cacheBytes = offline.sizeBytes(), message = "Saved ${items.size} file(s) on this device") }
+    }
+
+    fun removeAllSaved() {
+        offline.clear()
+        _state.update { it.copy(saved = emptyList(), pinned = emptySet(), cacheBytes = offline.sizeBytes(), message = "Removed from this device") }
+    }
+
+    // ---- selection ----
+
+    fun toggleSelect(path: String) = _state.update { it.copy(selected = if (path in it.selected) it.selected - path else it.selected + path) }
+    fun selectAll() = _state.update { it.copy(selected = (it.results ?: it.items).map { f -> f.path }.toSet()) }
+    fun clearSelection() = _state.update { it.copy(selected = emptySet()) }
+
+    // ---- changes ----
+
+    suspend fun folders(path: String): List<FileItem> = client?.listFiles(path)?.items?.filter { it.isFolder } ?: emptyList()
+
+    private fun mutate(done: String? = null, block: suspend (CurodavClient, FilesState) -> Unit) = launch { c ->
+        block(c, _state.value)
+        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+        _state.update { it.copy(items = listing.items, selected = emptySet(), message = done ?: "Done") }
+        loadRecent(); loadSpaces()
+    }
+
+    fun newFolder(name: String) = mutate { c, s -> c.newFolder(s.path.ifEmpty { "Home" }, name) }
+    fun rename(item: FileItem, name: String) = mutate { c, _ -> c.rename(item.path, name) }
+    fun move(item: FileItem, to: String) = mutate { c, _ -> c.move(item.path, to) }
+    fun moveSelected(to: String) = mutate("Moved") { c, s -> s.selected.forEach { c.move(it, to) } }
+
+    /** Deletes to the server trash and offers Undo. */
+    fun delete(paths: Collection<String>) = launch { c ->
+        val ids = paths.map { c.delete(it).trash_id }.filter { it.isNotEmpty() }
+        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+        _state.update { it.copy(items = listing.items, selected = emptySet(), undoIds = ids, message = "Moved ${paths.size} to the trash") }
+        loadRecent(); loadSpaces()
+    }
+
+    fun undoDelete() = launch { c ->
+        _state.value.undoIds.forEach { c.restore(it) }
+        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+        _state.update { it.copy(items = listing.items, undoIds = emptyList(), message = "Restored") }
+        loadRecent(); loadSpaces()
+    }
+
+    fun clearMessage() = _state.update { it.copy(message = null) }
+    fun clearUndo() = _state.update { it.copy(undoIds = emptyList()) }
+    fun clearError() = _state.update { it.copy(error = null) }
+
+    // ---- trash ----
+
+    fun loadTrash() = launch { c -> _state.update { it.copy(trash = c.trash()) } }
+
+    fun restoreFromTrash(item: TrashItem) = launch { c ->
+        c.restore(item.id)
+        _state.update { it.copy(trash = c.trash(), message = "Restored ${item.name}") }
+        loadRecent(); open(_state.value.path)
+    }
+
+    fun purgeFromTrash(item: TrashItem) = launch { c ->
+        c.purge(item.id)
+        _state.update { it.copy(trash = c.trash(), message = "Deleted for good") }
+    }
+
+    // ---- uploads with the Keep both / Replace / Skip choice ----
+
+    fun upload(name: String, bytes: ByteArray, mime: String) = startUpload(_state.value.path.ifEmpty { "Home" }, listOf(Pending(name, bytes, mime)))
+
+    fun startUpload(folder: String, files: List<Pending>) = launch { c ->
+        val taken = c.listFiles(folder).items.map { it.name }.toSet()
+        val clashes = files.filter { it.name in taken }.map { it.name }.toSet()
+        if (clashes.isEmpty()) finishUpload(c, folder, files, emptyMap()) else _state.update { it.copy(conflict = ConflictState(folder, files, clashes)) }
+    }
+
+    /** The user chose for the next clashing name (or for all of them). */
+    fun resolveConflict(choice: Conflict, applyToAll: Boolean) = launch { c ->
+        val cs = _state.value.conflict ?: return@launch
+        val next = cs.taken.firstOrNull { it !in cs.chosen } ?: return@launch
+        val chosen = if (applyToAll) cs.taken.associateWith { choice } + cs.chosen else cs.chosen + (next to choice)
+        if (cs.taken.all { it in chosen }) {
+            _state.update { it.copy(conflict = null) }
+            finishUpload(c, cs.folder, cs.queue, chosen)
+        } else _state.update { it.copy(conflict = cs.copy(chosen = chosen)) }
+    }
+
+    fun cancelConflict() = _state.update { it.copy(conflict = null) }
+
+    private suspend fun finishUpload(c: CurodavClient, folder: String, files: List<Pending>, chosen: Map<String, Conflict>) {
+        var saved = 0
+        try {
+            files.forEach { f -> if (c.upload(folder, f.name, f.bytes, f.mime, chosen[f.name] ?: Conflict.KeepBoth)) saved++ }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            transferNotice("Upload stopped", "$saved of ${files.size} uploaded to ${folder.substringAfterLast('/')}; the rest did not reach the server.")
+            throw e
+        }
+        transferNotice(if (saved == 1) "Uploaded ${files.first().name}" else "Uploaded $saved files", "To ${folder.substringAfterLast('/')}" +
+            if (saved < files.size) ", ${files.size - saved} skipped" else "")
+        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+        _state.update { it.copy(items = listing.items, shared = emptyList(), message = if (saved == files.size) "Uploaded $saved file(s)" else "Uploaded $saved, skipped ${files.size - saved}") }
+        loadRecent()
+    }
+
+    fun share(uris: List<Uri>) = _state.update { it.copy(shared = uris) }
+    fun cancelShare() = _state.update { it.copy(shared = emptyList()) }
+
+    fun uploadShared(folder: String) {
+        val uris = _state.value.shared
+        val resolver = getApplication<Application>().contentResolver
+        _state.update { it.copy(shared = emptyList()) }
+        viewModelScope.launch {
+            // The other app may have withdrawn its permission, or the file may be gone.
+            val files = withContext(Dispatchers.IO) {
+                uris.mapNotNull { uri ->
+                    runCatching {
+                        val name = resolver.query(uri, null, null, null, null)?.use { q -> if (q.moveToFirst()) q.getString(q.getColumnIndexOrThrow("_display_name")) else null } ?: "shared"
+                        val bytes = resolver.openInputStream(uri)!!.use { it.readBytes() }
+                        Pending(name, bytes, resolver.getType(uri) ?: "application/octet-stream")
+                    }.getOrNull()
+                }
+            }
+            if (files.size < uris.size) _state.update { it.copy(message = if (files.isEmpty()) "The shared file could not be read" else "${uris.size - files.size} shared file(s) could not be read") }
+            if (files.isNotEmpty()) startUpload(folder, files)
+        }
+    }
+
+    fun clearDeviceCopies() = removeAllSaved()
+
+    companion object {
+        val IMAGES = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
+        val TEXTS = setOf("txt", "md", "markdown", "json", "csv", "log", "yml", "yaml", "toml", "ini", "xml", "html", "css", "js", "py", "kt", "tex", "bib")
+    }
+}
+
+/** A picture decoded at no more than about twice [size] on its shorter side. */
+fun decodeSmall(bytes: ByteArray, size: Int): android.graphics.Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    var sample = 1
+    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size * 2) sample *= 2
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+}
+
+/** Only while the app is not on screen: there the snackbar already says it. */
+private fun FilesViewModel.transferNotice(title: String, text: String) {
+    val context = getApplication<android.app.Application>()
+    val state = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }
+    if (state.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
+    org.curodav.design.CurodavNotify.channels(context, listOf(org.curodav.design.CurodavChannel("transfers", "Transfers", "When uploads finish or stop")))
+    val open = android.app.PendingIntent.getActivity(context, 7, android.content.Intent(context, org.curodav.mini.MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        android.app.PendingIntent.FLAG_IMMUTABLE)
+    val notification = org.curodav.design.CurodavNotify.builder(context, "transfers", org.curodav.mini.R.drawable.ic_notification, "org.curodav.mini.files.transfers")
+        .setContentTitle(title).setContentText(text).setContentIntent(open).build()
+    org.curodav.design.CurodavNotify.show(context, title.hashCode(), notification, "org.curodav.mini.files.transfers", org.curodav.mini.R.drawable.ic_notification, "Files")
+}

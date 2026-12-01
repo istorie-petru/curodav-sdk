@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_player">The song playing, with previous, play and next</string>
+</resources>

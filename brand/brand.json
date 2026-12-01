@@ -1,0 +1,66 @@
+{
+  "name": "Curodav",
+  "app": "Curodav Mini",
+  "seed": "#159F51",
+  "squircle": {
+    "size": 512,
+    "cornerRadius": 136,
+    "smooth": 2.0,
+    "points": 48
+  },
+  "mark": {
+    "center": 256,
+    "stroke": 36,
+    "dotRadius": 36.5,
+    "rings": [
+      96.5,
+      173.5
+    ],
+    "barAngleDeg": 45,
+    "barLength": 190
+  },
+  "colors": {
+    "background": "#159F51",
+    "mark": "#FFFFFF"
+  },
+  "android": {
+    "viewport": 108,
+    "markDiameterDp": 60
+  },
+  "note": "Edit this file, then run: python3 brand/make_logo.py. Derived from static/icons/icon-512.png of the web app (rings, bar and squircle measured from the raster).",
+  "themes": {
+    "Fidelity": "fidelity",
+    "TonalSpot": "tonal_spot"
+  },
+  "defaultTheme": "Fidelity",
+  "overrides": {
+    "tertiary": {
+      "hue": 190,
+      "chroma": 16,
+      "note": "Replaces the generated tertiary roles in every theme: a muted grey-teal. Remove this block to get Material's own tertiary."
+    }
+  },
+  "apps": {
+    "mini": {
+      "name": "Mini",
+      "seed": "#159F51",
+      "icon": "mark"
+    },
+    "plack": {
+      "name": "Plack",
+      "seed": "#8E3B5A",
+      "icon": "auto_stories"
+    },
+    "sound": {
+      "name": "Sound",
+      "seed": "#6E44C9",
+      "icon": "headphones"
+    },
+    "pineart": {
+      "name": "Pineart",
+      "seed": "#D93025",
+      "icon": "draw"
+    }
+  },
+  "appsNote": "Each app: its launcher icon is the seed colour with the white Material Rounded icon (brand/icons/<icon>.txt, exported by design-system IconExportTest); its theme is the Fidelity scheme turned to the seed's hue. Run python3 brand/make_app_icons.py."
+}

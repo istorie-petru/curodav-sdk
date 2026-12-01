@@ -1,0 +1,31 @@
+=== mimetype
+application/epub+zip
+=== META-INF/container.xml
+<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>
+=== OPS/package.opf
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">test</dc:identifier><dc:title>Carte de probă</dc:title><dc:language>ro</dc:language></metadata>
+  <manifest>
+    <item id="a" href="text/ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="b" href="text/ch%202.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine><itemref idref="a" id="one"/><itemref idref="b"/></spine>
+</package>
+=== OPS/text/ch1.xhtml
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><title>Unu</title></head>
+<body>
+  <h1 id="t">Capitolul întâi</h1>
+  <p>Știința   are <em>o <b>istorie</b></em> lungă&nbsp;&mdash; foarte<!-- c --> lungă.</p>
+  <ul>
+    <li>Una</li>
+    <li id="d">Două</li>
+  </ul>
+</body>
+</html>
+=== OPS/text/ch 2.xhtml
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Doi</title></head><body><div id="x"><p>Al <span>doilea</span> capitol &amp; ultimul.</p></div></body></html>
