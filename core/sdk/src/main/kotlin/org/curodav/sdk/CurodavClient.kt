@@ -28,10 +28,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Server address plus the Bearer token (`cdv_...`) issued in Settings > API access. */
+/** Server address plus the Bearer token (`cdv_...`) issued in Settings > Connections. */
 data class Connection(val baseUrl: String, val token: String)
 
-/** The connection in a pairing link, `curodav://pair?url=...&token=...` as Settings > API access writes it, or null. */
+/** The connection in a pairing link, `curodav://pair?url=...&token=...` as Settings > Connections writes it, or null. */
 fun pairingConnection(link: String): Connection? {
     val text = link.trim()
     if (!text.startsWith("curodav://pair?")) return null

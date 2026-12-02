@@ -403,7 +403,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun explain(e: Exception): String = when {
         e is ApiException && e.status == 401 -> "The server did not accept the token"
-        e is ApiException && e.status == 403 -> "The token needs the media switches: turn them on in Settings, API access"
+        e is ApiException && e.status == 403 -> "The token needs the media switches: make a new code in Settings, Connections"
         e is ApiException && e.status == 404 -> "The server does not have this, or is older than the app"
         e is java.io.IOException -> "The server cannot be reached"
         else -> e.message ?: "Something went wrong"

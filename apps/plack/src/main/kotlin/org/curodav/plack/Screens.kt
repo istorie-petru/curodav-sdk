@@ -28,7 +28,7 @@ fun ConnectScreen(state: MediaState, model: MediaViewModel) {
         Column(Modifier.padding(pad).padding(CurodavSpacing.Xl), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
             BrandMark(CurodavSpacing.Xl * 3)
             Text("Connect to Curodav", style = MaterialTheme.typography.headlineMedium)
-            Text("Create a token in Settings > API access with the media switches on, then scan the QR code it shows, open its link on this phone, or paste the address and token here.",
+            Text("In Curodav on the web, open Settings > Connections and press Connect all. Scan the code, open its link on this phone, or paste the address and the token here.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             val pairContext = androidx.compose.ui.platform.LocalContext.current
             CurodavScanButton("That code does not connect Curodav", !state.loading) { text -> org.curodav.sdk.Pairing.read(pairContext, text)?.also { model.connect(it) } != null }

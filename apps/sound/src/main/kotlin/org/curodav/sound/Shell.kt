@@ -201,7 +201,7 @@ class ShellViewModel(app: Application) : AndroidViewModel(app) {
 
 private fun explain(e: Exception): String = when {
     e is ApiException && e.status == 401 -> "The server did not accept the token"
-    e is ApiException && e.status == 403 -> "The token needs the media switches: turn them on in Settings, API access"
+    e is ApiException && e.status == 403 -> "The token needs the media switches: make a new code in Settings, Connections"
     e is ApiException && e.status == 404 -> "The server has no music, or is older than the app"
     e is java.io.IOException -> "The server cannot be reached"
     else -> e.message ?: "Something went wrong"
@@ -266,7 +266,7 @@ fun ConnectScreen(state: ShellState, model: ShellViewModel) {
         Column(Modifier.padding(pad).padding(CurodavSpacing.Xl).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
             BrandMark(CurodavSpacing.Xl * 3)
             Text("Connect to Curodav", style = MaterialTheme.typography.headlineMedium)
-            Text("Create a token in Settings > API access with the media switches on, then scan the QR code it shows, open its link on this phone, or paste the address and token here.",
+            Text("In Curodav on the web, open Settings > Connections and press Connect all. Scan the code, open its link on this phone, or paste the address and the token here.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             val pairContext = androidx.compose.ui.platform.LocalContext.current
             CurodavScanButton("That code does not connect Curodav", !state.loading) { text -> org.curodav.sdk.Pairing.read(pairContext, text)?.also { model.connect(it) } != null }

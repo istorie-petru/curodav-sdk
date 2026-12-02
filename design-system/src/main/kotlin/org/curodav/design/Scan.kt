@@ -28,7 +28,7 @@ fun CurodavScanButton(refused: String, enabled: Boolean = true, onScanned: (Stri
     Column {
         FilledTonalButton({
             wrong = false
-            scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Point the camera at the code under Settings, API access")
+            scan.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("Point the camera at the code under Settings, Connections")
                 .setBeepEnabled(false).setOrientationLocked(false))
         }, Modifier.fillMaxWidth(), enabled = enabled) {
             Icon(Icons.Filled.QrCodeScanner, null, Modifier.padding(end = CurodavSpacing.Sm).size(CurodavSpacing.Lg))
