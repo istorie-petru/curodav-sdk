@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:icon="@drawable/ic_widget_add" android:shortcutShortLabel="@string/shortcut_add">
+        <intent android:action="org.curodav.purse.ADD" android:targetPackage="org.curodav.purse" android:targetClass="org.curodav.purse.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,5 +1,6 @@
 package org.curodav.mini.tasks
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import org.curodav.mini.HeaderRow
 import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
@@ -55,6 +56,7 @@ fun filtered(tasks: List<TaskItem>, filter: TaskFilter, today: LocalDate): List<
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TasksTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Unit) {
     var filter by rememberSaveable { mutableStateOf(TaskFilter.Today) }
@@ -72,23 +74,26 @@ fun TasksTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Un
             IconButton({ model.delete(tasks = chosen.map { it.uid }); stop() }, enabled = chosen.isNotEmpty()) { Icon(Icons.Filled.Delete, "Delete") }
         } else HeaderRow({
             IconButton({ selecting = true }) { Icon(Icons.Filled.Checklist, "Select tasks") }
-            IconButton({ model.refresh() }) { Icon(Icons.Filled.Refresh, "Refresh") }
         }, switch)
     }, floatingActionButton = { if (!selecting) NewButton(model) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            CurodavSegments(TaskFilter.entries.map { it to it.name }, filter, { filter = it }, Modifier.padding(horizontal = CurodavSpacing.Lg))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+                TaskFilter.entries.forEach { f -> FilterChip(filter == f, { filter = f }, { Text(f.name) }) }
+            }
             if (tags.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
                 tags.forEach { t -> FilterChip(tag == t, { tag = if (tag == t) "" else t }, { Text(t) }) }
             }
+            PullToRefreshBox(state.syncing, model::refresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
                 if (shown.isEmpty()) item {
                     CurodavEmpty(when (filter) { TaskFilter.Today -> "Nothing due today"; TaskFilter.Upcoming -> "Nothing coming up"; TaskFilter.All -> "No open tasks"; TaskFilter.Done -> "Nothing done yet" }, Modifier.fillMaxWidth())
                 }
                 items(shown, key = { it.uid }) { t ->
                     fun toggle() { selected = if (t.uid in selected) selected - t.uid else selected + t.uid }
-                    Box(Modifier.animateItem()) { TaskRow(t, model, trailing = if (selecting) ({ Checkbox(t.uid in selected, { toggle() }) }) else null, onClick = { if (selecting) toggle() else model.show(Screen.Task(t.uid)) }) }
+                    Box(Modifier.animateItem()) { Swipeable(t, model, enabled = !selecting) { TaskRow(t, model, trailing = if (selecting) ({ Checkbox(t.uid in selected, { toggle() }) }) else null, onClick = { if (selecting) toggle() else model.show(Screen.Task(t.uid)) }) } }
                 }
                 item { androidx.compose.foundation.layout.Spacer(Modifier.size(CurodavSpacing.Xl * 4)) }
+            }
             }
         }
     }

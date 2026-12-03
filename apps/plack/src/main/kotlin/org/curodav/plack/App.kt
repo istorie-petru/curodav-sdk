@@ -84,8 +84,10 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
                     }
                 }
                 is Screen.Item -> ItemScreen(screen.uid, state, model)
+                is Screen.Series -> SeriesScreen(screen.name, state, model)
                 Screen.Add -> AddScreen(model)
                 Screen.Statistics -> StatisticsScreen(state, model)
+                Screen.Review -> PlackReview(state, model)
                 Screen.Downloads -> DownloadsScreen(state, model)
                 Screen.Settings -> SettingsScreen(state, model)
                 Screen.About -> AboutScreen(state, model)

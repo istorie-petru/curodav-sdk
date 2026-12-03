@@ -129,10 +129,15 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
         }
     }
 
+    var review by rememberSaveable { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
     saved.SaveableStateProvider(state.place.name) {
         when (state.place) {
             Place.Today, Place.Tasks -> TasksApp(taskState, tasks, bar) {
+                if (org.curodav.design.recapSeason()) item(key = "review") {
+                    org.curodav.design.CurodavRecapCard("Your Mini Rundown ${java.time.LocalDate.now().year}", { review = true },
+                        Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
+                }
                 val recent = snapshot.ordinary().sortedByDescending { it.meta.updated_at }.take(3)
                 if (recent.isNotEmpty()) {
                     item(key = "notes-head") { CurodavSectionHeader("Recent notes") }
@@ -143,9 +148,12 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
             }
             Place.Notes -> NotesApp(noteState, notes, bar)
             Place.Files -> FilesApp(fileState, fileSettings, files, bar)
-            Place.More -> MoreApp(state, mini, tasks, notes, files, bar)
+            Place.More -> MoreApp(state, mini, tasks, notes, files, bar) { review = true }
         }
     }
+
+    val connection = state.connection
+    if (review && connection != null) MiniReview(connection, taskState.tasks, taskState.events, taskState.data.habits, snapshot.notes.values) { review = false }
 
     state.incoming?.let { incoming ->
         CurodavSheet("Shared with Curodav", { mini.receive(null) }) {

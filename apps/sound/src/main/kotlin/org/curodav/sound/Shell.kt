@@ -245,6 +245,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        music.refreshIfOld()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pair(intent)
@@ -286,6 +291,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
     val songs by music.state.collectAsState()
     val playing by music.player.playing.collectAsState()
     var player by rememberSaveable { mutableStateOf(false) }
+    var review by rememberSaveable { mutableStateOf(false) }
     val current = playing.path
     val open: (String) -> Unit = { model.show(screenFor(it)) }
     // While the full player is up it shows the messages itself.
@@ -307,6 +313,10 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                     Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                         val track = remember(songs.tracks, current) { songs.tracks.firstOrNull { it.path == current } }
                         MiniPlayer(playing, track, music) { player = true }
+                        val kept = remember(songs.files, songs.tracks, songs.offline) { if (songs.offline) songs.tracks.count { music.store.file(it).exists() } else 0 }
+                        org.curodav.design.CurodavStatusStrip(songs.offline, onRetry = music::refresh,
+                            offlineText = if (kept == 0) "Offline, no songs on this phone" else "Offline, $kept ${if (kept == 1) "song" else "songs"} on this phone",
+                            offlineAction = if (kept == 0) null else "Play them" to { music.player.play(songs.tracks.filter { music.store.file(it).exists() }.map { it.path }, shuffle = true) })
                         NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                             val icons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home), Tab.Search to (Icons.Filled.Search to Icons.Filled.Search),
                                 Tab.Library to (Icons.Filled.LibraryMusic to Icons.Outlined.LibraryMusic))
@@ -324,7 +334,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                     saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:$screen".take(120)) {
                         when (screen) {
                             null -> when (tab) {
-                                Tab.Home -> HomePage(songs, music, { model.tab(Tab.Search) }, { model.show(Screen.Settings) }, all)
+                                Tab.Home -> HomePage(songs, music, { model.tab(Tab.Search) }, { model.show(Screen.Settings) }, all, { review = true })
                                 Tab.Search -> SearchPage(songs, music, current)
                                 Tab.Library -> LibraryPage(songs, music, all)
                             }
@@ -341,7 +351,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                                 else -> SongsPage(screen.name, songs, music, current, model::back)
                             }
                             Screen.Equaliser -> EqualiserPage(songs, music, model::back)
-                            Screen.Statistics -> StatisticsScreen(songs, music, model)
+                            Screen.Statistics -> StatisticsScreen(songs, music, model) { review = true }
                             Screen.Settings -> SettingsScreen(state, model, songs, music)
                             Screen.About -> AboutScreen(state, model)
                         }
@@ -351,6 +361,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
             AnimatedVisibility(player && current != null, enter = slideInVertically(CurodavMotion.offset) { it }, exit = slideOutVertically(CurodavMotion.offset) { it }) {
                 PlayerScreen(playing, songs, music) { player = false }
             }
+            if (review) org.curodav.sound.music.SoundReview(songs, music) { review = false }
         }
     }
 }
@@ -364,11 +375,12 @@ private fun time(seconds: Int) = when {
 
 @UnstableApi
 @Composable
-fun StatisticsScreen(songs: MusicState, music: MusicViewModel, model: ShellViewModel) {
+fun StatisticsScreen(songs: MusicState, music: MusicViewModel, model: ShellViewModel, review: () -> Unit) {
     var range by rememberSaveable { mutableStateOf("month") }
     LaunchedEffect(range) { music.loadStats(range) }
     Scaffold(topBar = { CurodavTopBar("Statistics", onBack = model::back) }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+            org.curodav.design.CurodavRecapCard("Your Sound Replay ${java.time.LocalDate.now().year}", review)
             Choices("Period", listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time"), range) { range = it }
             val listened = songs.stats?.takeIf { it.first == range }?.second ?: return@Column
             Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {

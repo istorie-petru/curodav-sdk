@@ -14,6 +14,8 @@ data class AppSettings(
     val descending: Boolean = false,
     val view: ViewMode = ViewMode.Auto,
     val showDetails: Boolean = true,
+    /** Waiting uploads are sent on Wi-Fi only, unless this is on. */
+    val uploadOnMobile: Boolean = false,
 )
 
 /** Device preferences, kept in private app storage. */
@@ -27,12 +29,13 @@ class SettingsStore(context: Context) {
         descending = prefs.getBoolean("descending", false),
         view = runCatching { ViewMode.valueOf(prefs.getString("view", "")!!) }.getOrDefault(ViewMode.Auto),
         showDetails = prefs.getBoolean("details", true),
+        uploadOnMobile = prefs.getBoolean("upload_mobile", false),
     )
 
     fun update(change: (AppSettings) -> AppSettings) {
         val s = change(_flow.value)
         prefs.edit().putString("sort", s.sortBy.name)
-            .putBoolean("descending", s.descending).putString("view", s.view.name).putBoolean("details", s.showDetails).apply()
+            .putBoolean("descending", s.descending).putString("view", s.view.name).putBoolean("details", s.showDetails).putBoolean("upload_mobile", s.uploadOnMobile).apply()
         _flow.value = s
     }
 }

@@ -1,6 +1,6 @@
 # Curodav for Android
 
-Four native Android apps for [Curodav](https://github.com/istorie-petru/curodav), the self-hosted personal organiser. Every app needs your own Curodav server; the phone keeps only a cache.
+Five native Android apps for [Curodav](https://github.com/istorie-petru/curodav), the self-hosted personal organiser. Every app needs your own Curodav server; the phone keeps only a cache.
 
 | App | What it is for |
 |---|---|
@@ -8,17 +8,18 @@ Four native Android apps for [Curodav](https://github.com/istorie-petru/curodav)
 | Curodav Plack | Books, films and series: a reader for EPUB, MOBI, AZW3, FB2, PDF and comics, tracking, and adding new titles |
 | Curodav Sound | Music player with playlists, lyrics, equaliser, sleep timer and a widget |
 | Curodav Pineart | Pictures with boards, links, keywords, a keyword graph and a mode for sensitive pictures |
+| Curodav Purse | Money: add an expense in seconds, even offline, with accounts, scheduled payments, insights and widgets |
 
 ## Requirements
 
 - Android 8.0 or newer.
-- Curodav server 5.1.6 or newer, reachable over HTTPS.
+- Curodav server 5.1.6 or newer, reachable over HTTPS. Purse and the dictionary in Plack need 5.3.0.
 
 ## Install
 
 Download the APK of the app you want from the releases page of this repository, open it on the phone and allow the install when Android asks. Updates install over the old version.
 
-All four apps are signed with the same key. Mixing builds signed with different keys stops them from sharing a pairing.
+All the apps are signed with the same key. Mixing builds signed with different keys stops them from sharing a pairing.
 
 ## Connect to your server
 
@@ -38,7 +39,7 @@ You need JDK 17 and the Android SDK (platform 35). Put the SDK path in `local.pr
 ./gradlew :apps:mini:assembleDebug
 ```
 
-Replace `mini` with `plack`, `sound` or `pineart`. Finished APKs are also copied to `apk/`.
+Replace `mini` with `plack`, `sound`, `pineart` or `purse`. Finished APKs are also copied to `apk/`.
 
 Debug builds allow plain HTTP for a test server. Release builds need HTTPS. A release build is signed with `keystore.properties` at the repository root when it exists (`tools/make-signing-key.sh` creates it), and otherwise with your local debug key.
 

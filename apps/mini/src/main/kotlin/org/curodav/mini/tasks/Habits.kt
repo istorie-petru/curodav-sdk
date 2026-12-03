@@ -1,5 +1,7 @@
 package org.curodav.mini.tasks
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.unit.dp
 import org.curodav.mini.HeaderRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -108,13 +110,23 @@ fun HabitLine(h: Habit, model: TasksViewModel) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HabitsTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Unit) {
-    Scaffold(topBar = { HeaderRow({ IconButton({ model.refresh() }) { Icon(Icons.Filled.Refresh, "Refresh") } }, switch) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Scaffold(topBar = { HeaderRow(filters = switch) }) { pad ->
+        PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
             val habits = state.data.habits.sortedWith(compareBy({ !it.due_today }, { it.title.lowercase() }))
             LazyColumn(Modifier.fillMaxSize()) {
-                if (habits.isEmpty()) item { CurodavEmpty("No habits yet. They are made in the web app.", Modifier.fillMaxWidth()) }
+                if (habits.isEmpty()) item {
+                    Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+                        Icon(Icons.Filled.LocalFireDepartment, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text("No habits yet. Make one in the web app and tick it here.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        state.connection?.let { c -> CurodavButton("Open habits on the web", {
+                            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(c.baseUrl.trimEnd('/') + "/habits"))) }
+                        }) }
+                    }
+                }
                 items(habits, key = { it.uid }) { h ->
                     Column(Modifier.fillMaxWidth().clickable { model.show(Screen.HabitDetail(h.uid)) }.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {

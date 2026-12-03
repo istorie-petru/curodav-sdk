@@ -39,6 +39,8 @@ import org.curodav.sdk.setLinkCover
 data class ArtState(
     val art: ArtCollection = ArtCollection(),
     val nsfw: Boolean = false,
+    /** NSFW mode asks for the screen lock and does not outlast a longer absence. */
+    val locked: Boolean = true,
     val search: Search = Search(seed = (System.currentTimeMillis() / 1000).toInt()),
     /** Pictures another app shared, waiting to be saved. */
     val incoming: List<Uri> = emptyList(),
@@ -60,7 +62,8 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
     private var client: CurodavClient? = null
     private var address: String? = null
     private val _state = MutableStateFlow(ArtState(
-        runCatching { json.decodeFromString(ArtCollection.serializer(), cache.readText()) }.getOrDefault(ArtCollection()), prefs.getBoolean("nsfw", false)))
+        runCatching { json.decodeFromString(ArtCollection.serializer(), cache.readText()) }.getOrDefault(ArtCollection()),
+        prefs.getBoolean("nsfw", false) && !prefs.getBoolean("lock", true), locked = prefs.getBoolean("lock", true)))
     val state = _state.asStateFlow()
 
     override fun onCleared() { client?.close() }
@@ -75,6 +78,7 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
 
     fun signedOut() {
         cache.delete(); prefs.edit().clear().apply(); client?.close(); client = null; address = null
+        org.curodav.pineart.refreshWidgets(getApplication())
         _state.update { ArtState(incoming = it.incoming) }
     }
 
@@ -84,7 +88,7 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
         // A large collection is unpacked away from the screen, and written down only when it differs.
         val found = withContext(Dispatchers.Default) { c.art() }
         val changed = withContext(Dispatchers.Default) { found != _state.value.art }
-        if (changed) withContext(Dispatchers.IO) { cache.writeText(json.encodeToString(ArtCollection.serializer(), found)) }
+        if (changed) withContext(Dispatchers.IO) { cache.writeText(json.encodeToString(ArtCollection.serializer(), found)); org.curodav.pineart.refreshWidgets(getApplication()) }
         readAt = System.currentTimeMillis()
         _state.update { it.copy(art = if (changed) found else it.art, offline = false) }
     }
@@ -103,6 +107,12 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun nsfw(on: Boolean) { prefs.edit().putBoolean("nsfw", on).apply(); _state.update { it.copy(nsfw = on) } }
+    fun lock(on: Boolean) { prefs.edit().putBoolean("lock", on).apply(); _state.update { it.copy(locked = on) } }
+
+    private var leftAt = 0L
+    fun left() { leftAt = android.os.SystemClock.elapsedRealtime() }
+    /** A minute away is enough for share sheets and the picker; after longer, a locked NSFW mode is off again. */
+    fun came() { if (leftAt > 0 && _state.value.locked && _state.value.nsfw && android.os.SystemClock.elapsedRealtime() - leftAt > 60_000) nsfw(false); leftAt = 0 }
     fun search(change: (Search) -> Search) = _state.update { it.copy(search = change(it.search)) }
     fun reshuffle() { search { it.copy(seed = it.seed + 1) }; refresh() }
     fun say(message: String) = _state.update { it.copy(message = message) }

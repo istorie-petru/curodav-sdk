@@ -279,7 +279,7 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 #notebook-editor .tiptap code{font-family:var(--font-mono, ui-monospace, "SF Mono", Consolas, monospace); font-size:.9em; background:var(--bg-secondary); border-radius:var(--radius-xs, 4px); padding:.1em .35em;}
 
 /* Code block: a card-like surface with Prism token colors from notebook_code.css. */
-#notebook-editor .tiptap pre{background:var(--bg-secondary); color:var(--fg-primary); border:1px solid var(--border); border-radius:var(--radius-control); padding:var(--space-3) var(--space-4); overflow:auto; font-size:13px; line-height:1.5; tab-size:2;}
+#notebook-editor .tiptap pre{background:var(--nb-code-bg); color:var(--fg-primary); border:0; border-radius:var(--radius-md); padding:var(--space-4) var(--space-5); overflow:auto; font-family:var(--nb-code-font); font-size:13px; line-height:1.65; tab-size:4;}
 #notebook-editor .tiptap pre code{background:none; padding:0; border-radius:0; font-size:inherit; white-space:pre-wrap;}
 
 /* Tables: a plain grid at rest. While the caret is inside, a grip sits above each column and beside each row, and plus
@@ -398,6 +398,7 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 .nbtb-panel-actions{min-width:180px;}
 .nbtb-panel-actions .multiselect-option input[type="radio"]{display:none;}
 .nbtb-panel-actions .multiselect-option .nbtb-glyph{color:var(--fg-secondary); width:16px; text-align:center;}
+.nbtb-panel-actions .multiselect-option .nbtb-key{margin-left:auto; padding-left:var(--space-4); font:inherit; font-size:var(--text-xs, 11px); color:var(--fg-tertiary); white-space:nowrap;}
 .nbtb-input{height:var(--icon-btn-size); border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-elevated); color:var(--fg-primary); font:inherit; padding:0 var(--space-2);}
 .nbtb-text{height:var(--icon-btn-size); border:0; border-radius:var(--radius-md); background:transparent; color:var(--fg-primary); font:inherit; padding:0 var(--space-2); cursor:pointer;}
 .nbtb-text:hover,.nbtb-text.is-active{background:var(--bg-secondary);}
@@ -977,7 +978,6 @@ body:has(.nbtb) .notebook-page-main > .nb-raw-editor{max-width:calc(70ch + 2 * v
 .nb-raw-editor .cm-scroller{font-family:inherit; line-height:inherit;}
 .nb-raw-editor .cm-content{caret-color:var(--fg-primary); padding:0 0 45vh;}
 .nb-raw-editor .cm-line{padding:0 0 0 var(--space-2);}
-.nb-raw-editor .cm-activeLine{background:color-mix(in srgb, var(--bg-secondary) 55%, transparent);}
 .nb-raw-editor .cm-gutters{background:transparent; border:0; color:var(--fg-tertiary); font-size:12px; font-variant-numeric:tabular-nums;}
 .nb-raw-editor .cm-lineNumbers .cm-gutterElement{padding:0 var(--space-2) 0 0; min-width:2.5em;}
 .nb-raw-editor .cm-activeLineGutter{background:transparent; color:var(--fg-secondary);}
@@ -993,8 +993,9 @@ body:has(.nbtb) .notebook-page-main > .nb-raw-editor{max-width:calc(70ch + 2 * v
 .nb-raw-editor .cm-panel.cm-search button{font:inherit; color:var(--fg-primary); background:var(--bg-secondary); border:1px solid var(--border); border-radius:var(--radius-sm); padding:2px 8px;}
 .nb-raw-editor .cm-panel.cm-search label{font-size:var(--text-sm); color:var(--fg-secondary);}
 .nb-raw-editor .cm-cursor{border-left-color:var(--fg-primary);}
-.nb-raw-editor .cm-selectionBackground,
-.nb-raw-editor .cm-focused .cm-selectionBackground{background:var(--accent-neutral-subtle) !important;}
+/* The browser's own selection, so only the selected text is coloured (not the whole line). */
+.nb-raw-editor .cm-content ::selection,
+.nb-raw-editor .cm-content::selection{background:color-mix(in srgb, var(--accent) 24%, transparent); color:inherit;}
 
 /* Markers are quiet; the text they shape keeps the theme's text colour, and the dialect's own pieces read as soft pills. */
 .nb-raw-editor .cm-md-mark,
@@ -1015,6 +1016,15 @@ body:has(.nbtb) .notebook-page-main > .nb-raw-editor{max-width:calc(70ch + 2 * v
 .nb-raw-editor .cm-md-mention{background:var(--tag-teal-bg); border-radius:var(--radius-sm);}
 .nb-raw-editor .cm-md-noteref{background:var(--tag-gray-bg); border-radius:var(--radius-sm);}
 .nb-raw-editor .cm-md-highlight{background:var(--tag-yellow-bg); border-radius:var(--radius-sm);}
+
+/* Fenced code is one block: the fences are quiet, every line between shares the background, and the colours are the live editor's. */
+.nb-raw-editor .cm-line.cm-md-codeline{background:var(--nb-code-bg); font-family:var(--nb-code-font); font-size:13px; line-height:1.65; padding:0 var(--space-4) 0 var(--space-4);}
+.nb-raw-editor .cm-md-codeline .cm-md-code,
+.nb-raw-editor .cm-md-codeline .cm-md-mark{background:none; font-size:inherit; border-radius:0;}
+.nb-raw-editor .cm-line.cm-md-code-first{border-radius:var(--radius-md) var(--radius-md) 0 0; padding-top:var(--space-2);}
+.nb-raw-editor .cm-line.cm-md-code-last{border-radius:0 0 var(--radius-md) var(--radius-md); padding-bottom:var(--space-2);}
+.nb-raw-editor .cm-md-fence,
+.nb-raw-editor .cm-md-fence *{color:var(--fg-tertiary);}
 
 .cm-tooltip{background:var(--bg-elevated); color:var(--fg-primary); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-2);}
 .cm-tooltip.cm-tooltip-autocomplete > ul{font-family:inherit; max-height:50vh;}
@@ -1064,12 +1074,11 @@ body { font-family: "Roboto Flex", Roboto, sans-serif; font-size: 16px; line-hei
 #text .cm-editor { min-height: 50vh; }
 #text .cm-scroller { font-family: "Roboto Flex", Roboto, sans-serif; }
 #text .cm-editor.cm-focused { outline: none; }
-#text .cm-gutters { background: transparent; border: 0; color: var(--fg-tertiary, var(--fg-secondary)); font-size: 11px; min-width: 22px; }
-#text .cm-lineNumbers .cm-gutterElement { padding: 0 4px 0 2px; min-width: 18px; }
 #text .cm-foldGutter { display: none; }
-#text .cm-content { padding: 4px 14px 4px 4px; caret-color: var(--accent); }
+#text .cm-content { padding: 4px 14px; caret-color: var(--accent); }
 
 #text .cm-tooltip-autocomplete { border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elevated); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 #text .cm-tooltip-autocomplete ul li { padding: 8px 12px; font-family: "Roboto Flex", Roboto, sans-serif; }
 #text .cm-tooltip-autocomplete ul li[aria-selected] { background: var(--bg-secondary); color: var(--fg-primary); }
 #text .cm-panels { background: var(--bg-elevated); color: var(--fg-primary); }
+#text .cm-task-box { width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; accent-color: var(--accent); }

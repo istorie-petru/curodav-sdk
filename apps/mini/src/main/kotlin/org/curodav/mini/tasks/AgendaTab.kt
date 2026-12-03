@@ -1,5 +1,6 @@
 package org.curodav.mini.tasks
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.unit.dp
 import org.curodav.mini.HeaderRow
 import androidx.compose.material3.FilterChip
@@ -122,11 +123,11 @@ private fun LazyListScope.dayContent(day: LocalDate, events: List<EventItem>, ta
         if (e.uid == next) HorizontalDivider(Modifier.padding(horizontal = CurodavSpacing.Lg), thickness = CurodavSpacing.Xs / 2, color = MaterialTheme.colorScheme.error)
         EventRow(e, day, model)
     }
-    items(tasks, key = { "$day-t-${it.uid}" }) { Box(Modifier.animateItem()) { TaskRow(it, model, showDate = false) } }
+    items(tasks, key = { "$day-t-${it.uid}" }) { Box(Modifier.animateItem()) { Swipeable(it, model) { TaskRow(it, model, showDate = false) } } }
     if (day == today) items(state.data.habits.filter { !it.paused_today && !it.is_avoid && (it.due_today || it.done_today) }, key = { "h-${it.uid}" }) { Box(Modifier.animateItem()) { HabitLine(it, model) } }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.() -> Unit) {
     org.curodav.design.AskForNotifications()
@@ -151,14 +152,14 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
         HeaderRow({
             if (day != today) IconButton({ go(today) }) { Icon(Icons.Filled.Today, "Go to today") }
             IconButton({ picking = true }) { Icon(Icons.Filled.DateRange, "Go to a date") }
-            IconButton({ model.refresh() }) { Icon(Icons.Filled.Refresh, "Refresh") }
         }) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AgendaView.entries.forEach { v -> FilterChip(view == v, { view = v }, { Text(v.label) }) }
             }
         }
     }, floatingActionButton = { NewButton(model) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
+        PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
             // Today's list names its own days; elsewhere the month or the day in view is said here.
             if (title != "Today") Text(title, Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Xs), style = MaterialTheme.typography.titleMedium)
             val events = state.events
@@ -180,7 +181,7 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
                                     }
                                 }
                             }
-                            if (showOverdue) items(overdue, key = { "o-${it.uid}" }) { Box(Modifier.animateItem()) { TaskRow(it, model) } }
+                            if (showOverdue) items(overdue, key = { "o-${it.uid}" }) { Box(Modifier.animateItem()) { Swipeable(it, model) { TaskRow(it, model) } } }
                         }
                         days.forEach { d ->
                             stickyHeader(key = "d-${d.date}") { Surface(Modifier.fillMaxWidth()) { CurodavSectionHeader(Dates.day(d.date)) } }
@@ -213,8 +214,10 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
                                 Text(d.format(DateTimeFormatter.ofPattern(if (view == AgendaView.Week) "EEEEE d" else "EEE d", Locale.ENGLISH)), style = MaterialTheme.typography.labelMedium,
                                     color = if (d == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                                 // All-day events and tasks due sit above the hours.
+                                // A narrow column has no room for task names: it says how many, and a tap opens the day.
+                                val due = Agenda.tasksOn(tasks, d).count { !it.finished }
                                 val whole: List<Pair<String, () -> Unit>> = Agenda.eventsOn(events, d).filter { it.all_day }.map { e -> e.title to { model.show(Screen.Event(e.uid)) } } +
-                                    Agenda.tasksOn(tasks, d).filter { !it.finished }.map { t -> "○ ${t.title}" to { model.show(Screen.Task(t.uid)) } }
+                                    if (due == 0) emptyList() else listOf((if (view == AgendaView.Week) "○ $due" else if (due == 1) "1 task" else "$due tasks") to { view = AgendaView.Schedule; go(d) })
                                 whole.take(3).forEach { (name, open) ->
                                     Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth().padding(CurodavSpacing.Xs / 4).background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.extraSmall).clickable(onClick = open))
@@ -229,6 +232,7 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
                     CurodavTimeGrid(view.days, blocks, { model.show(Screen.Event(it)) }, { i, hour -> model.show(Screen.Event("", newEvent(columns[i], LocalTime.of(hour, 0)))) }, Modifier.weight(1f))
                 }
             }
+        }
         }
     }
     if (picking) CurodavDateDialog(day, ::go) { picking = false }

@@ -64,14 +64,19 @@ fun ItemScreen(uid: String, state: MediaState, model: MediaViewModel) {
                 item.read_fraction?.takeIf { it > 0 }?.let { Text("${(it * 100).toInt()} % read", style = MaterialTheme.typography.bodySmall) }
                 if (item.progress > 0) Text("${item.progress}${if (item.progress_total > 0) " of ${item.progress_total}" else ""} ${item.unit.takeIf { it != "none" }.orEmpty()}", style = MaterialTheme.typography.bodySmall)
             }
+            if (item.series.isNotBlank()) {
+                val count = state.items.count { it.series == item.series }
+                CurodavValueRow("Series", "${item.series} · $count ${if (count == 1) "volume" else "volumes"}") { model.show(Screen.Series(item.series)) }
+            }
             val wanted = item.readableFile()
             if (wanted != null) {
                 CurodavButton(if ((item.read_fraction ?: 0.0) > 0) "Continue reading" else "Read", { model.open(item) }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), enabled = state.opening == null)
             }
             if (state.opening == item.uid) LinearProgressIndicator(Modifier.fillMaxWidth().padding(CurodavSpacing.Lg))
-            Column(Modifier.padding(horizontal = CurodavSpacing.Lg)) {
-                Choices("Status", listOf("" to "None") + listOf("planned", "current", "paused", "finished", "dropped").map { it to Catalogue.statusName(it, item.verb) }, item.status) { model.setStatus(item.uid, it) }
-            }
+            val statuses = listOf("" to "None") + listOf("planned", "current", "paused", "finished", "dropped").map { it to Catalogue.statusName(it, item.verb) }
+            var statusOpen by remember { mutableStateOf(false) }
+            CurodavValueRow("Status", statuses.firstOrNull { it.first == item.status }?.second ?: "None") { statusOpen = true }
+            if (statusOpen) org.curodav.design.CurodavChoiceDialog("Status", statuses, item.status, { model.setStatus(item.uid, it) }, { statusOpen = false })
             state.rating?.takeIf { it.first == uid }?.second?.let { rating ->
                 val shown = rating.overall
                 CurodavValueRow("Rating", if (shown == null) "Not rated" else "${number(shown)} of ${number(rating.scale.top)}") { ratingOpen = true }

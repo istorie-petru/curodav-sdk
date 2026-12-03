@@ -1,5 +1,10 @@
 package org.curodav.sound.music
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.filled.History
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +92,7 @@ import org.curodav.sound.ReaderSheet
 internal const val NO_MUSIC = "No music yet. Put it in the server's music folder and scan it under Settings, Library."
 
 /** Search: artists, albums and songs together, or one kind alone. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @UnstableApi
 @Composable
 fun SearchPage(state: MusicState, model: MusicViewModel, current: String?) {
@@ -94,6 +100,13 @@ fun SearchPage(state: MusicState, model: MusicViewModel, current: String?) {
     var kind by rememberSaveable { mutableStateOf("All") }
     val open = LocalOpen.current
     val found = remember(state.tracks, query) { Music.search(state.tracks, query) }
+    val context = LocalContext.current
+    val kept = remember { context.getSharedPreferences("searches", android.content.Context.MODE_PRIVATE) }
+    var recent by remember { mutableStateOf(kept.getString("recent", "").orEmpty().split('\n').filter { it.isNotBlank() }) }
+    fun keepSearches(next: List<String>) { recent = next; kept.edit().putString("recent", next.joinToString("\n")).apply() }
+    // A search is remembered when something it found is used.
+    fun used() { val q = query.trim(); if (q.isNotEmpty()) keepSearches((listOf(q) + recent.filterNot { it.equals(q, true) }).take(6)) }
+    val genres = remember(state.tracks) { Music.genres(state.tracks).filter { it.title != "No genre" }.sortedByDescending { it.tracks.size }.take(12) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         TextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), singleLine = true,
             placeholder = { Text("Artists, albums, songs") }, shape = CircleShape, leadingIcon = { Icon(Icons.Filled.Search, null) },
@@ -104,37 +117,56 @@ fun SearchPage(state: MusicState, model: MusicViewModel, current: String?) {
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PageEnd) {
             if (query.isNotBlank() && found.empty) item { CurodavEmpty("Nothing matches", Modifier.fillMaxWidth()) }
+            if (query.isBlank()) {
+                if (recent.isNotEmpty()) {
+                    item { SectionTitle("Recent searches") }
+                    items(recent, key = { "recent:$it" }) { q ->
+                        Line(q, "", { query = q }, { Icon(Icons.Filled.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            trailing = { IconButton({ keepSearches(recent - q) }) { Icon(Icons.Filled.Close, "Forget $q") } })
+                    }
+                }
+                if (genres.isNotEmpty()) {
+                    item { SectionTitle("Genres") }
+                    item {
+                        FlowRow(Modifier.padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+                            genres.forEach { g -> AssistChip({ open(g.key) }, { Text(g.title) }) }
+                        }
+                    }
+                }
+                return@LazyColumn
+            }
             val all = kind == "All"
             fun some(size: Int, few: Int) = if (all) minOf(size, few) else size
             if (all || kind == "Artists") {
                 if (all && found.artists.isNotEmpty()) item { SectionTitle("Artists", if (found.artists.size > 3) ({ kind = "Artists" }) else null) }
                 items(found.artists.take(some(found.artists.size, 3)), key = { it.key }) { g ->
-                    Line(g.title, "Artist", { open(g.key) }, { Art(g.cover, Modifier.size(48.dp), 120, CircleShape) })
+                    Line(g.title, "Artist", { used(); open(g.key) }, { Art(g.cover, Modifier.size(48.dp), 120, CircleShape) })
                 }
             }
             if (all || kind == "Albums") {
                 if (all && found.albums.isNotEmpty()) item { SectionTitle("Albums", if (found.albums.size > 3) ({ kind = "Albums" }) else null) }
                 items(found.albums.take(some(found.albums.size, 3)), key = { it.key }) { g ->
-                    Line(g.title, listOf(g.subtitle, Music.year(g)).filter { it.isNotEmpty() }.joinToString(" · "), { open(g.key) }, { Art(g.cover, Modifier.size(48.dp), 120) })
+                    Line(g.title, listOf(g.subtitle, Music.year(g)).filter { it.isNotEmpty() }.joinToString(" · "), { used(); open(g.key) }, { Art(g.cover, Modifier.size(48.dp), 120) })
                 }
             }
             if (all || kind == "Songs") {
                 if (all && found.songs.isNotEmpty()) item { SectionTitle("Songs", if (found.songs.size > 5) ({ kind = "Songs" }) else null) }
                 val songs = found.songs.take(some(found.songs.size, 5))
-                itemsIndexed(songs, key = { _, t -> t.path }) { i, t -> SongRow(t, model, t.path == current, { model.player.play(found.songs.map { it.path }, i) }) }
+                itemsIndexed(songs, key = { _, t -> t.path }) { i, t -> SongRow(t, model, t.path == current, { used(); model.player.play(found.songs.map { it.path }, i) }) }
             }
         }
     }
 }
 
 /** The library: the ways into the music. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryPage(state: MusicState, model: MusicViewModel, all: (String) -> Unit) {
     val artists = remember(state.tracks) { state.tracks.map(Music::owner).distinct().size }
     val albums = remember(state.tracks) { Music.albums(state.tracks).size }
     val genres = remember(state.tracks) { state.tracks.map { it.genre.ifBlank { "No genre" } }.distinct().size }
     val kept = remember(state.files, state.tracks) { state.tracks.count { model.store.file(it).exists() } }
-    Column(Modifier.fillMaxSize()) {
+    PullToRefreshBox(state.refreshing, model::refresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 16.dp, bottom = CurodavSpacing.Xl * 2)) {
             val rows: List<Pair<Triple<String, String, ImageVector>, String>> = listOf(
                 Triple("Artists", "$artists", Icons.Filled.Mic) to "artists", Triple("Albums", "$albums", Icons.Filled.Album) to "albums",

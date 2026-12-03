@@ -38,7 +38,12 @@ object Blocks {
         return (found.map(::plain) + notes.map { plain(unescape(it)) }).filter { it.isNotBlank() }.joinToString("\n")
     }
 
-    fun firstLine(blocks: JsonArray, limit: Int = 110): String = text(blocks).lineSequence().firstOrNull().orEmpty().take(limit)
+    fun firstLine(blocks: JsonArray, limit: Int = 110, title: String = ""): String {
+        val lines = text(blocks).lineSequence().toList()
+        // A note that opens with its own title as a heading is previewed by what follows.
+        val skip = if (title.isNotBlank() && lines.firstOrNull()?.trim().equals(title.trim(), true)) 1 else 0
+        return lines.drop(skip).firstOrNull { it.isNotBlank() }.orEmpty().take(limit)
+    }
 
     /** Whether anything has been written. */
     fun isEmpty(blocks: JsonArray) = text(blocks).isBlank() && blocks.none { (it as? JsonObject)?.get("type").text() in setOf("image", "table", "delimiter") }

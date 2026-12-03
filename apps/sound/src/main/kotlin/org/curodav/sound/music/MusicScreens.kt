@@ -1,5 +1,7 @@
 package org.curodav.sound.music
 
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.WindowInsets
 
 import org.curodav.sdk.pictureUrl
@@ -98,7 +100,10 @@ fun SongRow(track: Track, model: MusicViewModel, current: Boolean, onPlay: () ->
     var menu by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     val open = LocalOpen.current
-    Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onHold, onClick = onPlay).padding(start = Side, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+    val state by model.state.collectAsState()
+    val onPhone = remember(track.path, state.files, state.offline) { model.store.file(track).exists() }
+    val away = state.offline && !onPhone
+    Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onHold, onClick = { if (away) model.player.refused() else onPlay() }).alpha(if (away) 0.4f else 1f).padding(start = Side, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
         if (number != null) Text(number, Modifier.width(CurodavSpacing.Xl), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else Art(track, Modifier.size(48.dp), 120)
@@ -107,6 +112,7 @@ fun SongRow(track: Track, model: MusicViewModel, current: Boolean, onPlay: () ->
             Text("${track.artist.ifBlank { "Unknown artist" }} · ${Music.clock((track.duration * 1000).toLong())}", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
+        if (state.offline && onPhone) Icon(Icons.Filled.DownloadDone, "On this phone", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More for ${track.title}") }
             DropdownMenu(menu, { menu = false }) {

@@ -1,5 +1,11 @@
 package org.curodav.mini.notes
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.unit.dp
 import org.curodav.mini.HeaderRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,7 +108,7 @@ private fun TagDots(snapshot: Snapshot, tags: List<String>) {
 @Composable
 fun NoteRow(note: Note, snapshot: Snapshot, model: NotesViewModel, found: String? = null, onClick: () -> Unit = { model.show(Screen.Editor(note.uid)) }) {
     // Worked out once per note change, not on every redraw of the list.
-    val snippet = found ?: remember(note.blocks) { Blocks.firstLine(note.blocks) }
+    val snippet = found ?: remember(note.blocks, note.meta.title) { Blocks.firstLine(note.blocks, title = note.meta.title) }
     val changed = remember(note.meta.updated_at) { date(note.meta.updated_at) }
     val unsent = note.fresh || note.dirty.isNotEmpty()
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Md),
@@ -149,11 +155,16 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
     val words = Search.words(query)
     val index = searchIndex(notes, words.isNotEmpty())
     Scaffold(
-        topBar = { HeaderRow({ IconButton(onClick = model::refresh) { Icon(Icons.Filled.Refresh, "Refresh") } }, chips) },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = { model.creating(tag = model.settings.flow.value.defaultTag) }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New note") }) }) { pad ->
-        LazyColumn(Modifier.padding(pad).fillMaxSize()) {
+        topBar = { HeaderRow(filters = chips) }) { pad ->
+        PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize()) {
             item {
-                OutlinedTextField(query, { query = it }, label = { Text("Search notes") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg))
+                Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+                    TextField(query, { query = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text("Search notes") }, shape = CircleShape,
+                        leadingIcon = { Icon(Icons.Filled.Search, null) },
+                        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+                    FilledIconButton({ model.creating(tag = model.settings.flow.value.defaultTag) }, Modifier.size(52.dp)) { Icon(Icons.Filled.Add, "New note") }
+                }
                 // The first sync of many notes says how far it got; the line itself is the app's status strip.
                 if (state.syncing) state.progress?.takeIf { it.second > 20 }?.let { Text("${it.first} of ${it.second} notes", Modifier.padding(horizontal = CurodavSpacing.Lg), style = MaterialTheme.typography.bodySmall) }
             }
@@ -169,7 +180,7 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
                         Column(Modifier.background(MaterialTheme.colorScheme.primaryContainer).fillMaxWidth().padding(CurodavSpacing.Xl), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
                             Text("Continue", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text(note.meta.title.ifBlank { "Untitled" }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 2)
-                            Text(remember(note.blocks) { Blocks.firstLine(note.blocks, 200) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 3)
+                            Text(remember(note.blocks, note.meta.title) { Blocks.firstLine(note.blocks, 200, note.meta.title) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 3)
                         }
                     }
                 }
@@ -204,6 +215,7 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
             }
             if (notes.isEmpty() && !state.syncing) item { CurodavEmpty("No notes yet", Modifier.fillMaxWidth()) }
             items(notes.take(12), key = { "r" + it.uid }) { NoteRow(it, snapshot, model) }
+        }
         }
     }
 }

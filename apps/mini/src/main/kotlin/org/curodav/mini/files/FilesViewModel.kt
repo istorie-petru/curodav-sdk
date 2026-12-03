@@ -50,6 +50,9 @@ data class FilesState(
     val path: String = "",
     val items: List<FileItem> = emptyList(),
     val canAdd: Boolean = false,
+    val canFolder: Boolean = false,
+    /** Changes made on the phone that the server does not have yet. */
+    val queued: List<FileOp> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
     val message: String? = null,
@@ -87,8 +90,29 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(FilesState())
     val state: StateFlow<FilesState> = _state.asStateFlow()
     private val thumbs = LruCache<String, ImageBitmap>(80)
+    private val queue = FilePending.queue(app)
+    /** The folder as the server listed it; the waiting changes are shown over it. */
+    private var raw: List<FileItem> = emptyList()
 
-    init { store.load()?.let { connect(it, persist = false) } }
+    init {
+        store.load()?.let { connect(it, persist = false) }
+        viewModelScope.launch { queue.ops.collect { ops -> _state.update { it.copy(queued = ops, items = FileOps.overlay(it.path.ifEmpty { "Home" }, raw, ops)) } } }
+    }
+
+    private fun shown(folder: String, items: List<FileItem>) = FileOps.overlay(folder.ifEmpty { "Home" }, items, queue.ops.value)
+
+    /** Sends the waiting changes first when there is a connection, then runs [then]. */
+    private fun sendQueued(then: () -> Unit) {
+        val c = client
+        if (c == null || queue.ops.value.none { it.problem.isEmpty() }) { then(); return }
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { queue.send(c.asFileServer(), uploads = { settingsStore.flow.value.uploadOnMobile || !FilePending.metered(getApplication()) }) } }
+            then()
+        }
+    }
+
+    fun discardWaiting(id: String) = queue.discard(id)
+    fun retryWaiting(id: String) { queue.retry(id); sendQueued { open(_state.value.path) } }
 
     fun updateSettings(change: (AppSettings) -> AppSettings) = settingsStore.update(change)
 
@@ -101,7 +125,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun disconnect() {
-        client?.close(); client = null; store.clear()
+        client?.close(); client = null; store.clear(); queue.clear()
         _state.value = FilesState()
     }
 
@@ -114,17 +138,23 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- loading ----
 
-    fun refreshAll() { loadSpaces(); loadRecent(); open(_state.value.path); refreshSaved() }
+    fun refreshAll() = sendQueued { loadSpaces(); loadRecent(); open(_state.value.path); refreshSaved() }
 
     private fun loadSpaces() = launch { c ->
         val listing = runCatching { c.listFiles("Home") }.getOrNull()
         if (listing != null) offline.saveListing("Home", listing)
         val items = (listing ?: offline.loadListing("Home"))?.items.orEmpty()
-        _state.update { it.copy(spaces = items.filter { f -> f.isFolder }) }
+        val shared = runCatching { c.listFiles("Volumes") }.getOrNull()  // the folders shared by the user's devices (Syncthing volumes)
+        if (shared != null) offline.saveListing("Volumes", shared)
+        val volumes = (shared ?: offline.loadListing("Volumes"))?.items.orEmpty()
+        _state.update { it.copy(spaces = (items + volumes).filter { f -> f.isFolder }) }
     }
 
     private fun loadRecent() = launch { c ->
-        val items = runCatching { c.recent(60) }.getOrNull()
+        // The Library's own record files are the server's bookkeeping, not something just worked on.
+        val found = runCatching { c.recent(60) }.getOrNull()?.filterNot { it.name.endsWith(".centry") }
+        if (found != null) offline.saveListing("Recent", org.curodav.sdk.FolderListing("Recent", items = found))
+        val items = found ?: offline.loadListing("Recent")?.items
         _state.update { it.copy(recent = items ?: it.recent) }
     }
 
@@ -136,10 +166,12 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         val listing = runCatching { c.listFiles(real) }.getOrNull()
         if (listing != null) {
             offline.saveListing(real, listing)
-            _state.update { it.copy(loading = false, offline = false, query = "", results = null, items = listing.items, canAdd = listing.can_add, pinned = pinnedIn(listing.items)) }
+            raw = listing.items
+            _state.update { it.copy(loading = false, offline = false, query = "", results = null, items = shown(real, raw), canAdd = listing.can_add, canFolder = listing.canAddFolder, pinned = pinnedIn(listing.items)) }
         } else {
             val cached = offline.loadListing(real) ?: throw IllegalStateException("Cannot reach the server and this folder is not saved on the device")
-            _state.update { it.copy(loading = false, offline = true, query = "", results = null, items = cached.items, canAdd = false, pinned = pinnedIn(cached.items)) }
+            raw = cached.items
+            _state.update { it.copy(loading = false, offline = true, query = "", results = null, items = shown(real, raw), canAdd = cached.can_add, canFolder = cached.canAddFolder, pinned = pinnedIn(cached.items)) }
         }
     }
 
@@ -172,7 +204,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
             s.doc != null -> _state.update { it.copy(doc = null) }
             s.screen != null -> _state.update { it.copy(screen = null) }
             s.searching -> stopSearch()
-            s.tab == Tab.Files && s.path.isNotEmpty() -> open(s.path.substringBeforeLast('/', "").let { if (it == "Home") "" else it })
+            s.tab == Tab.Files && s.path.isNotEmpty() -> open(s.path.substringBeforeLast('/', "").let { if (it == "Home" || it == "Volumes") "" else it })
             s.tab != Tab.Explore -> selectTab(Tab.Explore)
             else -> return false
         }
@@ -261,30 +293,79 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun folders(path: String): List<FileItem> = client?.listFiles(path)?.items?.filter { it.isFolder } ?: emptyList()
 
-    private fun mutate(done: String? = null, block: suspend (CurodavClient, FilesState) -> Unit) = launch { c ->
-        block(c, _state.value)
-        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
-        _state.update { it.copy(items = listing.items, selected = emptySet(), message = done ?: "Done") }
-        loadRecent(); loadSpaces()
+    /**
+     * One change to the files. With a connection it is made at once; without one, or behind changes still waiting, it is kept
+     * on the phone, shown over the folder and sent when the server can be reached. The phone's last change wins.
+     */
+    private fun change(done: String, ops: () -> List<FileOp>, online: suspend (CurodavClient, FilesState) -> Unit) {
+        val c = client ?: return
+        viewModelScope.launch {
+            val s = _state.value
+            if (!s.offline && queue.ops.value.none { it.problem.isEmpty() }) {
+                try {
+                    online(c, s)
+                    val listing = c.listFiles(s.path.ifEmpty { "Home" })
+                    raw = listing.items
+                    _state.update { it.copy(items = shown(it.path, raw), selected = emptySet(), message = done) }
+                    loadRecent(); loadSpaces()
+                    return@launch
+                } catch (e: java.io.IOException) {
+                    _state.update { it.copy(offline = true) }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    _state.update { it.copy(loading = false, error = e.message ?: e.toString()) }
+                    return@launch
+                }
+            }
+            ops().forEach { queue.add(it) }
+            SendFilesWorker.schedule(getApplication())
+            _state.update { it.copy(selected = emptySet(), message = "Kept on this phone, sent when the server is reachable") }
+        }
     }
 
-    fun newFolder(name: String) = mutate { c, s -> c.newFolder(s.path.ifEmpty { "Home" }, name) }
-    fun rename(item: FileItem, name: String) = mutate { c, _ -> c.rename(item.path, name) }
-    fun move(item: FileItem, to: String) = mutate { c, _ -> c.move(item.path, to) }
-    fun moveSelected(to: String) = mutate("Moved") { c, s -> s.selected.forEach { c.move(it, to) } }
+    fun newFolder(name: String) {
+        val parent = _state.value.path.ifEmpty { "Home" }
+        change("Done", { listOf(FileOp(queue.id(), FileOp.MKDIR, parent, name)) }) { c, _ -> c.newFolder(parent, name) }
+    }
 
-    /** Deletes to the server trash and offers Undo. */
-    fun delete(paths: Collection<String>) = launch { c ->
-        val ids = paths.map { c.delete(it).trash_id }.filter { it.isNotEmpty() }
-        val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
-        _state.update { it.copy(items = listing.items, selected = emptySet(), undoIds = ids, message = "Moved ${paths.size} to the trash") }
-        loadRecent(); loadSpaces()
+    fun rename(item: FileItem, name: String) = change("Done", { listOf(FileOp(queue.id(), FileOp.RENAME, item.path, name)) }) { c, _ -> c.rename(item.path, name) }
+    fun move(item: FileItem, to: String) = change("Done", { listOf(FileOp(queue.id(), FileOp.MOVE, item.path, to, size = item.size, itemType = item.type)) }) { c, _ -> c.move(item.path, to) }
+    fun moveSelected(to: String) {
+        val picked = _state.value.items.filter { it.path in _state.value.selected }
+        change("Moved", { picked.map { FileOp(queue.id(), FileOp.MOVE, it.path, to, size = it.size, itemType = it.type) } }) { c, _ -> picked.forEach { c.move(it.path, to) } }
+    }
+
+    /** Deletes to the server trash and offers Undo; without a connection the deletion waits on the phone (no Undo there). */
+    fun delete(paths: Collection<String>) {
+        val c = client ?: return
+        viewModelScope.launch {
+            if (!_state.value.offline && queue.ops.value.none { it.problem.isEmpty() }) {
+                try {
+                    val ids = paths.map { c.delete(it).trash_id }.filter { it.isNotEmpty() }
+                    val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
+                    raw = listing.items
+                    _state.update { it.copy(items = shown(it.path, raw), selected = emptySet(), undoIds = ids, message = "Moved ${paths.size} to the trash") }
+                    loadRecent(); loadSpaces()
+                    return@launch
+                } catch (e: java.io.IOException) {
+                    _state.update { it.copy(offline = true) }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    _state.update { it.copy(loading = false, error = e.message ?: e.toString()) }
+                    return@launch
+                }
+            }
+            paths.forEach { queue.add(FileOp(queue.id(), FileOp.DELETE, it)) }
+            SendFilesWorker.schedule(getApplication())
+            _state.update { it.copy(selected = emptySet(), message = "Kept on this phone, sent when the server is reachable") }
+        }
     }
 
     fun undoDelete() = launch { c ->
         _state.value.undoIds.forEach { c.restore(it) }
         val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
-        _state.update { it.copy(items = listing.items, undoIds = emptyList(), message = "Restored") }
+        raw = listing.items
+        _state.update { it.copy(items = shown(it.path, raw), undoIds = emptyList(), message = "Restored") }
         loadRecent(); loadSpaces()
     }
 
@@ -312,9 +393,16 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     fun upload(name: String, bytes: ByteArray, mime: String) = startUpload(_state.value.path.ifEmpty { "Home" }, listOf(Pending(name, bytes, mime)))
 
     fun startUpload(folder: String, files: List<Pending>) = launch { c ->
-        val taken = c.listFiles(folder).items.map { it.name }.toSet()
+        val taken = try { c.listFiles(folder).items.map { it.name }.toSet() } catch (e: java.io.IOException) { keepUploads(folder, files); return@launch }
         val clashes = files.filter { it.name in taken }.map { it.name }.toSet()
         if (clashes.isEmpty()) finishUpload(c, folder, files, emptyMap()) else _state.update { it.copy(conflict = ConflictState(folder, files, clashes)) }
+    }
+
+    /** Without a connection the files are copied into the app and sent later (on Wi-Fi unless Settings says otherwise); a taken name is kept next to the other. */
+    private suspend fun keepUploads(folder: String, files: List<Pending>) {
+        withContext(Dispatchers.IO) { files.forEach { queue.addUpload(folder, it.name, it.bytes, it.mime) } }
+        SendFilesWorker.schedule(getApplication())
+        _state.update { it.copy(offline = true, shared = emptyList(), message = "Kept on this phone, sent when the server is reachable") }
     }
 
     /** The user chose for the next clashing name (or for all of them). */
@@ -342,7 +430,8 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         transferNotice(if (saved == 1) "Uploaded ${files.first().name}" else "Uploaded $saved files", "To ${folder.substringAfterLast('/')}" +
             if (saved < files.size) ", ${files.size - saved} skipped" else "")
         val listing = c.listFiles(_state.value.path.ifEmpty { "Home" })
-        _state.update { it.copy(items = listing.items, shared = emptyList(), message = if (saved == files.size) "Uploaded $saved file(s)" else "Uploaded $saved, skipped ${files.size - saved}") }
+        raw = listing.items
+        _state.update { it.copy(items = shown(it.path, raw), shared = emptyList(), message = if (saved == files.size) "Uploaded $saved file(s)" else "Uploaded $saved, skipped ${files.size - saved}") }
         loadRecent()
     }
 

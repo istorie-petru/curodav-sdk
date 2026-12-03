@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import java.io.File
 
 /**
@@ -36,7 +37,8 @@ class IconExportTest {
         val icons = mapOf("folder" to Icons.Rounded.Folder, "edit_note" to Icons.Rounded.EditNote, "description" to Icons.Rounded.Description,
             "sticky_note" to Icons.Rounded.StickyNote2, "task_alt" to Icons.Rounded.TaskAlt, "event_available" to Icons.Rounded.EventAvailable,
             "auto_stories" to Icons.Rounded.AutoStories, "menu_book" to Icons.AutoMirrored.Rounded.MenuBook, "music_note" to Icons.Rounded.MusicNote,
-            "headphones" to Icons.Rounded.Headphones, "graphic_eq" to Icons.Rounded.GraphicEq, "palette" to Icons.Rounded.Palette, "brush" to Icons.Rounded.Brush, "draw" to Icons.Rounded.Draw)
+            "headphones" to Icons.Rounded.Headphones, "graphic_eq" to Icons.Rounded.GraphicEq, "palette" to Icons.Rounded.Palette, "brush" to Icons.Rounded.Brush, "draw" to Icons.Rounded.Draw,
+            "wallet" to Icons.Rounded.AccountBalanceWallet)
         File(folder!!).mkdirs()
         icons.forEach { (name, icon) -> File(folder, "$name.txt").writeText(paths(icon).joinToString("\n")) }
     }

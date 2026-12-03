@@ -268,6 +268,14 @@ class TasksViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun tick(task: TaskItem) = status(task, if (task.finished) "active" else "done", true)
+    fun tomorrow(task: TaskItem) {
+        val before = JsonObject(buildMap {
+            put("due_at", kotlinx.serialization.json.JsonPrimitive(task.due_at.orEmpty()))
+            task.start_at?.let { put("start_at", kotlinx.serialization.json.JsonPrimitive(it)) }
+        })
+        saveTask(task.uid, toTomorrow(task)) { say("Moved to tomorrow: ${task.title}") { dismiss(); saveTask(task.uid, before) {} } }
+    }
+
     fun complete(tasks: List<TaskItem>) = tasks.filter { !it.finished }.forEach { status(it, "done", false) }.also { say("Marked done") }
 
     fun saveTask(uid: String, fields: JsonObject, done: () -> Unit) {
@@ -279,9 +287,16 @@ class TasksViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveEvent(uid: String, fields: JsonObject, done: () -> Unit) = write { c ->
-        put(if (uid.isEmpty()) c.createEvent(fields) else c.changeEvent(uid, fields))
-        done()
+    private fun shownEvent(uid: String) = _state.value.data.events.firstOrNull { it.uid == box.resolve(uid) } ?: EventItem(box.resolve(uid))
+
+    /** An event made or changed without a connection waits on the phone and is sent later; the phone's last change wins. */
+    fun saveEvent(uid: String, fields: JsonObject, done: () -> Unit) {
+        val event = if (uid.isEmpty()) null else shownEvent(uid)
+        writeOrKeep(event?.uid.orEmpty(), { c -> put(if (event == null) c.createEvent(fields) else c.changeEvent(event.uid, fields)) },
+            { if (event == null) Pending.createEvent(getApplication(), fields) else Pending.changeEvent(getApplication(), event, fields) }) { kept ->
+            done()
+            if (kept) say("Kept on this phone, sent when the server is reachable")
+        }
     }
 
     /** Hides the items at once and deletes them on the server only after Undo has passed. */
@@ -290,7 +305,10 @@ class TasksViewModel(app: Application) : AndroidViewModel(app) {
         // A task that only the phone knows is simply forgotten.
         val (local, known) = tasks.partition { box.resolve(it).startsWith(Op.LOCAL) }
         local.forEach { box.drop(box.resolve(it)) }
+        val (localEvents, knownEvents) = events.partition { box.resolve(it).startsWith(Op.LOCAL) }
+        localEvents.forEach { box.drop(box.resolve(it)) }
         val gone = known.map { box.resolve(it) }
+        val events = knownEvents.map { box.resolve(it) }
         val all = gone + events
         if (all.isEmpty()) return say("Deleted")
         _state.update { it.copy(hidden = it.hidden + all) }
@@ -298,7 +316,12 @@ class TasksViewModel(app: Application) : AndroidViewModel(app) {
             delay(UNDO)
             write(failed = { _state.update { it.copy(hidden = it.hidden - all.toSet()) } }) { c ->
                 gone.forEach { c.deleteTask(it); box.drop(it) }
-                events.forEach { c.deleteEvent(it) }
+                // Without a connection the deletion waits on the phone like any other change.
+                events.forEach { uid ->
+                    try { c.deleteEvent(uid) } catch (e: IOException) {
+                        Pending.deleteEvent(getApplication(), _state.value.data.events.firstOrNull { it.uid == uid } ?: EventItem(uid)); _state.update { it.copy(offline = true) }
+                    }
+                }
                 keep { d -> d.copy(tasks = d.tasks.filter { it.uid !in gone }, events = d.events.filter { it.uid !in events }) }
                 _state.update { it.copy(hidden = it.hidden - all.toSet()) }
             }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.curodav.sdk.ApiException
+import org.curodav.sdk.EventItem
 import org.curodav.sdk.Habit
 import org.curodav.sdk.TaskItem
 import org.junit.Assert.assertEquals
@@ -25,6 +26,12 @@ class OfflineTest {
         override suspend fun create(fields: JsonObject): TaskItem { up(); val t = Queue.apply(TaskItem("s${++stamp}", updated_at = "v$stamp"), fields); tasks[t.uid] = t; return t }
         override suspend fun change(uid: String, fields: JsonObject): TaskItem { up(); val t = Queue.apply(task(uid), fields).copy(updated_at = "v${++stamp}"); tasks[uid] = t; return t }
         override suspend fun day(uid: String, date: String, value: Double?, note: String?): Habit { up(); days += date to value; return Habit(uid) }
+        val events = mutableMapOf<String, EventItem>()
+        override suspend fun createEvent(fields: JsonObject): EventItem { up(); val e = Queue.apply(EventItem("e${++stamp}", updated_at = "v$stamp"), fields); events[e.uid] = e; return e }
+        override suspend fun changeEvent(uid: String, fields: JsonObject): EventItem {
+            up(); val old = events[uid] ?: throw ApiException(404, "gone"); val e = Queue.apply(old, fields).copy(updated_at = "v${++stamp}"); events[uid] = e; return e
+        }
+        override suspend fun deleteEvent(uid: String) { up(); events.remove(uid) ?: throw ApiException(404, "gone") }
     }
 
     private fun box() = Outbox(File.createTempFile("pending", ".json").also { it.delete() })
@@ -90,5 +97,50 @@ class OfflineTest {
         assertEquals(false, Queue.habit(habit, box.ops.value).done_today)
         box.send(server)
         assertEquals(listOf("2026-12-01" to 0.0, "2026-11-30" to 1.0), server.days)
+    }
+
+    @Test fun anEventMadeAndChangedOfflineIsSentOnceAndShownMeanwhile() = runTest {
+        val box = box()
+        val local = Op.LOCAL + "1"
+        box.add(Op("1", Op.EVENT_NEW, local, "Trip", fields("title" to "Trip", "start_at" to "2026-12-05T09:00")))
+        box.add(Op("2", Op.EVENT_CHANGE, local, fields = fields("location" to "Cluj")))
+        assertEquals(1, box.ops.value.size)
+        val shown = Queue.events(emptyList(), box.ops.value).single()
+        assertEquals(Triple("Trip", "2026-12-05T09:00", "Cluj"), Triple(shown.title, shown.start_at, shown.location))
+        val server = Fake()
+        box.send(server)
+        assertTrue(box.ops.value.isEmpty())
+        assertEquals("Cluj", server.events.values.single().location)
+    }
+
+    @Test fun thePhonesLastChangeToAnEventWinsOverTheServers() = runTest {
+        val box = box()
+        val server = Fake().apply { events["x"] = EventItem("x", "Server title", location = "Server place", updated_at = "v5") }
+        box.add(Op("1", Op.EVENT_CHANGE, "x", fields = fields("title" to "Phone title")))
+        box.send(server)
+        assertTrue(box.ops.value.isEmpty())
+        assertEquals("Phone title" to "Server place", server.events["x"]!!.let { it.title to it.location })
+    }
+
+    @Test fun deletingAnEventOfflineWaitsAndAnEventOnlyThePhoneKnowsIsForgotten() = runTest {
+        val box = box()
+        val local = Op.LOCAL + "9"
+        box.add(Op("1", Op.EVENT_NEW, local, "Draft", fields("title" to "Draft")))
+        box.add(Op("2", Op.EVENT_DELETE, local, "Draft"))
+        assertTrue(box.ops.value.isEmpty())
+        box.add(Op("3", Op.EVENT_CHANGE, "x", fields = fields("title" to "Edited")))
+        box.add(Op("4", Op.EVENT_DELETE, "x", "Edited"))
+        assertEquals(listOf(Op.EVENT_DELETE), box.ops.value.map { it.kind })
+        assertTrue(Queue.events(listOf(EventItem("x", "Edited")), box.ops.value).isEmpty())
+        val server = Fake().apply { events["x"] = EventItem("x") }
+        box.send(server)
+        assertTrue(box.ops.value.isEmpty() && server.events.isEmpty())
+    }
+
+    @Test fun deletingAnEventAlreadyGoneFromTheServerIsDone() = runTest {
+        val box = box()
+        box.add(Op("1", Op.EVENT_DELETE, "x", "Gone"))
+        box.send(Fake())
+        assertTrue(box.ops.value.isEmpty())
     }
 }

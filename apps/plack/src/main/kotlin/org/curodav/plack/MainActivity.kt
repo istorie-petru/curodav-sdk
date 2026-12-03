@@ -23,6 +23,11 @@ import org.curodav.sdk.Connection
 class MainActivity : ComponentActivity() {
     private val model: MediaViewModel by viewModels()
 
+    override fun onResume() {
+        super.onResume()
+        model.refreshIfOld()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pair(intent)

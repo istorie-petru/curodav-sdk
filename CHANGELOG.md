@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here, one entry per tagged release.
 
+## [1.1.0]
+
+- Plack: a series page with every volume, the numbers missing between them, continue reading and download the next three; comic pages named in capital letters open.
+- Curodav Purse, a new app for money: expenses, income and transfers added on a keypad (offline too), account balances, scheduled payments with a reminder, history with search, spending by tag, widgets, a year in review and a screen lock. Needs a server 5.3.0 or newer with Finance switched on.
+- Every app: a year (or month) in review as a three-page PDF with its own name (Sound Replay, Plack Marginalia, Mini Rundown, Pineart Gallery Night, Purse Receipts), a title you earned, figures and charts, to save or share.
+- Plack and Sound read their lists again on coming back after five minutes, and on pulling down.
+- Sound: an offline strip with the songs kept on the phone, recent searches and genres in Search, artists on the home song tiles.
+- Plack: drawn covers where there is none, the status in one row, and definitions for looked-up words (needs a server 5.3.0 or newer).
+- Mini: swipe a task to finish it or move it to tomorrow, search and add in one row in Notes, pull to refresh, task counts in the week view, tappable checklists in the editor without line numbers, Recent files kept for offline and without the Library's record files.
+- Pineart: NSFW mode behind the phone's screen lock, and pages that explain themselves when empty.
+- Pineart: two home screen widgets, one picture that changes (from everything or one board) and a mosaic of the newest ones. Neither shows sensitive pictures.
+
 ## [1.0.0]
 
 The first public release of the Curodav Android apps. They need Curodav server 5.1.6 or newer.

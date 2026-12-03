@@ -16,7 +16,10 @@ data class FileItem(
 }
 
 @Serializable
-data class FolderListing(val path: String = "", val can_add: Boolean = false, val items: List<FileItem> = emptyList())
+data class FolderListing(val path: String = "", val can_add: Boolean = false, val can_add_folder: Boolean? = null, val items: List<FileItem> = emptyList()) {
+    /** Folders are made only inside Documents; an older server that does not say lets them be tried wherever files can be added. */
+    val canAddFolder get() = can_add_folder ?: can_add
+}
 
 @Serializable
 data class TrashItem(val id: String, val name: String, val type: String, val size: Long = 0, val deleted: String = "", val origin: String = "") {

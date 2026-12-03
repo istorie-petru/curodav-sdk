@@ -13,8 +13,8 @@ android {
         applicationId = "org.curodav.plack"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10100
+        versionName = "1.1.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     // Release signing comes from keystore.properties (never committed): storeFile, storePassword, keyAlias, keyPassword.

@@ -1,6 +1,9 @@
 /** Home: the book to go on with, then keywords to browse and what is waiting or new, narrowed by kind. */
 package org.curodav.plack
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import org.curodav.design.CurodavRecapCard
+import org.curodav.design.recapSeason
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +54,7 @@ import org.curodav.sdk.MediaItem
 /** Kept dark enough for white words in both themes. */
 private val Tints = listOf(Color(0xFF9A4B33) to Color(0xFF5E1F22), Color(0xFF6A579C) to Color(0xFF2B2D5C), Color(0xFF2F6F8F) to Color(0xFF173F5C), Color(0xFF5F7A55) to Color(0xFF2F4638))
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeTab(state: MediaState, model: MediaViewModel) {
     var kind by rememberSaveable { mutableStateOf("") }
@@ -77,7 +81,7 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
             IconButton({ searching = true }) { Icon(Icons.Filled.Search, "Search") }
             IconButton({ model.show(Screen.Add) }) { Icon(Icons.Filled.Add, "Add to the library") }
         }
-        if (state.loading || state.opening != null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Side))
+        if (state.opening != null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Side))
         if (query.isNotBlank() || keyword.isNotEmpty()) {
             val shown = remember(items, query, keyword) { Catalogue.sorted(items.filter { (keyword.isEmpty() || keyword in it.tags) && Catalogue.matches(it, query) }, Catalogue.Sort.Title) }
             if (keyword.isNotEmpty()) Heading(keyword, null)
@@ -86,12 +90,13 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 items(shown, key = { it.uid }) { Cover(it) { model.show(Screen.Item(it.uid)) } }
             }
-        } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
+        } else PullToRefreshBox(state.loading, model::refresh, Modifier.fillMaxSize()) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             if (items.isEmpty() && !state.loading) item { CurodavEmpty("Your library is empty. Add the first entry with the plus above.", Modifier.fillMaxWidth()) }
             if (allWords) {
                 item { Heading("Keywords") }
                 item { Words(Catalogue.frequent(items.flatMap { it.tags }, 200), items) { keyword = it } }
             } else {
+                if (recapSeason() && items.isNotEmpty()) item { CurodavRecapCard("Your Plack Marginalia ${java.time.LocalDate.now().year}", { model.show(Screen.Review) }, Modifier.padding(horizontal = Side, vertical = 8.dp)) }
                 continuing.firstOrNull()?.let { first -> item { ContinueCard(first, model) } }
                 if (words.isNotEmpty()) {
                     item { Heading("Browse by keyword", if (words.size > 4) ({ allWords = true }) else null) }
@@ -101,7 +106,7 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
                 if (planned.isNotEmpty()) { item { Heading("Plan to read or watch") }; item { CoverShelf(planned.take(30), model) } }
                 if (recent.isNotEmpty()) { item { Heading("Recently added") }; item { CoverShelf(recent, model) } }
             }
-        }
+        } }
     }
 }
 

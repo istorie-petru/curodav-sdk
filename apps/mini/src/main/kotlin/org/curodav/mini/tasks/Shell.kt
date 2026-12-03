@@ -1,5 +1,7 @@
 package org.curodav.mini.tasks
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -100,7 +102,9 @@ fun TasksApp(state: UiState, model: TasksViewModel, bar: @Composable (root: Bool
             val screen = screens.lastOrNull()
             if (screen == null) saved.SaveableStateProvider(tab.name) {
                 val switch: @Composable () -> Unit = {
-                    CurodavSegments(listOf(Tab.Tasks to "Tasks", Tab.Habits to "Habits"), tab, { model.tab(it) }, Modifier.padding(horizontal = CurodavSpacing.Lg))
+                    Row(Modifier.padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+                        listOf(Tab.Tasks to "Tasks", Tab.Habits to "Habits").forEach { (part, name) -> FilterChip(tab == part, { model.tab(part) }, { Text(name) }) }
+                    }
                 }
                 when (tab) {
                     Tab.Agenda -> AgendaTab(state, model, afterToday)

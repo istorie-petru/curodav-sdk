@@ -35,6 +35,9 @@ class PlayerLink(private val context: Context, private val scope: CoroutineScope
     private val waiting = mutableListOf<(MediaController) -> Unit>()
     private var connecting = false
     private var ticking: Job? = null
+    /** Whether a song can play now, and what to do when none of those asked for can. */
+    var playable: (String) -> Boolean = { true }
+    var refused: () -> Unit = {}
 
     /** Runs `use` on the controller, connecting first when needed. */
     private fun with(use: (MediaController) -> Unit) {
@@ -66,15 +69,20 @@ class PlayerLink(private val context: Context, private val scope: CoroutineScope
 
     private fun items(paths: List<String>) = paths.map { MediaItem.Builder().setMediaId(it).build() }
 
-    fun play(paths: List<String>, start: Int = 0, shuffle: Boolean = false, position: Long = 0) = with { c ->
-        if (paths.isEmpty()) return@with
-        c.shuffleModeEnabled = shuffle
-        c.setMediaItems(items(paths), if (shuffle) paths.indices.random() else start.coerceIn(paths.indices), position)
-        c.prepare(); c.play()
+    fun play(wanted: List<String>, start: Int = 0, shuffle: Boolean = false, position: Long = 0) {
+        if (wanted.isEmpty()) return
+        val paths = wanted.filter(playable)
+        if (paths.isEmpty() || !shuffle && start > 0 && wanted.getOrNull(start)?.let(playable) == false) return refused()
+        val first = paths.indexOf(wanted.getOrNull(start)).coerceAtLeast(0)
+        with { c ->
+            c.shuffleModeEnabled = shuffle
+            c.setMediaItems(items(paths), if (shuffle) paths.indices.random() else first, position)
+            c.prepare(); c.play()
+        }
     }
 
-    fun playNext(paths: List<String>) = with { c -> if (c.mediaItemCount == 0) { c.setMediaItems(items(paths)); c.prepare(); c.play() } else c.addMediaItems(c.currentMediaItemIndex + 1, items(paths)) }
-    fun addToQueue(paths: List<String>) = with { c -> if (c.mediaItemCount == 0) { c.setMediaItems(items(paths)); c.prepare() } else c.addMediaItems(items(paths)) }
+    fun playNext(asked: List<String>) = with { c -> val paths = asked.filter(playable); if (paths.isEmpty()) return@with refused(); if (c.mediaItemCount == 0) { c.setMediaItems(items(paths)); c.prepare(); c.play() } else c.addMediaItems(c.currentMediaItemIndex + 1, items(paths)) }
+    fun addToQueue(asked: List<String>) = with { c -> val paths = asked.filter(playable); if (paths.isEmpty()) return@with refused(); if (c.mediaItemCount == 0) { c.setMediaItems(items(paths)); c.prepare() } else c.addMediaItems(items(paths)) }
     fun toggle() = with { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     fun next() = with { it.seekToNext() }
     fun previous() = with { it.seekToPrevious() }

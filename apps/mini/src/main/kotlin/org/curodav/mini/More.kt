@@ -1,5 +1,6 @@
 package org.curodav.mini
 
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.content.Intent
 import android.net.Uri
@@ -73,7 +74,7 @@ import org.curodav.mini.notes.Screen as NoteScreen
 /** More and the screens under it. */
 @Composable
 fun MoreApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel,
-            bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit) {
+            bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit, review: () -> Unit) {
     val taskState by tasks.state.collectAsState()
     val noteState by notes.state.collectAsState()
     val fileState by files.state.collectAsState()
@@ -88,9 +89,9 @@ fun MoreApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     ) { pad ->
         androidx.compose.foundation.layout.Box(Modifier.padding(pad).fillMaxSize()) {
             when (state.page) {
-                null -> MoreList(state, mini, tasks, notes, files)
+                null -> MoreList(state, mini, tasks, notes, files, review)
                 MorePage.Trash -> TrashScreen(fileState, files, back)
-                MorePage.Changes -> ChangesScreen(mini, tasks, notes, back)
+                MorePage.Changes -> ChangesScreen(mini, tasks, notes, files, back)
                 MorePage.Settings -> SettingsScreen(state, mini, tasks, notes, files, back)
                 MorePage.About -> AboutScreen(state, back)
             }
@@ -100,13 +101,14 @@ fun MoreApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MoreList(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel) {
+private fun MoreList(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, review: () -> Unit) {
     val context = LocalContext.current
     val taskState by tasks.state.collectAsState()
     val snapshot by notes.store.snapshot.collectAsState()
     var confirm by remember { mutableStateOf(false) }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val waiting = taskState.pending.map { it.title.ifBlank { "A task" } } + snapshot.unsent().map { it.meta.title.ifBlank { "Untitled" } } + snapshot.edits.map { "a change to ${it.kind}" }
+    val fileState by files.state.collectAsState()
+    val waiting = taskState.pending.map { it.title.ifBlank { "A task" } } + fileState.queued.map { it.title } + snapshot.unsent().map { it.meta.title.ifBlank { "Untitled" } } + snapshot.edits.map { "a change to ${it.kind}" }
     val read = taskState.server.read
     Scaffold(contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -119,6 +121,7 @@ private fun MoreList(state: MiniState, mini: MiniViewModel, tasks: TasksViewMode
             @Composable
             fun row(title: String, text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, open: () -> Unit) =
                 ListItem(headlineContent = { Text(title) }, supportingContent = { Text(text) }, leadingContent = { Icon(icon, null) }, modifier = Modifier.clickable(onClick = open))
+            row("Mini Rundown", "Your year in tasks, events, habits and notes", Icons.Filled.AutoAwesome, review)
             row("Trash", "Deleted files", Icons.Filled.DeleteOutline) { files.loadTrash(); mini.open(MorePage.Trash) }
             row("Changes waiting", if (waiting.isEmpty()) "None" else "${waiting.size} not yet on the server", Icons.Filled.Sync) { mini.open(MorePage.Changes) }
             row("Note templates", "Start a note from one", Icons.Filled.ContentCopy) { mini.go(Place.Notes); notes.show(NoteScreen.Templates) }
@@ -140,26 +143,41 @@ private fun MoreList(state: MiniState, mini: MiniViewModel, tasks: TasksViewMode
 
 /** Everything made or changed on this phone that the server does not have yet. */
 @Composable
-private fun ChangesScreen(mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, back: () -> Unit) {
+private fun ChangesScreen(mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, back: () -> Unit) {
     val taskState by tasks.state.collectAsState()
+    val fileState by files.state.collectAsState()
     val snapshot by notes.store.snapshot.collectAsState()
     val unsent = snapshot.unsent()
     Scaffold(topBar = { CurodavTopBar("Changes waiting", onBack = back) }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            if (taskState.pending.isEmpty() && unsent.isEmpty() && snapshot.edits.isEmpty()) {
+            if (taskState.pending.isEmpty() && fileState.queued.isEmpty() && unsent.isEmpty() && snapshot.edits.isEmpty()) {
                 CurodavEmpty("Everything is on the server", Modifier.fillMaxWidth())
                 return@Column
             }
-            CurodavButton("Send now", { tasks.refresh(); notes.refresh() }, Modifier.padding(horizontal = CurodavSpacing.Lg))
-            if (taskState.pending.isNotEmpty()) CurodavSectionHeader("Tasks and habits")
+            CurodavButton("Send now", { tasks.refresh(); notes.refresh(); files.refreshAll() }, Modifier.padding(horizontal = CurodavSpacing.Lg))
+            if (fileState.queued.isNotEmpty()) {
+                CurodavSectionHeader("Files")
+                fileState.queued.forEach { op ->
+                    ListItem(headlineContent = { Text(op.title) }, supportingContent = {
+                        Column {
+                            Text(op.problem.ifEmpty { "Will be sent" }, color = if (op.problem.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+                            Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
+                                if (op.problem.isNotEmpty() && !op.problem.startsWith("No longer")) TextButton({ files.retryWaiting(op.id) }) { Text("Try again") }
+                                TextButton({ files.discardWaiting(op.id) }) { Text("Discard") }
+                            }
+                        }
+                    })
+                }
+            }
+            if (taskState.pending.isNotEmpty()) CurodavSectionHeader("Tasks, events and habits")
             taskState.pending.forEach { op ->
-                val what = when (op.kind) { Op.NEW -> "New task"; Op.DAY -> "Habit, ${op.date}"; else -> "Task changed" }
+                val what = when (op.kind) { Op.NEW -> "New task"; Op.DAY -> "Habit, ${op.date}"; Op.EVENT_NEW -> "New event"; Op.EVENT_CHANGE -> "Event changed"; Op.EVENT_DELETE -> "Event deleted"; else -> "Task changed" }
                 ListItem(headlineContent = { Text(op.title.ifBlank { what }) }, supportingContent = {
                     Column {
                         Text(op.problem.ifEmpty { "$what, will be sent" }, color = if (op.problem.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
                         Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
                             // Only a change to a task that is still there can be forced over the server's version.
-                            if (op.problem.isNotEmpty() && !op.problem.startsWith("No longer")) TextButton({ tasks.useMine(op.id) }) { Text(if (op.kind == Op.CHANGE) "Use mine" else "Try again") }
+                            if (op.problem.isNotEmpty() && !op.problem.startsWith("No longer")) TextButton({ tasks.useMine(op.id) }) { Text(if (op.kind == Op.CHANGE || op.kind == Op.EVENT_CHANGE) "Use mine" else "Try again") }
                             TextButton({ tasks.discard(op.id) }) { Text("Discard") }
                         }
                     }

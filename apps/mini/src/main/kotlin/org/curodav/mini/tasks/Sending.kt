@@ -19,7 +19,11 @@ import org.curodav.sdk.ConnectionStore
 import org.curodav.sdk.CurodavClient
 import org.curodav.sdk.Habit
 import org.curodav.sdk.TaskItem
+import org.curodav.sdk.EventItem
+import org.curodav.sdk.changeEvent
 import org.curodav.sdk.changeTask
+import org.curodav.sdk.createEvent
+import org.curodav.sdk.deleteEvent
 import org.curodav.sdk.createTask
 import org.curodav.sdk.setHabitDay
 import org.curodav.sdk.task
@@ -35,6 +39,9 @@ object Pending {
         override suspend fun create(fields: JsonObject) = client.createTask(fields)
         override suspend fun change(uid: String, fields: JsonObject) = client.changeTask(uid, fields)
         override suspend fun day(uid: String, date: String, value: Double?, note: String?) = client.setHabitDay(uid, date, value, note)
+        override suspend fun createEvent(fields: JsonObject) = client.createEvent(fields)
+        override suspend fun changeEvent(uid: String, fields: JsonObject) = client.changeEvent(uid, fields)
+        override suspend fun deleteEvent(uid: String) = client.deleteEvent(uid)
     }
 
     private fun id() = UUID.randomUUID().toString()
@@ -50,6 +57,16 @@ object Pending {
     fun day(context: Context, habit: Habit?, uid: String, date: String, value: Double?, note: String? = null) =
         add(context, Op(id(), Op.DAY, uid, habit?.title.orEmpty(), date = date, value = value, note = note))
 
+    fun createEvent(context: Context, fields: JsonObject): String {
+        val uid = Op.LOCAL + id()
+        add(context, Op(id(), Op.EVENT_NEW, uid, title(fields), fields))
+        return uid
+    }
+
+    fun changeEvent(context: Context, event: EventItem, fields: JsonObject) = add(context, Op(id(), Op.EVENT_CHANGE, event.uid, title(fields).ifEmpty { event.title }, fields))
+
+    fun deleteEvent(context: Context, event: EventItem) = add(context, Op(id(), Op.EVENT_DELETE, event.uid, event.title))
+
     private fun title(fields: JsonObject) = (fields["title"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
 
     private fun add(context: Context, op: Op) { box(context).add(op); SendTasksWorker.schedule(context) }
@@ -59,7 +76,9 @@ object Pending {
         val cache = Cache(File(context.filesDir, "cache.json"))
         box(context).send(server(client),
             saved = { t -> val d = cache.load(); cache.save(d.copy(tasks = if (d.tasks.any { it.uid == t.uid }) d.tasks.map { if (it.uid == t.uid) t else it } else d.tasks + t)) },
-            habit = { h -> val d = cache.load(); cache.save(d.copy(habits = d.habits.map { if (it.uid == h.uid) h.copy(days = emptyList()) else it })) })
+            habit = { h -> val d = cache.load(); cache.save(d.copy(habits = d.habits.map { if (it.uid == h.uid) h.copy(days = emptyList()) else it })) },
+            event = { e -> val d = cache.load(); cache.save(d.copy(events = if (d.events.any { it.uid == e.uid }) d.events.map { if (it.uid == e.uid) e else it } else d.events + e)) },
+            gone = { uid -> val d = cache.load(); cache.save(d.copy(events = d.events.filter { it.uid != uid })) })
     }
 }
 

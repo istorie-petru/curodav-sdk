@@ -232,11 +232,12 @@ fun kindColors(kind: Kind): Pair<androidx.compose.ui.graphics.Color, androidx.co
 /** A cover in a wall or a row: the picture (or the title on a tonal card while there is none), a progress line and the title. */
 @Composable
 fun CurodavCover(title: String, modifier: Modifier = Modifier, subtitle: String = "", progress: Float? = null, ratio: Float = 2f / 3f,
-                 onClick: () -> Unit, caption: Boolean = true, picture: (@Composable () -> Unit)? = null) {
+                 onClick: () -> Unit, caption: Boolean = true, picture: (@Composable () -> Unit)? = null,
+                 placeholder: (@Composable () -> Unit)? = null) {
     Column(modifier.curodavPress(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = listOf(title, subtitle).filter { it.isNotEmpty() }.joinToString(", ") },
         verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
         Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-            Text(title, Modifier.padding(CurodavSpacing.Sm), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
+            if (placeholder != null) placeholder() else Text(title, Modifier.padding(CurodavSpacing.Sm), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
                 textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis)
             picture?.invoke()
             if (progress != null) LinearProgressIndicator({ progress }, Modifier.align(Alignment.BottomCenter).fillMaxWidth())

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_picture">One of your pictures, a different one every half hour</string>
+    <string name="widget_mosaic">Your newest pictures side by side</string>
+</resources>

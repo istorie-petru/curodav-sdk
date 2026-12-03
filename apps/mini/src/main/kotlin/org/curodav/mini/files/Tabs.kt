@@ -133,7 +133,7 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
                 }
                 item(span = { GridItemSpan(2) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { CurodavSectionHeader("Spaces") }
+                        Box(Modifier.weight(1f)) { CurodavSectionHeader("Folders") }
                         TextButton(onClick = { model.openFolder("") }) { Text("All files") }
                     }
                 }
@@ -154,7 +154,7 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
                                 Text("Recent", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 TextButton(onClick = { model.showScreen(Screen.Recent) }) { Text("See all") }
                             }
-                            if (state.recent.isEmpty()) Text("Nothing has changed lately", Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (state.recent.isEmpty()) Text(if (state.offline) "Recent files show when the server is reached" else "Nothing has changed lately", Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             state.recent.take(6).forEach { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it) } }
                         }
                     }
@@ -176,7 +176,8 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
     }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val parts = state.path.split('/').filter { it.isNotEmpty() }.drop(1)
-    val crumbs = listOf("Files" to "") + parts.indices.map { i -> parts[i] to ("Home/" + parts.take(i + 1).joinToString("/")) }
+    val top = state.path.substringBefore('/').ifEmpty { "Home" }  // Home, or Volumes for a folder shared by a device
+    val crumbs = listOf("Files" to "") + parts.indices.map { i -> parts[i] to ("$top/" + parts.take(i + 1).joinToString("/")) }
     val shown = (state.results ?: state.items).filter { state.query.isBlank() || it.name.contains(state.query, ignoreCase = true) }.sorted(settings)
     val files = shown.filter { !it.isFolder }
     val pictures = files.isNotEmpty() && files.count(::isImage) * 2 >= files.size
@@ -235,7 +236,7 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
     }
     if (addSheet) ModalBottomSheet(onDismissRequest = { addSheet = false }) {
         ListItem(headlineContent = { Text("Upload files") }, leadingContent = { Icon(Icons.Filled.Upload, null) }, modifier = Modifier.clickable { addSheet = false; picker.launch("*/*") })
-        ListItem(headlineContent = { Text("New folder") }, leadingContent = { Icon(Icons.Filled.CreateNewFolder, null) }, modifier = Modifier.clickable { addSheet = false; onNewFolder() })
+        if (state.canFolder) ListItem(headlineContent = { Text("New folder") }, leadingContent = { Icon(Icons.Filled.CreateNewFolder, null) }, modifier = Modifier.clickable { addSheet = false; onNewFolder() })
         androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = CurodavSpacing.Xl))
     }
 }

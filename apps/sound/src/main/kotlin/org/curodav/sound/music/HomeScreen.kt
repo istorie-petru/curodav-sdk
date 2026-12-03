@@ -1,6 +1,11 @@
 /** Home: search, then playlists, mixes and songs that play with one tap, with albums and artists further down. */
 package org.curodav.sound.music
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.History
+import org.curodav.design.CurodavRecapCard
+import org.curodav.design.recapSeason
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,12 +62,13 @@ private data class Shortcut(val name: String, val open: String, val tracks: List
     val cover get() = tracks.firstOrNull { it.has_cover }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, settings: () -> Unit, all: (String) -> Unit) {
+fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, settings: () -> Unit, all: (String) -> Unit, review: () -> Unit = {}) {
     val open = LocalOpen.current
     val covers = LocalCovers.current
+    val year = LocalDate.now().year
     val day = remember { LocalDate.now().toEpochDay() }
     // One seed while the app lives, so songs keep their places on coming back to the page.
     val seed = rememberSaveable { System.currentTimeMillis() }
@@ -84,7 +90,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
             addAll((heard + fresh).distinctBy { it.key }.map { Shortcut(it.title, it.key, it.tracks) })
         }.take(4)
     }
-    val made = remember(state.tracks, state.playlists, day) {
+    val made = remember(state.tracks, state.playlists, day, tiles) {
         listOf(Shortcut("Daily mix", "", Picks.daily(state.tracks, day))) +
             state.playlists.collections.map { Shortcut(it.name, "collection:${it.key}", songs(it.tracks)) }
     }.filter { it.tracks.isNotEmpty() }
@@ -100,8 +106,10 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
             }
             IconButton(onClick = settings, Modifier.padding(start = 6.dp)) { Icon(Icons.Outlined.Settings, "Settings") }
         }
+        PullToRefreshBox(state.refreshing, model::refresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             if (state.tracks.isEmpty()) item { CurodavEmpty(NO_MUSIC, Modifier.fillMaxWidth()) }
+            if (recapSeason() && state.tracks.isNotEmpty()) item { CurodavRecapCard("Your Sound Replay $year is in", review, Modifier.padding(horizontal = Side, vertical = 8.dp)) }
             // A tap plays; holding opens.
             item {
                 Column(Modifier.padding(horizontal = Side, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -112,7 +120,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
                                     .combinedClickable(onClickLabel = "Play ${s.name}", onLongClickLabel = "Open ${s.name}", onLongClick = { open(s.open) }) { play(s) },
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Art(s.cover, Modifier.size(56.dp), 160, RoundedCornerShape(0.dp), s.picture)
-                                    Text(s.name, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(s.name, Modifier.padding(end = 8.dp, top = 6.dp, bottom = 6.dp), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -139,7 +147,10 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
                                         Art(track, Modifier.size(48.dp), 120, MaterialTheme.shapes.small)
                                         Column {
                                             Text(track.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text(why.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                if (why == Picks.Why.Forgotten) Icon(Icons.Filled.History, "Not heard for a while", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(track.artist.ifBlank { "Unknown artist" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
                                         }
                                     }
                                 }
@@ -168,6 +179,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
                 }
             }
             if (fresh.isNotEmpty()) { item { Heading("New in your library") { all("recent") } }; item { Albums(fresh) } }
+        }
         }
     }
 }

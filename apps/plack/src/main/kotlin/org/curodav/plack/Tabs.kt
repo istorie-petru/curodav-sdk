@@ -88,6 +88,7 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
                     Catalogue.sorted(state.items.filter { item -> Catalogue.inWall(item, wall) && (status == null || item.status == status) &&
                         (wall != Catalogue.Wall.Books || kind.isEmpty() || item.type == kind) && narrow.keeps(item) && Catalogue.matches(item, query) }, sort)
                 }
+                androidx.compose.material3.pulltorefresh.PullToRefreshBox(state.loading, model::refresh, Modifier.fillMaxSize()) {
                 LazyVerticalGrid(GridCells.Adaptive(CoverWidth), Modifier.fillMaxSize(), contentPadding = PaddingValues(Side),
                     horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg)) {
                     if (wall == Catalogue.Wall.Books) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -102,6 +103,7 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
                         }, Modifier.fillMaxWidth())
                     } else item(span = { GridItemSpan(maxLineSpan) }) { Text("${shown.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(shown, key = { it.uid }) { Cover(it) { model.show(Screen.Item(it.uid)) } }
+                }
                 }
             }
     }

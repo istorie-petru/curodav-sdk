@@ -43,12 +43,13 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun CurodavStatusStrip(offline: Boolean, modifier: Modifier = Modifier, syncing: Boolean = false, waiting: Int = 0,
-                       offlineText: String = "Offline, showing what was last loaded", onRetry: (() -> Unit)? = null) {
+                       offlineText: String = "Offline, showing what was last loaded", onRetry: (() -> Unit)? = null,
+                       offlineAction: Pair<String, () -> Unit>? = null) {
     Column(modifier.fillMaxWidth()) {
         CurodavReveal(syncing && !offline) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         CurodavReveal(offline) {
             StripLine(Icons.Filled.CloudOff, offlineText, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer,
-                onRetry?.let { "Retry" to it })
+                onRetry?.let { "Retry" to it }, offlineAction)
         }
         CurodavReveal(waiting > 0) {
             StripLine(Icons.Filled.PhoneAndroid, if (waiting == 1) "1 change waiting to send" else "$waiting changes waiting to send",
@@ -58,11 +59,13 @@ fun CurodavStatusStrip(offline: Boolean, modifier: Modifier = Modifier, syncing:
 }
 
 @Composable
-private fun StripLine(icon: ImageVector, text: String, container: Color, content: Color, action: Pair<String, () -> Unit>?) {
+private fun StripLine(icon: ImageVector, text: String, container: Color, content: Color, action: Pair<String, () -> Unit>?,
+                      other: Pair<String, () -> Unit>? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).background(container).padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Xs),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
         Icon(icon, null, Modifier.size(18.dp), tint = content)
         Text(text, Modifier.weight(1f).padding(vertical = CurodavSpacing.Sm), style = MaterialTheme.typography.bodySmall, color = content)
+        other?.let { (label, run) -> TextButton(run) { Text(label, color = content) } }
         action?.let { (label, run) -> TextButton(run) { Text(label, color = content) } }
     }
 }

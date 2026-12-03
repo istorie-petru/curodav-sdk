@@ -114,6 +114,7 @@ fun StatisticsScreen(state: MediaState, model: MediaViewModel) {
     LaunchedEffect(range) { model.loadStats(range) }
     Scaffold(topBar = { CurodavTopBar("Statistics", onBack = model::back) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+            org.curodav.design.CurodavRecapCard("Your Plack Marginalia ${java.time.LocalDate.now().year}", { model.show(Screen.Review) })
             Choices("Period", listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time"), range) { range = it }
             CurodavSectionHeader("Reading")
             val stats = state.stats?.takeIf { it.first == range }?.second

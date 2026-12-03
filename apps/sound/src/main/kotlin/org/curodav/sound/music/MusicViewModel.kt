@@ -53,6 +53,11 @@ data class MusicState(
     val message: String? = null,
     /** A playlist just removed, which can be brought back. */
     val removed: Playlist? = null,
+    /** No network, or the server did not answer: only the songs on the phone can play. */
+    val offline: Boolean = false,
+    val refreshing: Boolean = false,
+    /** The figures of the year in review, apart from those of the Statistics page. */
+    val review: Pair<String, ListeningStats>? = null,
 )
 
 @UnstableApi
@@ -65,9 +70,27 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     val state = _state.asStateFlow()
     val player = PlayerLink(app, viewModelScope)
 
-    init { watchDownloads() }
+    private var readAt = 0L
+    private var network = true
+    private val unwatch: () -> Unit
 
-    override fun onCleared() { player.release(); client?.close() }
+    init {
+        watchDownloads()
+        player.playable = { path -> !_state.value.offline || _state.value.tracks.firstOrNull { it.path == path }?.let { store.file(it).exists() } == true }
+        player.refused = { say("Not on this phone. Connect to play it.") }
+        unwatch = org.curodav.design.watchNetwork(app) { online ->
+            viewModelScope.launch {
+                if (online == network) return@launch
+                network = online
+                if (online) refresh() else _state.update { it.copy(offline = true) }
+            }
+        }
+    }
+
+    override fun onCleared() { unwatch(); player.release(); client?.close() }
+
+    /** On coming back to the app, a list older than five minutes is read again. */
+    fun refreshIfOld() { if (System.currentTimeMillis() - readAt > 5 * 60_000L) refresh() }
 
     /** Called whenever the app is connected; a first call joins a running player and fetches the index. */
     fun connected() {
@@ -88,16 +111,19 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() {
         val c = client ?: return
         viewModelScope.launch {
+            _state.update { it.copy(refreshing = true) }
             try {
                 withContext(Dispatchers.IO) { store.sendPlays(c) }
                 val tracks = c.tracks()
                 val playlists = c.playlists()
                 withContext(Dispatchers.IO) { store.keepTracks(tracks); store.keepPlaylists(playlists) }
-                _state.update { it.copy(tracks = tracks, playlists = playlists) }
+                readAt = System.currentTimeMillis()
+                _state.update { it.copy(tracks = tracks, playlists = playlists, offline = false, refreshing = false) }
                 keepPlaylistSongs()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // A token without the media switches, an old server or no connection: the kept copy stays.
+                _state.update { it.copy(offline = e is java.io.IOException, refreshing = false) }
                 if (_state.value.tracks.isEmpty() && e !is ApiException) say("The music list could not be fetched")
             }
         }
@@ -235,6 +261,13 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         it.setLyricsOnline(on)
         _state.update { s -> s.copy(online = on) }
         if (then != null) loadLyrics(then, again = true)
+    }
+
+    fun loadReview(range: String) {
+        val c = client ?: return
+        viewModelScope.launch {
+            runCatching { c.listeningStats(range) }.onSuccess { s -> _state.update { it.copy(review = range to s) } }.onFailure { if (it is CancellationException) throw it }
+        }
     }
 
     fun loadStats(range: String) {

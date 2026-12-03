@@ -20,12 +20,13 @@ class CurodavClientTest {
         val engine = MockEngine { request ->
             auth = request.headers[HttpHeaders.Authorization] ?: ""
             query = request.url.encodedQuery
-            respond("""{"path":"Home","can_add":true,"items":[{"name":"a.txt","path":"Home/a.txt","type":"file","size":3,"extra":"ignored"}]}""", HttpStatusCode.OK, json)
+            respond("""{"path":"Home","can_add":true,"can_add_folder":false,"items":[{"name":"a.txt","path":"Home/a.txt","type":"file","size":3,"extra":"ignored"}]}""", HttpStatusCode.OK, json)
         }
         val listing = CurodavClient(Connection("https://example.org/", "cdv_x"), engine).listFiles("Home")
         assertEquals("Bearer cdv_x", auth)
         assertEquals("path=Home", query)
         assertTrue(listing.can_add)
+        assertTrue(!listing.canAddFolder)
         assertEquals("a.txt", listing.items.single().name)
         assertTrue(!listing.items.single().isFolder)
     }

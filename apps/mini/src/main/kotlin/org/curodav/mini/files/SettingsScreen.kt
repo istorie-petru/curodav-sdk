@@ -36,6 +36,7 @@ fun FilesSettings(model: FilesViewModel) {
     CurodavSwitchRow("Descending order", settings.descending, { v -> model.updateSettings { it.copy(descending = v) } })
     CurodavValueRow("Folder view", settings.view.label + if (settings.view == ViewMode.Auto) " (pictures as a grid)" else "") { pick = Pick.View }
     CurodavSwitchRow("Show sizes and dates", settings.showDetails, { v -> model.updateSettings { it.copy(showDetails = v) } })
+    CurodavSwitchRow("Send waiting uploads on mobile data", settings.uploadOnMobile, { v -> model.updateSettings { it.copy(uploadOnMobile = v) } }, "Off: they wait for Wi-Fi")
     CurodavValueRow("Files saved on this phone", "${state.saved.size} file(s), ${sizeText(state.cacheBytes)} including folder lists") { confirm = true }
     when (pick) {
         Pick.View -> CurodavChoiceDialog("Folder view", ViewMode.entries.map { it to it.label }, settings.view, { v -> model.updateSettings { it.copy(view = v) } }, { pick = null })

@@ -7,7 +7,7 @@ import java.util.zip.ZipFile
 /** A CBZ comic. Pages are the pictures in the archive, ordered by name with numbers counted as numbers, as on the web. */
 class Comic(file: File) : AutoCloseable {
     private val zip = ZipFile(file)
-    val pages: List<String> = zip.entries().asSequence().map { it.name }.filter { name -> EXTENSIONS.any { name.endsWith(it) } }.toList().sortedWith(::natural)
+    val pages: List<String> = zip.entries().asSequence().map { it.name }.filter { name -> EXTENSIONS.any { name.endsWith(it, ignoreCase = true) } }.toList().sortedWith(::natural)
 
     init { require(pages.isNotEmpty()) { "No pictures in this comic" } }
 

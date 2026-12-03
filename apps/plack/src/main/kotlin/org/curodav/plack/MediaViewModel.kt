@@ -58,8 +58,10 @@ data class OpenBook(val item: MediaItem, val file: File, val format: String, val
 /** A screen over the tabs. */
 sealed interface Screen {
     data class Item(val uid: String) : Screen
+    data class Series(val name: String) : Screen
     data object Add : Screen
     data object Statistics : Screen
+    data object Review : Screen
     data object Downloads : Screen
     data object Settings : Screen
     data object About : Screen
@@ -85,6 +87,7 @@ data class MediaState(
     val queued: Set<String> = emptySet(),
     val rating: Pair<String, Rating>? = null,
     val lookups: List<Lookup> = emptyList(),
+    val review: Pair<String, ReadingStats>? = null,
 )
 
 class MediaViewModel(app: Application) : AndroidViewModel(app) {
@@ -160,6 +163,19 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
         ContinueWidget.refresh(getApplication())
     }
 
+    private var readAt = 0L
+
+    /** On coming back to the app, a library older than five minutes is read again. */
+    fun refreshIfOld() { if (!_state.value.loading && System.currentTimeMillis() - readAt > 5 * 60_000L) refresh() }
+
+    fun loadReview(range: String) {
+        val c = client ?: return
+        viewModelScope.launch {
+            runCatching { c.readingStats(range) }.onSuccess { found -> _state.update { it.copy(review = range to found, offline = false) } }
+                .onFailure { e -> if (e is CancellationException) throw e; _state.update { it.copy(offline = e is java.io.IOException) } }
+        }
+    }
+
     fun refresh() {
         val c = client ?: return
         viewModelScope.launch {
@@ -167,6 +183,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val items = c.mediaItems()
                 keep(items)
+                readAt = System.currentTimeMillis()
                 _state.update { it.copy(items = items, loading = false, offline = false) }
                 loadLookups(c)
                 store.pending().forEach { send(it) }

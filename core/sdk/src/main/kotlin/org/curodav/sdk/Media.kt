@@ -193,3 +193,13 @@ suspend fun CurodavClient.setRating(uid: String, rating: Double?, criteria: Map<
 }
 
 suspend fun CurodavClient.lookups(): List<Lookup> = check(http.get(url("media/lookups")) { authorize(this) }).body<Lookups>().items
+
+@Serializable
+data class Meaning(val pos: String = "", val defs: List<String> = emptyList())
+
+@Serializable
+data class Definition(val title: String = "", val source: String = "", val url: String = "", val entries: List<Meaning> = emptyList(), val summary: String = "")
+
+/** The web reader's dictionary for selected words; a server older than 5.2.3 answers 404. */
+suspend fun CurodavClient.define(words: String, lang: String): Definition =
+    check(http.get(url("media/define")) { authorize(this); parameter("q", words); parameter("lang", lang) }).body()

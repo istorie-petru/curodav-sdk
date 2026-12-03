@@ -1,5 +1,7 @@
 package org.curodav.pineart.art
 
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Person
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -125,7 +127,7 @@ private data class Entry(val uid: String, val name: String, val pictures: List<P
 
 /** The profile, then the boards as collages. */
 @Composable
-fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, open: (String) -> Unit) {
+fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, review: () -> Unit, open: (String) -> Unit) {
     var making by remember { mutableStateOf(false) }
     val visible = remember(state.art, state.nsfw) { Logic.visible(state.art.items, state.art.keywords, state.nsfw) }
     val byUid = remember(visible) { visible.associateBy { it.uid } }
@@ -139,24 +141,34 @@ fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, open:
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth().height(200.dp)) {
-                    Thumb(profile["banner"].orEmpty(), "", Modifier.fillMaxWidth().height(156.dp))
-                    Thumb(profile["avatar"].orEmpty(), "", Modifier.align(Alignment.BottomCenter).size(88.dp).clip(CircleShape).border(4.dp, MaterialTheme.colorScheme.background, CircleShape))
+                    if (profile["banner"].isNullOrEmpty()) Box(Modifier.fillMaxWidth().height(156.dp).background(MaterialTheme.colorScheme.primaryContainer))
+                    else Thumb(profile["banner"].orEmpty(), "", Modifier.fillMaxWidth().height(156.dp))
+                    Box(Modifier.align(Alignment.BottomCenter).size(88.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).border(4.dp, MaterialTheme.colorScheme.background, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        if (profile["avatar"].isNullOrEmpty()) Icon(Icons.Filled.Person, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else Thumb(profile["avatar"].orEmpty(), "", Modifier.fillMaxSize().clip(CircleShape))
+                    }
                     Surface(onClick = settings, modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = CurodavSpacing.Md), shape = CircleShape,
                         color = androidx.compose.ui.graphics.Color(0x66000000), contentColor = androidx.compose.ui.graphics.Color.White) { Icon(Icons.Filled.Settings, "Settings", Modifier.padding(8.dp)) }
                 }
                 Text(profile["display_name"].orEmpty().ifBlank { "My collection" }, Modifier.padding(top = CurodavSpacing.Sm), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 if (!profile["description"].isNullOrBlank()) Text(profile["description"].orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (org.curodav.design.recapSeason() && visible.isNotEmpty()) org.curodav.design.CurodavRecapCard("Pineart Gallery Night ${java.time.LocalDate.now().year}", review,
+                    Modifier.padding(horizontal = CurodavSpacing.Md, vertical = CurodavSpacing.Sm))
                 Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Xs, top = CurodavSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
                     Text("Boards", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     IconButton({ making = true }) { Icon(Icons.Filled.Add, "New board") }
                 }
             }
         }
-        if (entries.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { CurodavEmpty("No boards yet", Modifier.fillMaxWidth()) }
+        if (entries.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Blank(Icons.Filled.Dashboard, "Boards gather pictures, by hand or by keyword", "New board") { making = true } }
         items(entries.size, key = { entries[it].uid }) { i ->
             val e = entries[i]
             Column(Modifier.padding(start = if (i % 2 == 0) CurodavSpacing.Md else 0.dp, end = if (i % 2 == 1) CurodavSpacing.Md else 0.dp).clickable { open(e.uid) }) {
                 val cover = byUid[e.cover]
+                if (e.pictures.isEmpty() && e.cover.isEmpty()) Box(Modifier.fillMaxWidth().aspectRatio(1.35f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center) { Text("No pictures yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                else {
                 val first = cover ?: e.pictures.getOrNull(0)
                 val rest = e.pictures.filter { it.uid != first?.uid }.take(2)
                 Row(Modifier.fillMaxWidth().aspectRatio(1.35f).clip(RoundedCornerShape(16.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -165,6 +177,7 @@ fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, open:
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         (0..1).forEach { n -> Thumb(rest.getOrNull(n)?.uid.orEmpty(), rest.getOrNull(n)?.version.orEmpty(), Modifier.weight(1f).fillMaxWidth(), rest.getOrNull(n)?.color.orEmpty()) }
                     }
+                }
                 }
                 Text(e.name, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${e.pictures.size} pictures", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -260,7 +273,7 @@ fun LinksPage(state: ArtState, model: ArtViewModel) {
         }
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = CurodavSpacing.Md, end = CurodavSpacing.Md, bottom = CurodavSpacing.Xl * 2),
             horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            if (groups.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { CurodavEmpty(if (state.nsfw) "No NSFW links" else "No links yet", Modifier.fillMaxWidth()) }
+            if (groups.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Blank(Icons.Filled.Link, if (state.nsfw) "No NSFW links" else "Keep shops, profiles and portfolios here", "Add a link") { editing = ArtLink("") } }
             groups.filter { only.isEmpty() || it.first == only || groups.none { g -> g.first == only } }.forEach { (group, links) ->
                 item(key = "g:$group", span = { GridItemSpan(maxLineSpan) }) { Label(group.ifBlank { "Links" }) }
                 items(links, key = { it.uid }) { link ->
@@ -269,7 +282,9 @@ fun LinksPage(state: ArtState, model: ArtViewModel) {
                             onClick = { webAddress(link.url)?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } } },
                             onLongClick = { editing = link })) {
                         Column {
-                            Thumb(link.cover, "", Modifier.fillMaxWidth().aspectRatio(1.9f))
+                            if (link.cover.isEmpty()) Box(Modifier.fillMaxWidth().aspectRatio(1.9f).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                                Text(link.title.take(1).uppercase(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            } else Thumb(link.cover, "", Modifier.fillMaxWidth().aspectRatio(1.9f))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f).padding(CurodavSpacing.Md)) {
                                     Text(link.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
@@ -320,5 +335,15 @@ fun SaveSheet(state: ArtState, model: ArtViewModel) {
         if (byHand.isNotEmpty()) Choice("Board", listOf("" to "None") + byHand.map { it.uid to it.name }, board) { board = it }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         CurodavButton("Save", { model.save(title, keywords.joinToString(","), board) }, Modifier.fillMaxWidth(), enabled = !state.busy)
+    }
+}
+
+/** An empty page says what it is for and offers the first step. */
+@Composable
+private fun Blank(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, action: String, run: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+        Icon(icon, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        CurodavButton(action, run)
     }
 }

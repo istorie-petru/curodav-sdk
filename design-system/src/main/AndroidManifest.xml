@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application>
+        <!-- Hands a shared year-in-review picture to the app the user picks. -->
+        <provider android:name="org.curodav.design.RecapProvider" android:authorities="${applicationId}.recap" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/curodav_recap_paths" />
+        </provider>
         <!-- The scanner follows the way the phone is held instead of forcing landscape. -->
         <activity android:name="com.journeyapps.barcodescanner.CaptureActivity" android:screenOrientation="fullSensor" tools:replace="android:screenOrientation" />
     </application>
