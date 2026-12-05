@@ -1,5 +1,6 @@
 package org.curodav.sound
 
+import org.curodav.design.curodavSwipeTabs
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -141,7 +142,7 @@ import org.curodav.sound.music.MusicViewModel
 import org.curodav.sound.music.PlayerScreen
 import org.curodav.sound.music.PlaylistScreen
 
-enum class Tab { Home, Search, Library }
+enum class Tab { Home, Search, Playlists, Library }
 
 sealed interface Screen {
     /** An album, genre or automatic collection. */
@@ -258,8 +259,7 @@ class MainActivity : ComponentActivity() {
     private fun pair(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
-        val paired = org.curodav.sdk.Pairing.read(this, data.toString()); val url = paired?.baseUrl; val token = paired?.token
-        if (!url.isNullOrBlank() && !token.isNullOrBlank()) model.connect(Connection(url, token))
+        org.curodav.sdk.Pairing.open(this, data.toString(), model::connect)
     }
 }
 
@@ -319,6 +319,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                             offlineAction = if (kept == 0) null else "Play them" to { music.player.play(songs.tracks.filter { music.store.file(it).exists() }.map { it.path }, shuffle = true) })
                         NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                             val icons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home), Tab.Search to (Icons.Filled.Search to Icons.Filled.Search),
+                                Tab.Playlists to (Icons.AutoMirrored.Filled.QueueMusic to Icons.AutoMirrored.Filled.QueueMusic),
                                 Tab.Library to (Icons.Filled.LibraryMusic to Icons.Outlined.LibraryMusic))
                             Tab.entries.forEach { tab ->
                                 NavigationBarItem(state.tab == tab, { model.tab(tab) }, { Icon(icons.getValue(tab).let { if (state.tab == tab) it.first else it.second }, null) }, label = { Text(tab.name) })
@@ -328,14 +329,16 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                 },
             ) { pad ->
                 CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
-                    Modifier.padding(pad).fillMaxSize()) { (tab, screens) ->
+                    Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
+                    order = { it.first.ordinal }) { (tab, screens) ->
                     val screen = screens.lastOrNull()
                     val all: (String) -> Unit = { name -> model.show(if (name == "folders") Screen.Folder("") else Screen.Section(name)) }
                     saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:$screen".take(120)) {
                         when (screen) {
                             null -> when (tab) {
-                                Tab.Home -> HomePage(songs, music, { model.tab(Tab.Search) }, { model.show(Screen.Settings) }, all, { review = true })
+                                Tab.Home -> HomePage(songs, music, { model.tab(Tab.Search) }, { model.show(Screen.Settings) }, all)
                                 Tab.Search -> SearchPage(songs, music, current)
+                                Tab.Playlists -> PlaylistsPage(songs, music)
                                 Tab.Library -> LibraryPage(songs, music, all)
                             }
                             is Screen.Songs -> GroupPage(screen.key, songs, music, current, model::back)

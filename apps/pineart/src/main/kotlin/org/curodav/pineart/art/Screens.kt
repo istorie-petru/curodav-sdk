@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -110,7 +112,9 @@ fun Selection(selected: Set<String>, clear: () -> Unit, state: ArtState, model: 
 fun FeedPage(state: ArtState, model: ArtViewModel, add: () -> Unit, settings: () -> Unit, open: (List<String>, Int) -> Unit) {
     var selected by remember { mutableStateOf(emptySet<String>()) }
     val found = remember(state.art, state.nsfw, state.search) { Logic.find(state.art, state.nsfw, state.search) }
-    Column(Modifier.fillMaxSize()) {
+    // While pictures are being picked, a sideways swipe must not turn the page and drop them.
+    val hold = if (selected.isEmpty()) Modifier else Modifier.pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> change.consume() } }
+    Column(Modifier.fillMaxSize().then(hold)) {
         if (selected.isNotEmpty()) Selection(selected, { selected = emptySet() }, state, model)
         // The one line at the top: search with its filters, then adding and settings. It stays while the wall scrolls.
         else SearchBar(state.search, state.art, if (state.nsfw) "Search NSFW" else "Search", model::search, Modifier.statusBarsPadding().padding(top = CurodavSpacing.Sm)) {
@@ -127,7 +131,7 @@ private data class Entry(val uid: String, val name: String, val pictures: List<P
 
 /** The profile, then the boards as collages. */
 @Composable
-fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, review: () -> Unit, open: (String) -> Unit) {
+fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, open: (String) -> Unit) {
     var making by remember { mutableStateOf(false) }
     val visible = remember(state.art, state.nsfw) { Logic.visible(state.art.items, state.art.keywords, state.nsfw) }
     val byUid = remember(visible) { visible.associateBy { it.uid } }
@@ -153,8 +157,6 @@ fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, revie
                 }
                 Text(profile["display_name"].orEmpty().ifBlank { "My collection" }, Modifier.padding(top = CurodavSpacing.Sm), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 if (!profile["description"].isNullOrBlank()) Text(profile["description"].orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (org.curodav.design.recapSeason() && visible.isNotEmpty()) org.curodav.design.CurodavRecapCard("Pineart Gallery Night ${java.time.LocalDate.now().year}", review,
-                    Modifier.padding(horizontal = CurodavSpacing.Md, vertical = CurodavSpacing.Sm))
                 Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Xs, top = CurodavSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
                     Text("Boards", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     IconButton({ making = true }) { Icon(Icons.Filled.Add, "New board") }
@@ -180,7 +182,7 @@ fun BoardsPage(state: ArtState, model: ArtViewModel, settings: () -> Unit, revie
                 }
                 }
                 Text(e.name, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${e.pictures.size} pictures", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (e.pictures.size == 1) "1 picture" else "${e.pictures.size} pictures", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -213,7 +215,7 @@ fun BoardSheet(board: Board?, state: ArtState, model: ArtViewModel, close: () ->
 fun BoardPage(uid: String, state: ArtState, model: ArtViewModel, back: () -> Unit, open: (List<String>, Int) -> Unit) {
     val board = state.art.boards.firstOrNull { it.uid == uid }
     var tab by rememberSaveable { mutableStateOf("") }
-    var search by remember { mutableStateOf(Search(sort = Sort.Random)) }
+    var search by rememberSaveable(stateSaver = SearchSaver) { mutableStateOf(Search(sort = Sort.Random)) }
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }

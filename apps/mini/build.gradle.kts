@@ -13,8 +13,8 @@ android {
         applicationId = "org.curodav.mini"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10100
-        versionName = "1.1.0"
+        versionCode = 10101
+        versionName = "1.1.1"
     }
     buildFeatures { compose = true; buildConfig = true }
     // Release signing comes from keystore.properties (never committed): storeFile, storePassword, keyAlias, keyPassword.
@@ -29,7 +29,8 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Without a keystore the local debug key signs it, so it installs over a debug build and keeps its data.
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Without keystore.properties the release APK stays unsigned, so a debug key never signs a release.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

@@ -94,7 +94,7 @@ fun MoreTab(state: MediaState, model: MediaViewModel) {
                 Text("Curodav Plack", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
                 Text("Your books and films from Curodav, on your phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            listOf(Triple("Statistics", Icons.Filled.BarChart, Screen.Statistics), Triple("Downloads", Icons.Filled.DownloadDone, Screen.Downloads),
+            listOf(Triple("Downloads", Icons.Filled.DownloadDone, Screen.Downloads),
                 Triple("Settings", Icons.Filled.Settings, Screen.Settings), Triple("About", Icons.Filled.Info, Screen.About)).forEach { (name, icon, screen) ->
                 ListItem(headlineContent = { Text(name) }, leadingContent = { Icon(icon, null) }, modifier = Modifier.clickable { model.show(screen) })
             }
@@ -160,6 +160,7 @@ fun SettingsScreen(state: MediaState, model: MediaViewModel) {
     var theme by remember { mutableStateOf(false) }
     Scaffold(topBar = { CurodavTopBar("Settings", onBack = model::back) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+            CurodavValueRow("Statistics", "Your reading, and Plack Marginalia") { model.show(Screen.Statistics) }
             CurodavSectionHeader("Appearance")
             CurodavValueRow("Theme", settings.theme.name) { theme = true }
             CurodavSwitchRow("Material You colours", settings.dynamicColor, { v -> model.settingsStore.update { it.copy(dynamicColor = v) } },

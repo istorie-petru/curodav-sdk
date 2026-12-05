@@ -41,7 +41,7 @@ You need JDK 17 and the Android SDK (platform 35). Put the SDK path in `local.pr
 
 Replace `mini` with `plack`, `sound`, `pineart` or `purse`. Finished APKs are also copied to `apk/`.
 
-Debug builds allow plain HTTP for a test server. Release builds need HTTPS. A release build is signed with `keystore.properties` at the repository root when it exists (`tools/make-signing-key.sh` creates it), and otherwise with your local debug key.
+Debug builds allow plain HTTP for a test server. Release builds need HTTPS. A release build is signed with `keystore.properties` at the repository root (`tools/make-signing-key.sh` creates it). Without it the release APK is left unsigned and will not install.
 
 Run the tests with:
 

@@ -1,9 +1,12 @@
 package org.curodav.sdk
 
+import android.app.Activity
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.widget.Toast
 
 /** The token of one app in a `curodav://pair-all` link, which carries a token per app: `url=…&files=cdv_…&notes=cdv_…`. */
 fun pairingConnection(link: String, app: String): Connection? {
@@ -18,6 +21,18 @@ fun pairingTokens(link: String): Map<String, String> {
     val text = link.trim()
     if (!text.startsWith("curodav://pair-all?")) return emptyMap()
     return links(text).filterKeys { it != "url" }.filterValues { it.startsWith("cdv_") }
+}
+
+/** What a pairing link from outside the app may do: a web page or another app can send one, so it never connects by itself. */
+sealed interface PairingLink {
+    data class Ask(val server: String) : PairingLink
+    data object Refuse : PairingLink
+}
+
+/** Null when the link is not a pairing link for [app]. A connected app refuses every link. */
+fun pairingLink(now: Connection?, link: String, app: String): PairingLink? {
+    val next = pairingConnection(link, app) ?: return null
+    return if (now != null) PairingLink.Refuse else PairingLink.Ask(next.baseUrl)
 }
 
 private fun links(text: String): Map<String, String> = text.substringAfter('?').split('&').mapNotNull { part ->
@@ -39,6 +54,22 @@ object Pairing {
     private const val PREFIX = "org.curodav."
 
     fun appKey(context: Context) = context.packageName.removePrefix(PREFIX)
+
+    /** A link opened from outside: shows the server and connects only on a yes. Scanning a code inside the app uses [read]. */
+    fun open(activity: Activity, link: String, connect: (Connection) -> Unit) {
+        // Taken out of the intent, so a recreated screen does not ask a second time.
+        activity.intent?.data = null
+        when (val answer = pairingLink(ConnectionStore(activity).load(), link, appKey(activity))) {
+            null -> Unit
+            PairingLink.Refuse -> Toast.makeText(activity, "Sign out before connecting to another server", Toast.LENGTH_LONG).show()
+            is PairingLink.Ask -> AlertDialog.Builder(activity)
+                .setTitle("Connect to this server?")
+                .setMessage("${answer.server}\n\nA link asks to connect this app. Continue only if it came from your own Curodav.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Connect") { _, _ -> read(activity, link)?.let(connect) }
+                .show()
+        }
+    }
 
     /** This app's connection from a pairing link; with a link for every app, the other apps get theirs too. */
     fun read(context: Context, link: String): Connection? {

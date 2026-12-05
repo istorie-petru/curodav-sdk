@@ -2,8 +2,6 @@
 package org.curodav.plack
 
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import org.curodav.design.CurodavRecapCard
-import org.curodav.design.recapSeason
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,7 +94,6 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
                 item { Heading("Keywords") }
                 item { Words(Catalogue.frequent(items.flatMap { it.tags }, 200), items) { keyword = it } }
             } else {
-                if (recapSeason() && items.isNotEmpty()) item { CurodavRecapCard("Your Plack Marginalia ${java.time.LocalDate.now().year}", { model.show(Screen.Review) }, Modifier.padding(horizontal = Side, vertical = 8.dp)) }
                 continuing.firstOrNull()?.let { first -> item { ContinueCard(first, model) } }
                 if (words.isNotEmpty()) {
                     item { Heading("Browse by keyword", if (words.size > 4) ({ allWords = true }) else null) }

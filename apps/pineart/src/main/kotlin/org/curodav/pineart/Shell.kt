@@ -1,5 +1,6 @@
 package org.curodav.pineart
 
+import org.curodav.design.curodavSwipeTabs
 import org.curodav.pineart.data.Logic
 import android.app.Application
 import android.content.Intent
@@ -151,16 +152,24 @@ import org.curodav.design.AlertKind
 import org.curodav.design.CurodavAlert
 import org.curodav.design.CurodavStatusStrip
 
+/** What a pushed screen's place on it (scrolled to, page shown) is kept under. */
+internal fun screenKey(screens: List<Screen>): String = "${screens.size}:" + when (val screen = screens.last()) {
+    is Screen.Pictures -> "pictures:${screen.opened}"
+    else -> screen.toString()
+}
+
 enum class Tab { Feed, Boards, Links, Keywords }
 
 sealed interface Screen {
     data class Board(val uid: String) : Screen
-    data class Pictures(val uids: List<String>, val start: Int) : Screen
+    /** [opened] tells one opening from the next: the same list opened at another picture starts afresh. */
+    data class Pictures(val uids: List<String>, val start: Int, val opened: Long = System.nanoTime()) : Screen
     /** Everything carrying a keyword, wherever it was tapped. */
     data class Found(val keyword: String) : Screen
     data class Crop(val uid: String) : Screen
     data object Settings : Screen
     data object Review : Screen
+    data object Statistics : Screen
     data object Categories : Screen
     data object Rules : Screen
     data object Cleanup : Screen
@@ -274,8 +283,7 @@ class MainActivity : ComponentActivity() {
     private fun pair(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
-        val paired = org.curodav.sdk.Pairing.read(this, data.toString()); val url = paired?.baseUrl; val token = paired?.token
-        if (!url.isNullOrBlank() && !token.isNullOrBlank()) model.connect(Connection(url, token))
+        org.curodav.sdk.Pairing.open(this, data.toString(), model::connect)
     }
 
     /** Pictures another app shares are held until the user says how to save them. */
@@ -334,6 +342,12 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
     LaunchedEffect(state.message) { state.message?.let { alerts.show(it); model.clearMessage() } }
     BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Feed) { model.back() }
     val saved = rememberSaveableStateHolder()
+    var kept by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(state.screens) {
+        val open = state.screens.indices.map { screenKey(state.screens.subList(0, it + 1)) }
+        (kept - open.toSet()).forEach(saved::removeState)
+        kept = open
+    }
     val settings = { model.show(Screen.Settings) }
     Scaffold(
         // Without the bar under it, an alert has to stay clear of the gesture area itself.
@@ -357,14 +371,15 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
             }
         },
     ) { pad ->
-        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}".take(80) },
-            Modifier.padding(pad).fillMaxSize()) { (tab, screens) ->
+        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
+            Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]); art.refreshIfOld() },
+            order = { it.first.ordinal }) { (tab, screens) ->
             val screen = screens.lastOrNull()
-            saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:$screen".take(80)) {
+            saved.SaveableStateProvider(if (screen == null) tab.name else screenKey(screens)) {
                 when (screen) {
                     null -> when (tab) {
                         Tab.Feed -> FeedPage(pictures, art, { add.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, settings, ::open)
-                        Tab.Boards -> BoardsPage(pictures, art, settings, { model.show(Screen.Review) }) { model.show(Screen.Board(it)) }
+                        Tab.Boards -> BoardsPage(pictures, art, settings) { model.show(Screen.Board(it)) }
                         Tab.Links -> LinksPage(pictures, art)
                         Tab.Keywords -> KeywordsPage(pictures, art, keyword)
                     }
@@ -374,6 +389,7 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
                     is Screen.Crop -> CropScreen(screen.uid, pictures, art, model::back)
                     Screen.Settings -> SettingsScreen(state, model, pictures, art)
                     Screen.Review -> PineartReview(pictures.art, model::back)
+                    Screen.Statistics -> org.curodav.design.CurodavStatisticsPage("Pineart Gallery Night ${java.time.LocalDate.now().year}", model::back) { model.show(Screen.Review) }
                     Screen.Categories -> CategoriesPage(pictures, art, model::back)
                     Screen.Rules -> RulesPage(pictures, art, model::back)
                     Screen.Cleanup -> CleanupPage(pictures, art, model::back, ::open)
@@ -399,7 +415,7 @@ fun SettingsScreen(state: ShellState, model: ShellViewModel, pictures: ArtState,
             CurodavSwitchRow("NSFW mode", pictures.nsfw, { on -> if (on && pictures.locked) unlock { art.nsfw(true) } else art.nsfw(on) }, "On shows only NSFW; off hides it")
             CurodavSwitchRow("Lock NSFW mode", pictures.locked, { on -> if (on) art.lock(true) else unlock { art.lock(false) } },
                 "Turning it on asks for the phone's screen lock, and it switches off after a minute away")
-            CurodavValueRow("Gallery Night", "Your ${java.time.LocalDate.now().year} in pictures, as a PDF") { model.show(Screen.Review) }
+            CurodavValueRow("Statistics", "Gallery Night, your year in pictures") { model.show(Screen.Statistics) }
             CurodavValueRow("Profile", pictures.art.profile["display_name"].orEmpty().ifBlank { "Name and text; crop a picture for the avatar and banner" }) { profile = true }
             CurodavValueRow("Appearance", settings.theme.name) { theme = true }
             val context = LocalContext.current

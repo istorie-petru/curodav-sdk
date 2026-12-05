@@ -24,6 +24,7 @@ sealed interface Screen {
     data class Entry(val editing: Money? = null) : Screen
     data object Settings : Screen
     data object Review : Screen
+    data object Statistics : Screen
     data object About : Screen
 }
 

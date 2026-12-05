@@ -1,6 +1,7 @@
 /** The three tabs, the screens above them, and the pieces they share. */
 package org.curodav.purse
 
+import org.curodav.design.curodavSwipeTabs
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +76,8 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
         },
     ) { pad ->
         CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()::class.simpleName}" },
-            Modifier.padding(pad).fillMaxSize()) { (tab, screens) ->
+            Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(shell.tab.ordinal, Tab.entries.size, root) { model.tab(Tab.entries[it]) },
+            order = { it.first.ordinal }) { (tab, screens) ->
             val screen = screens.lastOrNull()
             saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:${screen::class.simpleName}") {
                 when (screen) {
@@ -87,6 +89,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
                     is Screen.Entry -> EntryScreen(screen.editing, state, model)
                     Screen.Settings -> SettingsScreen(shell, state, model)
                     Screen.Review -> PurseReview(state, model::back)
+                    Screen.Statistics -> org.curodav.design.CurodavStatisticsPage("Your Purse Receipts ${java.time.LocalDate.now().year}", model::back) { model.show(Screen.Review) }
                     Screen.About -> AboutScreen(shell, model)
                 }
             }

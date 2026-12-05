@@ -23,7 +23,7 @@ import org.curodav.sdk.notebookIndex
 enum class Place { Today, Tasks, Notes, Files, More }
 
 /** Screens above More. */
-enum class MorePage { Trash, Changes, Settings, About }
+enum class MorePage { Trash, Changes, Settings, Statistics, About }
 
 data class Appearance(val theme: ThemeMode = ThemeMode.System, val dynamicColor: Boolean = false)
 

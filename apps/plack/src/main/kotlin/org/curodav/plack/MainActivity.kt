@@ -46,8 +46,7 @@ class MainActivity : ComponentActivity() {
     private fun pair(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
-        val paired = org.curodav.sdk.Pairing.read(this, data.toString()); val url = paired?.baseUrl; val token = paired?.token
-        if (!url.isNullOrBlank() && !token.isNullOrBlank()) model.connect(Connection(url, token))
+        org.curodav.sdk.Pairing.open(this, data.toString(), model::connect)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {

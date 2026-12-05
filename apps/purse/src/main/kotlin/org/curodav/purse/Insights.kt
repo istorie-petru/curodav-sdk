@@ -37,7 +37,6 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 import org.curodav.design.CurodavEmpty
-import org.curodav.design.CurodavRecapCard
 import org.curodav.design.CurodavSectionHeader
 import org.curodav.design.CurodavSpacing
 import org.curodav.purse.data.Amounts
@@ -102,6 +101,5 @@ fun InsightsTab(state: PurseState, model: PurseViewModel) {
             CurodavSectionHeader("At this pace")
             Text("Your money outside credit cards covers about $it months of $currency spending.", Modifier.padding(horizontal = CurodavSpacing.Lg))
         }
-        CurodavRecapCard("Purse Receipts", { model.show(Screen.Review) }, Modifier.padding(CurodavSpacing.Lg))
     }
 }

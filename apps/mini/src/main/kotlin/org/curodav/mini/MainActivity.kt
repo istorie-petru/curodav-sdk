@@ -95,9 +95,7 @@ class MainActivity : ComponentActivity() {
         val connected = mini.state.value.connection != null
         when {
             data?.scheme == "curodav" && data.host in setOf("pair", "pair-all") -> {
-                val paired = Pairing.read(this, data.toString()) ?: return
-                // A link never swaps the server under what is already on the phone; signing out comes first.
-                if (connected) mini.say("Sign out before connecting to another server") else connect(paired)
+                Pairing.open(this, data.toString()) { connect(it) }
             }
             !connected -> Unit
             data?.scheme == "curodav-productivity" -> when (data.host) {

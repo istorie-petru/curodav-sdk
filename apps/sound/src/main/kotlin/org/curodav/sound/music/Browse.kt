@@ -1,5 +1,6 @@
 package org.curodav.sound.music
 
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AssistChip
@@ -373,27 +374,35 @@ fun FolderPage(path: String, state: MusicState, model: MusicViewModel, current: 
 /** The playlists, then what listening made. */
 @UnstableApi
 @Composable
-fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: () -> Unit) {
+fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: (() -> Unit)? = null) {
     var making by remember { mutableStateOf<String?>(null) }
     val open = LocalOpen.current
     val covers = LocalCovers.current
     LaunchedEffect(Unit) { model.refreshCollections() }
     val byPath = remember(state.tracks) { state.tracks.associateBy { it.path } }
     fun first(paths: List<String>) = paths.firstNotNullOfOrNull { p -> byPath[p]?.takeIf { it.has_cover } }
+    @Composable
+    fun cell(name: String, songs: String, cover: Track?, picture: String?, key: String) {
+        Column(Modifier.curodavPress { open(key) }) {
+            Art(cover, Modifier.fillMaxWidth(), 400, MaterialTheme.shapes.large, picture)
+            Text(name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(songs, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         PageTitle("Playlists", back) { IconButton({ making = "choose" }) { Icon(Icons.Filled.Add, "New playlist") } }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PageEnd) {
-            if (state.playlists.items.isEmpty() && state.playlists.collections.isEmpty()) item {
+        LazyVerticalGrid(GridCells.Adaptive(148.dp), Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = CurodavSpacing.Lg, end = CurodavSpacing.Lg, top = CurodavSpacing.Sm, bottom = CurodavSpacing.Xl * 2),
+            horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg)) {
+            if (state.playlists.items.isEmpty() && state.playlists.collections.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 CurodavEmpty("Playlists you make and collections from your listening show here.", Modifier.fillMaxWidth())
             }
             items(state.playlists.items, key = { it.uid }) { p ->
-                Line(p.name, "${p.tracks.size} songs" + if (p.rules != null) " · by rules" else "", { open("playlist:${p.uid}") },
-                    { Art(first(p.tracks), Modifier.size(56.dp), 160, picture = p.picture.takeIf { it.isNotEmpty() }?.let { covers?.client?.playlistPictureUrl(p) }) })
+                cell(p.name, "${p.tracks.size} songs" + if (p.rules != null) " · by rules" else "", first(p.tracks),
+                    p.picture.takeIf { it.isNotEmpty() }?.let { covers?.client?.playlistPictureUrl(p) }, "playlist:${p.uid}")
             }
-            if (state.playlists.collections.isNotEmpty()) item { SectionTitle("From your listening") }
-            items(state.playlists.collections, key = { it.key }) { c ->
-                Line(c.name, "${c.tracks.size} songs", { open("collection:${c.key}") }, { Art(first(c.tracks), Modifier.size(56.dp), 160) })
-            }
+            if (state.playlists.collections.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("From your listening", style = MaterialTheme.typography.titleMedium) }
+            items(state.playlists.collections, key = { it.key }) { c -> cell(c.name, "${c.tracks.size} songs", first(c.tracks), null, "collection:${c.key}") }
         }
     }
     when (making) {

@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == ACTION_ADD) { model.adding(); return }
         val data = intent?.data ?: return
         if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
-        Pairing.read(this, data.toString())?.let(model::connect)
+        Pairing.open(this, data.toString(), model::connect)
     }
 }
 

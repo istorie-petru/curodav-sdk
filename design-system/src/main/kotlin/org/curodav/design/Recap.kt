@@ -133,7 +133,16 @@ private fun share(context: Context, file: File) {
     runCatching { context.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-/** The card on a home page that leads to it, shown at the end of the year. */
+/** Settings > Statistics in an app without figures of its own on screen: the way to the year in review. */
+@Composable
+fun CurodavStatisticsPage(review: String, back: () -> Unit, open: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        CurodavTopBar("Statistics", onBack = back)
+        CurodavRecapCard(review, open, Modifier.padding(CurodavSpacing.Lg))
+    }
+}
+
+/** The card that leads to the year in review. */
 @Composable
 fun CurodavRecapCard(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, line: String = "A keepsake, ready to save") {
     Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer) {
@@ -146,6 +155,3 @@ fun CurodavRecapCard(text: String, onClick: () -> Unit, modifier: Modifier = Mod
         }
     }
 }
-
-/** The year's last month, when the home pages offer it. */
-fun recapSeason(today: java.time.LocalDate = java.time.LocalDate.now()) = today.monthValue == 12

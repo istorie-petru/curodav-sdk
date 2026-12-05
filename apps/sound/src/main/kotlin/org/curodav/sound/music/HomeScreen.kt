@@ -4,8 +4,6 @@ package org.curodav.sound.music
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.filled.History
-import org.curodav.design.CurodavRecapCard
-import org.curodav.design.recapSeason
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,10 +63,9 @@ private data class Shortcut(val name: String, val open: String, val tracks: List
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, settings: () -> Unit, all: (String) -> Unit, review: () -> Unit = {}) {
+fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, settings: () -> Unit, all: (String) -> Unit) {
     val open = LocalOpen.current
     val covers = LocalCovers.current
-    val year = LocalDate.now().year
     val day = remember { LocalDate.now().toEpochDay() }
     // One seed while the app lives, so songs keep their places on coming back to the page.
     val seed = rememberSaveable { System.currentTimeMillis() }
@@ -109,7 +106,6 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
         PullToRefreshBox(state.refreshing, model::refresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             if (state.tracks.isEmpty()) item { CurodavEmpty(NO_MUSIC, Modifier.fillMaxWidth()) }
-            if (recapSeason() && state.tracks.isNotEmpty()) item { CurodavRecapCard("Your Sound Replay $year is in", review, Modifier.padding(horizontal = Side, vertical = 8.dp)) }
             // A tap plays; holding opens.
             item {
                 Column(Modifier.padding(horizontal = Side, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

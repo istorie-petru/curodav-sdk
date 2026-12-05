@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,6 +75,12 @@ import org.curodav.sdk.artImageUrl
 import org.curodav.sdk.pictureUrl
 
 fun colourOf(value: String, other: Color): Color = runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(other)
+
+/** Keeps a search with its screen, so it is still there after looking at a picture. */
+val SearchSaver = listSaver<Search, Any>(
+    save = { listOf(it.text, ArrayList(it.keywords), it.shape.name, it.hue.name, it.sort.name, it.seed) },
+    restore = { v -> @Suppress("UNCHECKED_CAST") Search(v[0] as String, (v[1] as List<String>).toSet(), Shape.valueOf(v[2] as String), Hue.valueOf(v[3] as String), Sort.valueOf(v[4] as String), v[5] as Int) },
+)
 
 /** One picture at its own shape, on its own colour while it loads. */
 @OptIn(ExperimentalFoundationApi::class)

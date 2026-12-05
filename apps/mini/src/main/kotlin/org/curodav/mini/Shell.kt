@@ -1,5 +1,9 @@
 package org.curodav.mini
 
+import org.curodav.design.curodavSwipeTabs
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,7 +116,9 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     // Notes and the tasks wait on the phone; they are counted when they cannot go.
     val offline = taskState.offline || noteState.offline || fileState.offline
     val waiting = if (!offline) 0 else taskState.pending.size + remember(snapshot) { snapshot.unsent().size + snapshot.edits.size }
+    var atRoot by remember { mutableStateOf(true) } // the bar knows whether its part shows a first screen
     val bar: @Composable (Boolean, Boolean, Boolean) -> Unit = { root, partOffline, syncing ->
+        SideEffect { atRoot = root }
         val away = partOffline || waiting > 0
         Column(if (root || !away) Modifier else Modifier.navigationBarsPadding()) {
             CurodavStatusStrip(partOffline, syncing = syncing, waiting = waiting, offlineText = "Offline, showing what this phone saved",
@@ -131,13 +137,10 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
 
     var review by rememberSaveable { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
+    Box(Modifier.fillMaxSize().curodavSwipeTabs(state.place.ordinal, Place.entries.size, atRoot) { go(Place.entries[it]) }) {
     saved.SaveableStateProvider(state.place.name) {
         when (state.place) {
             Place.Today, Place.Tasks -> TasksApp(taskState, tasks, bar) {
-                if (org.curodav.design.recapSeason()) item(key = "review") {
-                    org.curodav.design.CurodavRecapCard("Your Mini Rundown ${java.time.LocalDate.now().year}", { review = true },
-                        Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
-                }
                 val recent = snapshot.ordinary().sortedByDescending { it.meta.updated_at }.take(3)
                 if (recent.isNotEmpty()) {
                     item(key = "notes-head") { CurodavSectionHeader("Recent notes") }
@@ -150,6 +153,7 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
             Place.Files -> FilesApp(fileState, fileSettings, files, bar)
             Place.More -> MoreApp(state, mini, tasks, notes, files, bar) { review = true }
         }
+    }
     }
 
     val connection = state.connection

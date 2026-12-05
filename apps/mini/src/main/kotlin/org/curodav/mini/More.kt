@@ -93,6 +93,7 @@ fun MoreApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
                 MorePage.Trash -> TrashScreen(fileState, files, back)
                 MorePage.Changes -> ChangesScreen(mini, tasks, notes, files, back)
                 MorePage.Settings -> SettingsScreen(state, mini, tasks, notes, files, back)
+                MorePage.Statistics -> org.curodav.design.CurodavStatisticsPage("Your Mini Rundown ${java.time.LocalDate.now().year}", { mini.open(MorePage.Settings) }, review)
                 MorePage.About -> AboutScreen(state, back)
             }
         }
@@ -121,7 +122,6 @@ private fun MoreList(state: MiniState, mini: MiniViewModel, tasks: TasksViewMode
             @Composable
             fun row(title: String, text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, open: () -> Unit) =
                 ListItem(headlineContent = { Text(title) }, supportingContent = { Text(text) }, leadingContent = { Icon(icon, null) }, modifier = Modifier.clickable(onClick = open))
-            row("Mini Rundown", "Your year in tasks, events, habits and notes", Icons.Filled.AutoAwesome, review)
             row("Trash", "Deleted files", Icons.Filled.DeleteOutline) { files.loadTrash(); mini.open(MorePage.Trash) }
             row("Changes waiting", if (waiting.isEmpty()) "None" else "${waiting.size} not yet on the server", Icons.Filled.Sync) { mini.open(MorePage.Changes) }
             row("Note templates", "Start a note from one", Icons.Filled.ContentCopy) { mini.go(Place.Notes); notes.show(NoteScreen.Templates) }
@@ -203,6 +203,7 @@ private fun SettingsScreen(state: MiniState, mini: MiniViewModel, tasks: TasksVi
     var theme by remember { mutableStateOf(false) }
     Scaffold(topBar = { CurodavTopBar("Settings", onBack = back) }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+            CurodavValueRow("Statistics", "Mini Rundown, your year in tasks, events, habits and notes") { mini.open(MorePage.Statistics) }
             CurodavSectionHeader("Appearance")
             CurodavValueRow("Theme", appearance.theme.name) { theme = true }
             CurodavSwitchRow("Material You colours", appearance.dynamicColor, { v -> mini.appearance.update { it.copy(dynamicColor = v) } }, "Off: the Curodav green")

@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +55,7 @@ private fun Page(title: String, back: () -> Unit, actions: @Composable () -> Uni
 /** Everything carrying one keyword; a sensitive keyword shows here because it was asked for by name. */
 @Composable
 fun FoundPage(keyword: String, state: ArtState, model: ArtViewModel, back: () -> Unit, open: (List<String>, Int) -> Unit) {
-    var search by remember(keyword) { mutableStateOf(Search(keywords = setOf(keyword), sort = state.search.sort, seed = state.search.seed)) }
+    var search by rememberSaveable(keyword, stateSaver = SearchSaver) { mutableStateOf(Search(keywords = setOf(keyword), sort = state.search.sort, seed = state.search.seed)) }
     var selected by remember { mutableStateOf(emptySet<String>()) }
     val found = remember(state.art, state.nsfw, search) { Logic.find(state.art, state.nsfw, search) }
     Column(Modifier.fillMaxSize()) {
@@ -83,7 +84,7 @@ fun CategoriesPage(state: ArtState, model: ArtViewModel, back: () -> Unit) {
         if (state.art.categories.isEmpty()) CurodavEmpty("Categories group keywords, such as Character, Show or Creator.", Modifier.fillMaxWidth())
         state.art.categories.forEach { c ->
             val count = state.art.keywords.count { it.category.equals(c.name, true) }
-            ListItem(headlineContent = { Text(c.name) }, supportingContent = { Text("$count keywords" + if (c.links_enabled) " · with links" else "") }, modifier = Modifier.clickable { editing = c })
+            ListItem(headlineContent = { Text(c.name) }, supportingContent = { Text((if (count == 1) "1 keyword" else "$count keywords") + if (c.links_enabled) " · with links" else "") }, modifier = Modifier.clickable { editing = c })
         }
     }
     editing?.let { c ->

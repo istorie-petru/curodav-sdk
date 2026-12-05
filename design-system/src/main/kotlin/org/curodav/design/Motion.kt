@@ -1,5 +1,10 @@
 package org.curodav.design
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -63,19 +68,41 @@ object CurodavMotion {
 
 /**
  * The app's screens: deeper screens slide in from the side they lead to, going back reverses it, and tabs (the same
- * depth) fade through. Only a change of [key] animates; other changes to the target update the screen in place.
+ * depth) slide the way their [order] lies, or fade when it does not say. Only a change of [key] animates; other changes
+ * to the target update the screen in place.
  */
 @Composable
-fun <T> CurodavScreens(target: T, depth: (T) -> Int, key: (T) -> Any?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+fun <T> CurodavScreens(target: T, depth: (T) -> Int, key: (T) -> Any?, modifier: Modifier = Modifier, order: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
     val slide = with(LocalDensity.current) { CurodavMotion.Slide.roundToPx() }
     AnimatedContent(target, modifier, transitionSpec = {
-        val step = depth(targetState) - depth(initialState)
+        val step = (depth(targetState) - depth(initialState)).takeIf { it != 0 } ?: (order(targetState) - order(initialState))
         when {
             step > 0 -> axis(slide)
             step < 0 -> axis(-slide)
             else -> fadeIn(CurodavMotion.tab()) togetherWith fadeOut(CurodavMotion.exit())
         }
     }, contentKey = key, label = "screens") { content(it) }
+}
+
+/**
+ * A sideways swipe goes to the neighbouring page of the bottom bar. What scrolls or swipes sideways itself (a row of
+ * covers, a pager, a swipe action) takes the finger first, so only a swipe nothing else wanted changes the page.
+ */
+fun Modifier.curodavSwipeTabs(index: Int, count: Int, enabled: Boolean = true, onSelect: (Int) -> Unit): Modifier = composed {
+    val select by rememberUpdatedState(onSelect)
+    val far = with(LocalDensity.current) { 72.dp.toPx() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    if (!enabled) Modifier else pointerInput(index, count, rtl) {
+        var moved = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { moved = 0f },
+            onDragEnd = {
+                val step = if (moved <= -far) 1 else if (moved >= far) -1 else 0
+                val next = index + if (rtl) -step else step
+                if (step != 0 && next in 0 until count) select(next)
+            },
+        ) { change, amount -> change.consume(); moved += amount }
+    }
 }
 
 private fun axis(by: Int): ContentTransform =

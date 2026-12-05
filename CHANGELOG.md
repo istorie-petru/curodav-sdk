@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here, one entry per tagged release.
 
+## [1.1.1]
+
+- Pairing: a connection link now asks before connecting and is refused while the app is already connected.
+- Every app: the December year-in-review card is gone from the home screens; the review stays under Settings, Statistics.
+- Sound: the Playlists tab and "add to playlist" are grids of covers; the year in review is under Settings, Statistics.
+- Every app: swipe sideways between the pages of the bottom bar.
+- Pineart: opening another picture no longer shows the one before it; a board or keyword search and a selection are kept while you look around.
+
 ## [1.1.0]
 
 - Plack: a series page with every volume, the numbers missing between them, continue reading and download the next three; comic pages named in capital letters open.

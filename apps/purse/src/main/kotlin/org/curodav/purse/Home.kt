@@ -41,10 +41,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.curodav.design.CurodavConfirmDialog
 import org.curodav.design.CurodavEmpty
-import org.curodav.design.CurodavRecapCard
 import org.curodav.design.CurodavSectionHeader
 import org.curodav.design.CurodavSpacing
-import org.curodav.design.recapSeason
 import org.curodav.purse.data.Amounts
 import org.curodav.purse.data.Ledger
 import org.curodav.purse.data.Op
@@ -84,9 +82,6 @@ fun HomeTab(state: PurseState, model: PurseViewModel) {
                         Text("Income ${Amounts.text(sum.income)} $currency", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-            }
-            if (recapSeason() && state.items.isNotEmpty()) item {
-                CurodavRecapCard("Your Purse Receipts ${LocalDate.now().year}", { model.show(Screen.Review) }, Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Xs))
             }
             items(state.refused, key = { "x-${it.id}" }) { op ->
                 Surface(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Xs), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {

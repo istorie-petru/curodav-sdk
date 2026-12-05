@@ -58,6 +58,7 @@ fun SettingsScreen(shell: Shell, state: PurseState, model: PurseViewModel) {
                 CurodavValueRow("Add the month", "Spent, income and the next payment") { widgets.requestPinAppWidget(ComponentName(context, MonthWidgetReceiver::class.java), null, null) }
             }
             CurodavSectionHeader("App")
+            CurodavValueRow("Statistics", "Purse Receipts, your year in money") { model.show(Screen.Statistics) }
             CurodavValueRow("Appearance", settings.theme.name) { theme = true }
             CurodavValueRow("Server", shell.connection?.baseUrl.orEmpty()) {}
             CurodavValueRow("About", "Version and licence") { model.show(Screen.About) }

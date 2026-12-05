@@ -5,6 +5,13 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PairingTest {
+    @Test fun aLinkAsksFirstAndNamesTheServer() = assertEquals(
+        PairingLink.Ask("https://curodav.example"), pairingLink(null, "curodav://pair?url=https%3A%2F%2Fcurodav.example&token=cdv_a", "sound"))
+    @Test fun aConnectedAppRefusesALink() {
+        val now = Connection("https://curodav.example", "cdv_a")
+        assertEquals(PairingLink.Refuse, pairingLink(now, "curodav://pair?url=https%3A%2F%2Fother.example&token=cdv_b", "sound"))
+        assertNull(pairingLink(now, "https://other.example", "sound"))
+    }
     @Test fun readsThePairingLink() = assertEquals(
         Connection("http://192.168.1.5:8000", "cdv_a-B_9"),
         pairingConnection("curodav://pair?url=http%3A%2F%2F192.168.1.5%3A8000&token=cdv_a-B_9"),

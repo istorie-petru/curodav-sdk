@@ -1,5 +1,6 @@
 package org.curodav.plack
 
+import org.curodav.design.curodavSwipeTabs
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -73,7 +74,8 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
         },
     ) { pad ->
         CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()::class.simpleName}" },
-            Modifier.padding(pad).fillMaxSize()) { (tab, screens) ->
+            Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
+            order = { it.first.ordinal }) { (tab, screens) ->
             when (val screen = screens.lastOrNull()) {
                 null -> saved.SaveableStateProvider(tab.name) {
                     when (tab) {

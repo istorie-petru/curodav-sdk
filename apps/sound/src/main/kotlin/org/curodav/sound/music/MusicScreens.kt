@@ -82,6 +82,7 @@ import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavSwitchRow
 import org.curodav.design.CurodavTabTopBar
 import org.curodav.design.CurodavTopBar
+import org.curodav.design.curodavPress
 import org.curodav.sound.Choices
 import org.curodav.sound.LocalCovers
 import org.curodav.sound.ReaderSheet
@@ -128,15 +129,31 @@ fun SongRow(track: Track, model: MusicViewModel, current: Boolean, onPlay: () ->
     if (adding) AddToPlaylist(model, listOf(track.path)) { adding = false }
 }
 
+/** The playlists as covers with their names under them, three to a row; the first makes a new one. */
 @UnstableApi
 @Composable
 fun AddToPlaylist(model: MusicViewModel, paths: List<String>, onDismiss: () -> Unit) {
     var naming by remember { mutableStateOf(false) }
-    val playlists = model.state.value.playlists.items.filter { it.rules == null }
+    val state by model.state.collectAsState()
+    val covers = LocalCovers.current
+    val playlists = state.playlists.items.filter { it.rules == null }
+    val byPath = remember(state.tracks) { state.tracks.associateBy { it.path } }
     if (naming) NameDialog("New playlist", "", onDismiss) { model.create(it, paths); onDismiss() }
     else ReaderSheet("Add to playlist", onDismiss) {
-        CurodavButton("New playlist", { naming = true }, Modifier.fillMaxWidth())
-        playlists.forEach { p -> Text(p.name, Modifier.fillMaxWidth().clickable { model.addTo(p, paths); onDismiss() }.padding(vertical = CurodavSpacing.Md)) }
+        (listOf<Playlist?>(null) + playlists).chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+                row.forEach { p ->
+                    Column(Modifier.weight(1f).curodavPress { if (p == null) naming = true else { model.addTo(p, paths); onDismiss() } }) {
+                        if (p == null) Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                            contentAlignment = Alignment.Center) { Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary) }
+                        else Art(p.tracks.firstNotNullOfOrNull { path -> byPath[path]?.takeIf { it.has_cover } }, Modifier.fillMaxWidth(), 300,
+                            picture = p.picture.takeIf { it.isNotEmpty() }?.let { covers?.client?.playlistPictureUrl(p) })
+                        Text(p?.name ?: "New playlist", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
