@@ -72,7 +72,7 @@ fun ProfileSheet(state: ArtState, model: ArtViewModel, close: () -> Unit) {
     ReaderSheet("Profile", close) {
         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Text under the name") }, maxLines = 3)
-        Text("For the avatar or banner, open a picture, choose Crop in its menu and pick what it is used as.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("This is your Curodav profile, the same everywhere. For the avatar or banner, open a picture, choose Crop in its menu and pick what it is used as.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         CurodavButton("Save", { model.profile(name.trim(), description.trim()); close() }, Modifier.fillMaxWidth())
     }
 }

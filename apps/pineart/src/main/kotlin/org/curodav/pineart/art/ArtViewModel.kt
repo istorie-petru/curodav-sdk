@@ -239,6 +239,7 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteLink(uid: String) = change("DELETE", "links/$uid", done = "Deleted")
+    /** Writes Curodav's own profile, the one every app shows. */
     fun profile(name: String, description: String) = change("PUT", "profile", fields("display_name" to name, "description" to description), "Saved")
 
     // ---- saving shared pictures ----

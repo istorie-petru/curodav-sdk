@@ -67,6 +67,8 @@ import org.curodav.design.CurodavTabTopBar
 import org.curodav.design.CurodavTopBar
 import org.curodav.design.CurodavValueRow
 import org.curodav.design.ThemeMode
+import org.curodav.design.CurodavProfileRow
+import org.curodav.sdk.person
 
 /** The brand squircle with the mark, drawn from the same vector the launcher icon uses. */
 @Composable
@@ -160,6 +162,7 @@ fun SettingsScreen(state: MediaState, model: MediaViewModel) {
     var theme by remember { mutableStateOf(false) }
     Scaffold(topBar = { CurodavTopBar("Settings", onBack = model::back) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+            CurodavProfileRow(state.connection) { state.connection?.person() }
             CurodavValueRow("Statistics", "Your reading, and Plack Marginalia") { model.show(Screen.Statistics) }
             CurodavSectionHeader("Appearance")
             CurodavValueRow("Theme", settings.theme.name) { theme = true }

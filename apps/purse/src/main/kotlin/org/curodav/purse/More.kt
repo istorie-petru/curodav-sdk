@@ -36,6 +36,8 @@ import org.curodav.design.ThemeMode
 import org.curodav.design.hasScreenLock
 import org.curodav.design.rememberCurodavUnlock
 import org.curodav.purse.data.PurseState
+import org.curodav.design.CurodavProfileRow
+import org.curodav.sdk.person
 
 @Composable
 fun SettingsScreen(shell: Shell, state: PurseState, model: PurseViewModel) {
@@ -47,6 +49,7 @@ fun SettingsScreen(shell: Shell, state: PurseState, model: PurseViewModel) {
     val widgets = remember { AppWidgetManager.getInstance(context) }
     Scaffold(topBar = { CurodavTopBar("Settings", onBack = model::back) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+            CurodavProfileRow(shell.connection) { shell.connection?.person() }
             CurodavSectionHeader("Privacy")
             CurodavSwitchRow("Lock with the screen lock", settings.lock, { on -> if (on) model.settings.update { it.copy(lock = true) } else unlock { model.settings.update { it.copy(lock = false) } } },
                 if (hasScreenLock(context)) "Asked on opening and after half a minute away; screenshots are blocked" else "This phone has no screen lock yet")

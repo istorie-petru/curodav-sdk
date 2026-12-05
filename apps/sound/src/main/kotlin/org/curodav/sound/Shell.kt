@@ -141,6 +141,8 @@ import org.curodav.sound.music.MusicState
 import org.curodav.sound.music.MusicViewModel
 import org.curodav.sound.music.PlayerScreen
 import org.curodav.sound.music.PlaylistScreen
+import org.curodav.design.CurodavProfileRow
+import org.curodav.sdk.person
 
 enum class Tab { Home, Search, Playlists, Library }
 
@@ -406,6 +408,7 @@ fun SettingsScreen(state: ShellState, model: ShellViewModel, songs: MusicState, 
     var leaving by remember { mutableStateOf(false) }
     Scaffold(topBar = { CurodavTopBar("Settings", onBack = model::back) }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = CurodavSpacing.Xl * 2)) {
+            CurodavProfileRow(state.connection) { state.connection?.person() }
             ListItem(headlineContent = { Text("Statistics") }, leadingContent = { Icon(Icons.Filled.BarChart, null) }, modifier = Modifier.clickable { model.show(Screen.Statistics) })
             ListItem(headlineContent = { Text("Equaliser") }, leadingContent = { Icon(Icons.Filled.Equalizer, null) }, modifier = Modifier.clickable { model.show(Screen.Equaliser) })
             CurodavSectionHeader("Appearance")

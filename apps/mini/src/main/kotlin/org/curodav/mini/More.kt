@@ -70,6 +70,8 @@ import org.curodav.mini.tasks.TasksSettings
 import org.curodav.mini.tasks.TasksViewModel
 import org.curodav.mini.tasks.data.Op
 import org.curodav.mini.notes.Screen as NoteScreen
+import org.curodav.design.CurodavProfileRow
+import org.curodav.sdk.person
 
 /** More and the screens under it. */
 @Composable
@@ -203,6 +205,7 @@ private fun SettingsScreen(state: MiniState, mini: MiniViewModel, tasks: TasksVi
     var theme by remember { mutableStateOf(false) }
     Scaffold(topBar = { CurodavTopBar("Settings", onBack = back) }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
+            CurodavProfileRow(state.connection) { state.connection?.person() }
             CurodavValueRow("Statistics", "Mini Rundown, your year in tasks, events, habits and notes") { mini.open(MorePage.Statistics) }
             CurodavSectionHeader("Appearance")
             CurodavValueRow("Theme", appearance.theme.name) { theme = true }

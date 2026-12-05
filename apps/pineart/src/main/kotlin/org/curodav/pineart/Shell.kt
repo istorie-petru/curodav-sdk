@@ -151,6 +151,8 @@ import androidx.core.content.FileProvider
 import org.curodav.design.AlertKind
 import org.curodav.design.CurodavAlert
 import org.curodav.design.CurodavStatusStrip
+import org.curodav.design.CurodavProfileRow
+import org.curodav.sdk.person
 
 /** What a pushed screen's place on it (scrolled to, page shown) is kept under. */
 internal fun screenKey(screens: List<Screen>): String = "${screens.size}:" + when (val screen = screens.last()) {
@@ -410,6 +412,7 @@ fun SettingsScreen(state: ShellState, model: ShellViewModel, pictures: ArtState,
     Column(Modifier.fillMaxSize()) {
         PageTitle("Settings", model::back)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = CurodavSpacing.Xl * 2)) {
+            CurodavProfileRow(state.connection) { state.connection?.person() }
             Label("Collection")
             val unlock = org.curodav.design.rememberCurodavUnlock("Curodav Pineart", "NSFW mode is locked")
             CurodavSwitchRow("NSFW mode", pictures.nsfw, { on -> if (on && pictures.locked) unlock { art.nsfw(true) } else art.nsfw(on) }, "On shows only NSFW; off hides it")

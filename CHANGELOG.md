@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here, one entry per tagged release.
 
+## [1.2.0]
+
+- Every app shows your Curodav name and picture in its settings; Pineart also shows and edits the banner and bio. Needs a server 5.3.2 or newer.
+- No APKs with this version yet; the latest builds are on the v1.1.1 release.
+
 ## [1.1.1]
 
 - Pairing: a connection link now asks before connecting and is refused while the app is already connected.
