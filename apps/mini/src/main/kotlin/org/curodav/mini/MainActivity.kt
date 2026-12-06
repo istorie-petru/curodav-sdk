@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import org.curodav.design.CurodavApp
 import org.curodav.design.CurodavTheme
 import org.curodav.design.ThemeMode
+import org.curodav.mini.contacts.ContactsViewModel
 import org.curodav.mini.files.FilesViewModel
 import org.curodav.mini.notes.NotesViewModel
 import org.curodav.mini.tasks.TasksViewModel
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private val tasks: TasksViewModel by viewModels()
     private val notes: NotesViewModel by viewModels()
     private val files: FilesViewModel by viewModels()
+    private val contacts: ContactsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,7 +54,7 @@ class MainActivity : ComponentActivity() {
             CurodavTheme(dynamicColor = appearance.dynamicColor, mode = appearance.theme, app = CurodavApp.Mini) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val state by mini.state.collectAsState()
-                    if (state.connection == null) ConnectScreen(state, ::connect) else MiniApp(state, mini, tasks, notes, files)
+                    if (state.connection == null) ConnectScreen(state, ::connect) else MiniApp(state, mini, tasks, notes, files, contacts)
                 }
             }
         }
@@ -66,7 +68,7 @@ class MainActivity : ComponentActivity() {
     /** When the network comes back, what waits is sent and the offline strip goes away without a tap. */
     private val network = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(available: Network) {
-            window.decorView.postDelayed({ if (mini.state.value.connection != null) { tasks.refresh(); notes.refresh(); files.refresh() } }, 1500)
+            window.decorView.postDelayed({ if (mini.state.value.connection != null) { tasks.refresh(); notes.refresh(); files.refresh(); contacts.refresh() } }, 1500)
         }
     }
 
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
     private fun connect(connection: Connection) = mini.connect(connection) {
         tasks.connected(it)
+        contacts.connected(it)
         notes.connected(it)
         files.connect(it, persist = false)
     }

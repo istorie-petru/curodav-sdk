@@ -92,7 +92,9 @@ fun ConnectScreen(state: MiniState, connect: (Connection) -> Unit) {
 }
 
 @Composable
-fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel) {
+fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, contacts: org.curodav.mini.contacts.ContactsViewModel) {
+    val agenda by tasks.state.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(agenda.data.events) { contacts.eventsRead(agenda.data.events) }
     AskForNotifications()
     val taskState by tasks.state.collectAsState()
     val noteState by notes.state.collectAsState()
@@ -151,7 +153,7 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
             }
             Place.Notes -> NotesApp(noteState, notes, bar)
             Place.Files -> FilesApp(fileState, fileSettings, files, bar)
-            Place.More -> MoreApp(state, mini, tasks, notes, files, bar) { review = true }
+            Place.More -> MoreApp(state, mini, tasks, notes, files, contacts, bar) { review = true }
         }
     }
     }

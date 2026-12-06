@@ -65,6 +65,11 @@
       "name": "Purse",
       "seed": "#00796B",
       "icon": "wallet"
+    },
+    "feeds": {
+      "name": "Feeds",
+      "seed": "#D9650A",
+      "icon": "rss_feed"
     }
   },
   "appsNote": "Each app: its launcher icon is the seed colour with the white Material Rounded icon (brand/icons/<icon>.txt, exported by design-system IconExportTest); its theme is the Fidelity scheme turned to the seed's hue. Run python3 brand/make_app_icons.py."

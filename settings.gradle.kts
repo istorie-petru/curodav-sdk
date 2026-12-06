@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "curodav-android"
-include(":core:sdk", ":design-system", ":apps:mini", ":apps:plack", ":apps:sound", ":apps:pineart", ":apps:purse")
+include(":core:sdk", ":design-system", ":apps:mini", ":apps:plack", ":apps:sound", ":apps:pineart", ":apps:purse", ":apps:feeds")
