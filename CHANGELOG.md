@@ -2,16 +2,12 @@
 
 All notable changes to this project are documented here, one entry per tagged release.
 
-## [1.3.0]
+## [1.2.0]
 
 - Curodav Feeds, a new app for reading: your followed sites grouped by keyword, unread, starred and all articles, search, a whole-article mode, and links saved from the browser's share menu. One quiet digest in the morning and one in the evening with the articles of the feeds you marked important. Sources and links are managed in Curodav on the web, in the Feeds folder of the explorer. Needs a server version that has Feeds.
 - Mini: a Contacts section under More, searchable and editable offline. Two switches in Settings write a read-only copy of your contacts and events into Android, in a Curodav account and calendar of their own. A phone paired before this version must be paired again to get the contacts permission.
-- Only Mini 1.3.0 and Feeds 1.0.0 have APKs with this version; the other apps are unchanged since 1.1.1.
-
-## [1.2.0]
-
 - Every app shows your Curodav name and picture in its settings; Pineart also shows and edits the banner and bio. Needs a server 5.3.2 or newer.
-- No APKs with this version yet; the latest builds are on the v1.1.1 release.
+- APKs with this version: Curodav Mini and Curodav Feeds; the other apps are unchanged since 1.1.1.
 
 ## [1.1.1]
 
