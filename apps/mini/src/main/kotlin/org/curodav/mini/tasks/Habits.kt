@@ -6,6 +6,7 @@ import org.curodav.mini.HeaderRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,11 +111,13 @@ fun HabitLine(h: Habit, model: TasksViewModel) {
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HabitsTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Scaffold(topBar = { HeaderRow(filters = switch) }) { pad ->
+    // The habit and day whose sheet is open.
+    var editing by remember { mutableStateOf<Pair<String, String>?>(null) }
+    Scaffold(topBar = { HeaderRow("Habits", filters = switch) }) { pad ->
         PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
             val habits = state.data.habits.sortedWith(compareBy({ !it.due_today }, { it.title.lowercase() }))
             LazyColumn(Modifier.fillMaxSize()) {
@@ -147,7 +150,11 @@ fun HabitsTab(state: UiState, model: TasksViewModel, switch: @Composable () -> U
                                 val scheme = MaterialTheme.colorScheme
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(date.format(DateTimeFormatter.ofPattern("EEEEE", Locale.ENGLISH)), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                                    // A yes or no day is ticked by a tap, a long press opens the note; an amount opens its sheet.
                                     Box(Modifier.size(CurodavSpacing.Xl * 1.4f).clip(CircleShape)
+                                        .combinedClickable(enabled = !d.future, onLongClick = { editing = h.uid to d.date }) {
+                                            if (h.is_quantity) editing = h.uid to d.date else model.setDay(h.uid, d.date, if (d.value > 0) 0.0 else 1.0)
+                                        }
                                         .background(if (d.done) scheme.tertiary else if (d.partial) scheme.tertiaryContainer else Color.Transparent)
                                         .border(if (d.date == h.today) CurodavSpacing.Xs / 2 else CurodavSpacing.Xs / 4, if (d.off_day || d.future) scheme.outlineVariant else scheme.outline, CircleShape)
                                         .semantics { contentDescription = "${Dates.day(date)}, ${if (d.done) "done" else if (d.partial) "partly" else "not logged"}" },
@@ -161,6 +168,9 @@ fun HabitsTab(state: UiState, model: TasksViewModel, switch: @Composable () -> U
                 }
             }
         }
+    }
+    editing?.let { (uid, date) ->
+        state.data.habits.firstOrNull { it.uid == uid }?.let { HabitDaySheet(it, date, state, model) { editing = null } } ?: run { editing = null }
     }
 }
 

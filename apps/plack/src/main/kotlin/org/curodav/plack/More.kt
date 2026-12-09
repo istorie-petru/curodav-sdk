@@ -1,5 +1,12 @@
 package org.curodav.plack
 
+import org.curodav.design.CurodavChoices
+import org.curodav.design.CurodavAppIdentity
+import org.curodav.design.CurodavAppMark
+import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSignOut
+import org.curodav.design.CurodavSignOutDialog
+import org.curodav.design.CurodavAboutScreen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.content.Intent
@@ -72,11 +79,8 @@ import org.curodav.sdk.person
 
 /** The brand squircle with the mark, drawn from the same vector the launcher icon uses. */
 @Composable
-fun BrandMark(size: Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(colorResource(R.color.ic_launcher_background))) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    }
-}
+fun plackApp() = CurodavAppIdentity("Plack", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
+    "Kotlin, Jetpack Compose, Material 3, Media3, Ktor, Coil (Apache 2.0)")
 
 private fun time(seconds: Int) = when {
     seconds == 0 -> "0 min"
@@ -92,7 +96,7 @@ fun MoreTab(state: MediaState, model: MediaViewModel) {
     Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandMark(80.dp)
+                CurodavAppMark(plackApp())
                 Text("Curodav Plack", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
                 Text("Your books and films from Curodav, on your phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -106,33 +110,24 @@ fun MoreTab(state: MediaState, model: MediaViewModel) {
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, null) }, modifier = Modifier.clickable { confirm = true })
         }
     }
-    if (confirm) CurodavConfirmDialog("Sign out?", "This phone forgets the server and token. Books kept on the device stay until you remove them.", "Sign out", danger = true,
-        onConfirm = { confirm = false; model.disconnect() }, onDismiss = { confirm = false })
+    if (confirm) CurodavSignOutDialog(CurodavSignOut("the server and the token; books kept on the device stay until you remove them", onSignOut = model::disconnect)) { confirm = false }
 }
 
 @Composable
 fun StatisticsScreen(state: MediaState, model: MediaViewModel) {
     var range by rememberSaveable { mutableStateOf("month") }
     LaunchedEffect(range) { model.loadStats(range) }
-    Scaffold(topBar = { CurodavTopBar("Statistics", onBack = model::back) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            org.curodav.design.CurodavRecapCard("Your Plack Marginalia ${java.time.LocalDate.now().year}", { model.show(Screen.Review) })
-            Choices("Period", listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time"), range) { range = it }
-            CurodavSectionHeader("Reading")
-            val stats = state.stats?.takeIf { it.first == range }?.second
-            if (stats == null) { CurodavLoading(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl)); return@Column }
-            listOf(time(stats.seconds) to "time read", "${stats.days_read}" to "days with reading", "${stats.books_read}" to "books read in",
-                "${stats.finished.total}" to "finished", "${stats.streak.current}" to "day streak", "${stats.streak.longest}" to "longest streak").chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) { pair.forEach { (value, label) -> CurodavStat(value, label, Modifier.weight(1f)) } }
-            }
-            if (stats.top_books.isNotEmpty()) CurodavSectionHeader("Most time")
-            stats.top_books.forEach { b ->
-                Row(Modifier.fillMaxWidth().clickable { model.show(Screen.Item(b.uid)) }.padding(vertical = CurodavSpacing.Sm)) {
-                    Text(b.title, Modifier.weight(1f))
-                    Text(time(b.seconds), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+    val stats = state.stats?.takeIf { it.first == range }?.second
+    org.curodav.design.CurodavStatisticsScreen(model::back, "Your Plack Marginalia ${java.time.LocalDate.now().year}", { model.show(Screen.Review) }, range, { range = it },
+        stats != null, edgeToEdge = false) {
+        if (stats == null) return@CurodavStatisticsScreen
+        CurodavSectionHeader("Reading")
+        listOf(time(stats.seconds) to "time read", "${stats.days_read}" to "days with reading", "${stats.books_read}" to "books read in",
+            "${stats.finished.total}" to "finished", "${stats.streak.current}" to "day streak", "${stats.streak.longest}" to "longest streak").chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) { pair.forEach { (value, label) -> CurodavStat(value, label, Modifier.weight(1f)) } }
         }
+        if (stats.top_books.isNotEmpty()) CurodavSectionHeader("Most time")
+        stats.top_books.forEach { b -> org.curodav.design.CurodavRankRow(b.title, time(b.seconds)) { model.show(Screen.Item(b.uid)) } }
     }
 }
 
@@ -159,45 +154,15 @@ fun DownloadsScreen(state: MediaState, model: MediaViewModel) {
 @Composable
 fun SettingsScreen(state: MediaState, model: MediaViewModel) {
     val settings by model.settingsStore.flow.collectAsState()
-    var theme by remember { mutableStateOf(false) }
-    Scaffold(topBar = { CurodavTopBar("Settings", onBack = model::back) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            CurodavProfileRow(state.connection) { state.connection?.person() }
-            CurodavValueRow("Statistics", "Your reading, and Plack Marginalia") { model.show(Screen.Statistics) }
-            CurodavSectionHeader("Appearance")
-            CurodavValueRow("Theme", settings.theme.name) { theme = true }
-            CurodavSwitchRow("Material You colours", settings.dynamicColor, { v -> model.settingsStore.update { it.copy(dynamicColor = v) } },
-                "Off: the Curodav Fidelity theme. On: colours from your wallpaper (Android 12 and later)")
-            CurodavSectionHeader("Reading")
-            Text("Text, page and comic settings are inside the readers: tap the middle of a page.", Modifier.padding(horizontal = CurodavSpacing.Lg),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CurodavSectionHeader("Account")
-            CurodavValueRow("Server", state.connection?.baseUrl.orEmpty()) {}
-        }
+    CurodavSettingsScreen(model::back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } },
+        state.connection?.baseUrl.orEmpty(), { model.show(Screen.About) }, null, dynamicColor = settings.dynamicColor,
+        onDynamicColor = { v -> model.settingsStore.update { it.copy(dynamicColor = v) } }, edgeToEdge = false) {
+        CurodavSectionHeader("Reading")
+        CurodavValueRow("Statistics", "Your reading, and Plack Marginalia") { model.show(Screen.Statistics) }
+        Text("Text, page and comic settings are inside the readers: tap the middle of a page.", Modifier.padding(horizontal = CurodavSpacing.Lg),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (theme) CurodavChoiceDialog("Theme", ThemeMode.entries.map { it to it.name }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } }, { theme = false })
 }
 
 @Composable
-fun AboutScreen(state: MediaState, model: MediaViewModel) {
-    val context = LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-    fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-    @Composable
-    fun line(label: String, value: String, url: String? = null) =
-        ListItem(headlineContent = { Text(label) }, supportingContent = { Text(value) }, modifier = if (url != null) Modifier.clickable { open(url) } else Modifier)
-    Scaffold(topBar = { CurodavTopBar("About", onBack = model::back) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandMark(80.dp)
-                Text("Curodav Plack", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
-                Text("Version $version", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            line("Author", "István")
-            line("Source code", "github.com/istorie-petru/curodav-sdk", "https://github.com/istorie-petru/curodav-sdk")
-            line("Licence", "GNU Affero General Public License v3.0", "https://www.gnu.org/licenses/agpl-3.0.html")
-            line("Server", state.connection?.baseUrl.orEmpty())
-            line("Built with", "Kotlin, Jetpack Compose, Material 3, Ktor, Coil (Apache 2.0)")
-        }
-    }
-}
+fun AboutScreen(state: MediaState, model: MediaViewModel) = CurodavAboutScreen(plackApp(), state.connection?.baseUrl.orEmpty(), model::back, edgeToEdge = false)

@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.curodav.sound.Downloads
 import org.curodav.sound.MUSIC_DOWNLOADS
+import org.curodav.sound.PATH_TAG
+import org.curodav.sound.WIFI_TAG
+import androidx.work.NetworkType
 import org.curodav.sdk.ApiException
 import org.curodav.sdk.ConnectionStore
 import org.curodav.sdk.CurodavClient
@@ -37,7 +40,7 @@ import org.curodav.sdk.setFavourite
 import org.curodav.sdk.lyricsOnlineState
 import org.curodav.sdk.setLyricsOnline
 import org.curodav.sdk.setPlaylistPicture
-import org.curodav.sdk.tracks
+import org.curodav.sdk.trackIndex
 
 data class MusicState(
     val tracks: List<Track> = emptyList(),
@@ -46,6 +49,9 @@ data class MusicState(
     /** Downloads under way: how many tracks are left. */
     val downloading: Int = 0,
     val files: Int = 0,
+    /** Songs waiting to be downloaded or downloading, and songs whose download failed. */
+    val queue: List<QueuedSong> = emptyList(),
+    val failed: List<QueuedSong> = emptyList(),
     val lyrics: Pair<String, Lyrics>? = null,
     /** Whether the server may ask for lyrics online; not known until it has said. */
     val online: Boolean? = null,
@@ -114,9 +120,10 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(refreshing = true) }
             try {
                 withContext(Dispatchers.IO) { store.sendPlays(c) }
-                val tracks = c.tracks()
+                val index = c.trackIndex()
+                val tracks = index.items
                 val playlists = c.playlists()
-                withContext(Dispatchers.IO) { store.keepTracks(tracks); store.keepPlaylists(playlists) }
+                withContext(Dispatchers.IO) { store.follow(index.moved); store.keepTracks(tracks); store.keepPlaylists(playlists) }
                 readAt = System.currentTimeMillis()
                 _state.update { it.copy(tracks = tracks, playlists = playlists, offline = false, refreshing = false) }
                 keepPlaylistSongs()
@@ -136,6 +143,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { withContext(Dispatchers.IO) { store.sendPlays(c) }; c.playlists() }.onSuccess { found ->
                 withContext(Dispatchers.IO) { store.keepPlaylists(found) }
                 _state.update { it.copy(playlists = found) }
+                keepPlaylistSongs()
             }.onFailure { if (it is CancellationException) throw it }
         }
     }
@@ -206,10 +214,41 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 val failed = finished.any { it.state == WorkInfo.State.FAILED && it.id !in done }
                 done = finished.map { it.id }.toSet()
                 val left = infos.size - finished.size
-                _state.update { it.copy(downloading = left, files = it.files + 1, message = if (failed && !first) "A song could not be downloaded" else it.message) }
+                val works = infos.mapNotNull { info ->
+                    val path = info.tags.firstOrNull { it.startsWith(PATH_TAG) }?.removePrefix(PATH_TAG) ?: return@mapNotNull null
+                    DownloadQueue.Work(path, info.state, WIFI_TAG in info.tags || info.constraints.requiredNetworkType == NetworkType.UNMETERED)
+                }
+                val (queue, lost) = DownloadQueue.rows(works)
+                val gone = lost.filter { f -> _state.value.tracks.firstOrNull { it.path == f.path }?.let { store.file(it).exists() } != true }
+                _state.update { it.copy(downloading = left, files = it.files + 1, queue = queue, failed = gone,
+                    message = if (failed && !first) "A song could not be downloaded" else it.message) }
                 first = false
             }
         }
+    }
+
+    private val comesBack = "Playlist songs come back on the next refresh while keeping playlists is on"
+
+    private fun inPlaylists(paths: Collection<String>): Boolean {
+        val state = _state.value
+        return state.settings.keepPlaylists && state.playlists.items.any { p -> p.tracks.any { it in paths } }
+    }
+
+    fun cancelQueued(path: String) {
+        Downloads.cancelTrack(getApplication(), path)
+        if (inPlaylists(listOf(path))) say(comesBack)
+    }
+
+    fun cancelQueue() {
+        val paths = _state.value.queue.map { it.path }
+        Downloads.cancelTracks(getApplication())
+        say(if (inPlaylists(paths)) comesBack else "Download queue emptied")
+    }
+
+    /** Songs waiting for Wi-Fi download on any connection; songs that failed are asked for once more. */
+    fun downloadNow(paths: List<String>) {
+        val tracks = Music.named(_state.value.tracks, paths).filter { !store.file(it).exists() }
+        if (tracks.isNotEmpty()) Downloads.queueTracks(getApplication(), tracks)
     }
 
     fun keepPlaylists(on: Boolean) {

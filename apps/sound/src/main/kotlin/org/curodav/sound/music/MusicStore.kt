@@ -52,9 +52,23 @@ class MusicStore private constructor(context: Context) {
     @Synchronized fun change(change: (PlayerSettings) -> PlayerSettings): PlayerSettings = change(settings()).also { write("player.json", PlayerSettings.serializer(), it) }
 
     /** Where a downloaded track is kept. */
-    fun file(track: Track): File {
-        val name = MessageDigest.getInstance("SHA-1").digest(track.path.toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(folder, "files/$name.${track.path.substringAfterLast('.', "audio").lowercase().filter { it.isLetterOrDigit() }}")
+    fun file(track: Track): File = fileFor(track.path)
+
+    private fun fileFor(path: String): File {
+        val name = MessageDigest.getInstance("SHA-1").digest(path.toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(folder, "files/$name.${path.substringAfterLast('.', "audio").lowercase().filter { it.isLetterOrDigit() }}")
+    }
+
+    /** Songs renamed or moved on the server (old path to present path): their downloads and the resumed queue follow. */
+    @Synchronized fun follow(moved: Map<String, String>) {
+        if (moved.isEmpty()) return
+        for ((old, new) in moved) {
+            val from = fileFor(old)
+            val to = fileFor(new)
+            if (from.exists() && !to.exists()) from.renameTo(to)
+        }
+        val queue = settings().queue
+        if (queue.any { it in moved }) change { it.copy(queue = queue.map { path -> moved[path] ?: path }) }
     }
 
     fun downloadedBytes() = File(folder, "files").listFiles().orEmpty().sumOf { it.length() }

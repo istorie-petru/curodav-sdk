@@ -5,7 +5,7 @@ Fidelity colour scheme turned to the seed's hue (same lightness and chroma per r
 Writes apps/<app>/src/main/res (icon background colour, foreground, monochrome), design-system AppSchemes.kt, and
 brand/out/app-icons.png with brand/out/app-themes.html. Run from the repo root: python3 brand/make_app_icons.py
 """
-import json, math, subprocess
+import json, math, re, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -13,6 +13,12 @@ CFG = json.loads((ROOT / "brand.json").read_text())
 OUT = ROOT / "out"
 FIDELITY = json.loads((OUT / "scheme-fidelity.json").read_text())
 KOTLIN = ROOT.parent / "design-system" / "src" / "main" / "kotlin" / "org" / "curodav" / "design" / "AppSchemes.kt"
+# Every glyph is fitted by its drawn bounds, not its 24-unit box: Material icons fill that box unevenly, so the same
+# scale made some look large, some small and some off centre. The glyph's bounds get the area of a GLYPH_DP square
+# (never longer than MAX_DP on a side) and their middle sits on the icon's centre. A solid or corner-filling glyph
+# looks larger than an open or round one of the same bounds, so an app may set its own "glyphDp" in brand.json.
+GLYPH_DP = CFG["android"].get("glyphDp", 42)
+MAX_DP = 48
 KEEP = {"error", "onError", "errorContainer", "onErrorContainer", "tertiary", "onTertiary", "tertiaryContainer", "onTertiaryContainer"}
 
 
@@ -73,11 +79,97 @@ def turned(scheme, hue):
     return out
 
 
-def vector(paths, color, scale=2.0, offset=30.0):
+def path_bbox(d):
+    """The bounds of an SVG path: lines exactly, curves and arcs by sampling (good to a hundredth of a unit)."""
+    toks = re.findall(r"[MmLlHhVvCcSsQqTtAaZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", d)
+    pts, i, cmd = [], 0, None
+    x = y = sx = sy = 0.0
+    last_c = None
+    def num():
+        nonlocal i
+        i += 1
+        return float(toks[i - 1])
+    def flag():
+        # Arc flags may be packed ("011"); take one digit.
+        nonlocal i
+        t = toks[i]
+        if len(t) > 1 and t[0] in "01" and not t.startswith(("0.", "1.")):
+            toks[i] = t[1:]
+            return float(t[0])
+        i += 1
+        return float(t)
+    while i < len(toks):
+        if re.match(r"[A-Za-z]", toks[i]):
+            cmd = toks[i]; i += 1
+            if cmd in "Zz":
+                x, y = sx, sy; pts.append((x, y)); continue
+        rel = cmd.islower(); C = cmd.upper()
+        ox, oy = (x, y) if rel else (0.0, 0.0)
+        if C == "M":
+            x, y = ox + num(), oy + num(); sx, sy = x, y; pts.append((x, y)); cmd = "l" if rel else "L"; last_c = None
+        elif C == "L":
+            x, y = ox + num(), oy + num(); pts.append((x, y)); last_c = None
+        elif C == "H":
+            x = ox + num(); pts.append((x, y)); last_c = None
+        elif C == "V":
+            y = (y if rel else 0.0) + num(); pts.append((x, y)); last_c = None
+        elif C in "CSQT":
+            p0 = (x, y)
+            if C == "C": c1 = (ox + num(), oy + num()); c2 = (ox + num(), oy + num())
+            elif C == "S": c1 = (2 * x - last_c[0], 2 * y - last_c[1]) if last_c else p0; c2 = (ox + num(), oy + num())
+            elif C == "Q": c1 = (ox + num(), oy + num()); c2 = None
+            else: c1 = (2 * x - last_c[0], 2 * y - last_c[1]) if last_c else p0; c2 = None
+            p3 = (ox + num(), oy + num())
+            for k in range(1, 33):
+                t = k / 32; u = 1 - t
+                if c2: pts.append((u**3*p0[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t**3*p3[0], u**3*p0[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t**3*p3[1]))
+                else: pts.append((u*u*p0[0] + 2*u*t*c1[0] + t*t*p3[0], u*u*p0[1] + 2*u*t*c1[1] + t*t*p3[1]))
+            last_c = c2 or c1; x, y = p3
+        elif C == "A":
+            rx, ry, rot = abs(num()), abs(num()), num(); large, sweep = flag(), flag()
+            x2, y2 = ox + num(), oy + num()
+            pts.extend(arc_points(x, y, rx, ry, rot, large, sweep, x2, y2)); x, y = x2, y2; last_c = None
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+def arc_points(x1, y1, rx, ry, rot, large, sweep, x2, y2):
+    if rx == 0 or ry == 0: return [(x2, y2)]
+    phi = math.radians(rot); cp, sp = math.cos(phi), math.sin(phi)
+    dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+    x1p, y1p = cp * dx + sp * dy, -sp * dx + cp * dy
+    lam = x1p**2 / rx**2 + y1p**2 / ry**2
+    if lam > 1: rx *= math.sqrt(lam); ry *= math.sqrt(lam)
+    num_ = rx*rx*ry*ry - rx*rx*y1p*y1p - ry*ry*x1p*x1p
+    co = math.sqrt(max(0, num_ / (rx*rx*y1p*y1p + ry*ry*x1p*x1p))) * (-1 if large == sweep else 1)
+    cxp, cyp = co * rx * y1p / ry, -co * ry * x1p / rx
+    cx, cy = cp * cxp - sp * cyp + (x1 + x2) / 2, sp * cxp + cp * cyp + (y1 + y2) / 2
+    ang = lambda ux, uy, vx, vy: math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+    t1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry)
+    dt = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry)
+    if not sweep and dt > 0: dt -= 2 * math.pi
+    elif sweep and dt < 0: dt += 2 * math.pi
+    out = []
+    for k in range(1, 65):
+        t = t1 + dt * k / 64
+        out.append((cx + rx * math.cos(t) * cp - ry * math.sin(t) * sp, cy + rx * math.cos(t) * sp + ry * math.sin(t) * cp))
+    return out
+
+
+def fit(paths, side=108.0, glyph=None):
+    """Scale and shift that give the glyph its optical size and put its middle on the centre of a `side` square."""
+    boxes = [path_bbox(d) for d in paths]
+    x0, y0, x1, y1 = min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
+    w, h = x1 - x0, y1 - y0
+    k = min((glyph or GLYPH_DP) / math.sqrt(w * h), MAX_DP / max(w, h)) * side / 108
+    return k, side / 2 - (x0 + x1) / 2 * k, side / 2 - (y0 + y1) / 2 * k
+
+
+def vector(paths, color, glyph=None):
+    scale, dx, dy = fit(paths, glyph=glyph)
     body = "\n".join(f'    <path android:fillColor="{color}" android:pathData="{d}"/>' for d in paths)
     return (f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" '
-            f'android:viewportWidth="108" android:viewportHeight="108">\n  <group android:translateX="{offset}" android:translateY="{offset}" '
-            f'android:scaleX="{scale}" android:scaleY="{scale}">\n{body}\n  </group>\n</vector>\n')
+            f'android:viewportWidth="108" android:viewportHeight="108">\n  <group android:translateX="{dx:.3f}" android:translateY="{dy:.3f}" '
+            f'android:scaleX="{scale:.4f}" android:scaleY="{scale:.4f}">\n{body}\n  </group>\n</vector>\n')
 
 
 def small(paths):
@@ -112,14 +204,17 @@ def main():
             # The Curodav mark is stroked; make_logo.py writes its launcher icon.
             subprocess.run(["python3", str(ROOT / "make_logo.py")], check=True)
             inner = (OUT / "mark.svg").read_text().split(">", 1)[1].rsplit("</svg>", 1)[0]
-            art = f'<g transform="translate(5,5) scale(0.215)">{inner}</g>'
+            m = CFG["mark"]
+            k = CFG["android"]["markDiameterDp"] * 120 / 108 / (2 * m["rings"][-1] + m["stroke"])
+            art = f'<g transform="translate({60 - m["center"] * k:.2f},{60 - m["center"] * k:.2f}) scale({k:.4f})">{inner}</g>'
         else:
-            paths = (ROOT / "icons" / f"{app['icon']}.txt").read_text().split("\n")
+            paths = [d for d in (ROOT / "icons" / f"{app['icon']}.txt").read_text().split("\n") if d.strip()]
             (res / "values" / "ic_launcher_background.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">{app["seed"]}</color></resources>\n')
-            (res / "drawable" / "ic_launcher_foreground.xml").write_text(vector(paths, "#FFFFFFFF"))
-            (res / "drawable" / "ic_launcher_monochrome.xml").write_text(vector(paths, "#FF000000"))
+            (res / "drawable" / "ic_launcher_foreground.xml").write_text(vector(paths, "#FFFFFFFF", app.get("glyphDp")))
+            (res / "drawable" / "ic_launcher_monochrome.xml").write_text(vector(paths, "#FF000000", app.get("glyphDp")))
             (res / "drawable" / "ic_notification.xml").write_text(small(paths))
-            art = '<g transform="translate(20,20) scale(3.333)">' + "".join(f'<path d="{d}" fill="#fff"/>' for d in paths) + "</g>"
+            k, dx, dy = fit(paths, 120, app.get("glyphDp"))
+            art = f'<g transform="translate({dx:.2f},{dy:.2f}) scale({k:.4f})">' + "".join(f'<path d="{d}" fill="#fff"/>' for d in paths) + "</g>"
         svg.append(f'<g transform="translate({x},20)"><rect width="120" height="120" rx="32" fill="{app["seed"]}"/>{art}'
                    f'<text x="60" y="150" text-anchor="middle" font-family="sans-serif" font-size="15">{app["name"]}</text></g>')
     kt.append("/** Each app's own light and dark scheme, by app. */")

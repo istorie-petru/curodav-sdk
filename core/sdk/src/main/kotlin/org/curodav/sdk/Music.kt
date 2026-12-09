@@ -36,7 +36,7 @@ data class Track(
 )
 
 @Serializable
-data class TrackList(val items: List<Track> = emptyList(), val scannable: Boolean = false)
+data class TrackList(val items: List<Track> = emptyList(), val scannable: Boolean = false, val moved: Map<String, String> = emptyMap())
 
 /** What a smart playlist picks by; empty fields do not narrow. */
 @Serializable
@@ -71,7 +71,10 @@ private fun io.ktor.client.request.HttpRequestBuilder.json(body: JsonObject) { c
 
 private fun CurodavClient.music(tail: String) = url("media/music/$tail")
 
-suspend fun CurodavClient.tracks(): List<Track> = check(http.get(music("tracks")) { authorize(this) }).body<TrackList>().items
+suspend fun CurodavClient.tracks(): List<Track> = trackIndex().items
+
+/** The index with `moved`: old path to present path of songs renamed on the server, so kept downloads and lists follow. */
+suspend fun CurodavClient.trackIndex(): TrackList = check(http.get(music("tracks")) { authorize(this) }).body()
 
 fun CurodavClient.streamUrl(track: Track) = url("media/music/tracks/${track.id}/stream") + "?v=${track.version}"
 

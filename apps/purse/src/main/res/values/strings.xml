@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_add">One tap to write down money</string>
-    <string name="widget_month">Spent and earned this month, and the next payment</string>
+    <string name="widget_month">Spent and earned this month</string>
     <string name="shortcut_add">New entry</string>
 </resources>

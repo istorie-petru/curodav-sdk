@@ -1,5 +1,6 @@
 package org.curodav.pineart.art
 
+import org.curodav.design.CurodavSheet
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Constraints
@@ -85,7 +86,6 @@ import org.curodav.design.CurodavButton
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavSwitchRow
-import org.curodav.pineart.ReaderSheet
 import org.curodav.pineart.data.Logic
 import org.curodav.pineart.shade
 import org.curodav.sdk.ArtCollection
@@ -303,7 +303,7 @@ private fun KeywordSheet(name: String, state: ArtState, model: ArtViewModel, clo
     var link by remember { mutableStateOf(old?.link_url.orEmpty()) }
     var joining by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    ReaderSheet(if (name.isEmpty()) "New keyword" else name, close) {
+    CurodavSheet(if (name.isEmpty()) "New keyword" else name, close) {
         if (joining) {
             Text("Pictures and boards move to the keyword you pick.")
             KeywordPicker(ArtCollection(keywords = state.art.keywords.filter { it.name != name }), emptyList(), "Join with", create = false) { picked ->

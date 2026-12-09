@@ -90,4 +90,20 @@ class FeedsLogicTest {
             "<p>short</p><script>var x = '<p>not text not text not text not text not text</p>';</script><p>Another paragraph that is long enough to be kept as text.</p></article><footer><p>Footer footer footer footer footer footer footer</p></footer></html>"
         assertEquals(listOf("The Title", "This is a long enough paragraph of the article & more.", "Another paragraph that is long enough to be kept as text."), Readable.extract(html))
     }
+
+    @Test
+    fun addressesAndKeywordsTypedOnThePhone() {
+        assertEquals("https://example.org/feed", Format.webAddress("  https://example.org/feed "))
+        assertNull(Format.webAddress("https://"))
+        assertNull(Format.webAddress("example.org"))
+        assertEquals(listOf("Tech", "news"), Format.keywords("Tech, news ,, News, tech"))
+        assertEquals("Tech, Art", Format.addKeyword("Tech", "Art"))
+        assertEquals("Tech", Format.addKeyword("Tech", "tech"))
+    }
+
+    @Test
+    fun aRefusalSaysTheServersSentence() {
+        assertEquals("That feed is already followed", serverSays("""{"detail":{"error":"conflict","message":"That feed is already followed"}}"""))
+        assertNull(serverSays("Bad gateway"))
+    }
 }

@@ -1,5 +1,6 @@
 package org.curodav.pineart.art
 
+import org.curodav.design.CurodavSheet
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -89,7 +90,6 @@ import org.curodav.design.CurodavButton
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavSpacing
 import org.curodav.pineart.LocalCovers
-import org.curodav.pineart.ReaderSheet
 import org.curodav.pineart.data.Logic
 import org.curodav.sdk.Picture
 import org.curodav.sdk.artImageUrl
@@ -203,7 +203,7 @@ private fun ZoomView(picture: Picture, close: () -> Unit) {
 @Composable
 fun SaveToBoard(uids: List<String>, state: ArtState, model: ArtViewModel, close: () -> Unit) {
     var naming by remember { mutableStateOf<String?>(null) }
-    ReaderSheet("Save to", close) {
+    CurodavSheet("Save to", close) {
         val boards = state.art.boards.filter { it.by_hand }
         boards.forEach { b ->
             val on = uids.all { it in b.items }
@@ -226,7 +226,7 @@ private fun EditSheet(picture: Picture, state: ArtState, model: ArtViewModel, cl
     var description by remember { mutableStateOf(picture.description) }
     var source by remember { mutableStateOf(picture.source_url) }
     var keywords by remember { mutableStateOf(picture.tags) }
-    ReaderSheet("Edit", close) {
+    CurodavSheet("Edit", close) {
         OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Title") }, singleLine = true)
         KeywordPicker(state.art, keywords) { keywords = it }
         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Description") }, maxLines = 5)
@@ -241,7 +241,7 @@ private fun EditSheet(picture: Picture, state: ArtState, model: ArtViewModel, cl
 private fun VersionsSheet(picture: Picture, model: ArtViewModel, close: () -> Unit) {
     var label by remember { mutableStateOf("") }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) { model.addVersion(picture.uid, uri, label.trim()); label = "" } }
-    ReaderSheet("Versions", close) {
+    CurodavSheet("Versions", close) {
         if (picture.versions.isEmpty()) Text("Only one file. Add a better scan or another edit of it.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
             items(picture.versions, key = { it.uid }) { v ->

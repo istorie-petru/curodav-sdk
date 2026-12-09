@@ -7,6 +7,10 @@
         <provider android:name="org.curodav.design.RecapProvider" android:authorities="${applicationId}.recap" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/curodav_recap_paths" />
         </provider>
+        <!-- Each widget's look (colours, light or dark, background), opened from the widget's settings on the home screen. -->
+        <activity android:name="org.curodav.design.WidgetStyleActivity" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
         <!-- The scanner follows the way the phone is held instead of forcing landscape. -->
         <activity android:name="com.journeyapps.barcodescanner.CaptureActivity" android:screenOrientation="fullSensor" tools:replace="android:screenOrientation" />
     </application>

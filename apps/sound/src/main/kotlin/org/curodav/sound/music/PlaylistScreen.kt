@@ -1,6 +1,7 @@
 /** A playlist: its picture across the top, shuffle, play and similar, and the songs, which a long press selects. */
 package org.curodav.sound.music
 
+import org.curodav.design.CurodavSheet
 import org.curodav.sdk.trackCoverUrl
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalView
@@ -38,6 +39,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -87,7 +90,6 @@ import org.curodav.sdk.Playlist
 import org.curodav.sdk.Track
 import org.curodav.sdk.playlistPictureUrl
 import org.curodav.sound.LocalCovers
-import org.curodav.sound.ReaderSheet
 
 private val SongHeight = 68.dp
 
@@ -129,7 +131,10 @@ fun PlaylistScreen(uid: String, state: MusicState, model: MusicViewModel, curren
             if (!selecting) item(key = "top") {
                 Column {
                     Hero(playlist, tracks, back, byHand, { editing = true }, { model.player.addToQueue(tracks.map { it.path }) }, { deleting = true })
-                    Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                        val kept = remember(state.files, tracks) { tracks.isNotEmpty() && tracks.all { model.store.file(it).exists() } }
+                        if (kept) Control(Icons.Filled.DownloadDone, "On phone", true) { model.removeDownloads(tracks) }
+                        else Control(Icons.Filled.Download, "Download", tracks.isNotEmpty()) { model.download(tracks) }
                         Control(Icons.Filled.Shuffle, "Shuffle", tracks.isNotEmpty()) { model.player.play(tracks.map { it.path }, shuffle = true) }
                         FilledIconButton({ model.player.play(tracks.map { it.path }) }, Modifier.size(64.dp), enabled = tracks.isNotEmpty()) { Icon(Icons.Filled.PlayArrow, "Play", Modifier.size(32.dp)) }
                         Control(Icons.Filled.Waves, "Similar", tracks.isNotEmpty()) { model.player.play(Picks.similar(tracks).map { it.path }) }
@@ -260,7 +265,7 @@ private fun EditPlaylist(playlist: Playlist, tracks: List<Track>, model: MusicVi
     if (rules) { RulesSheet("Smart playlist", playlist.name, playlist.rules!!, done) { name, next -> model.change(playlist.uid, name = name, rules = next); done() }; return }
     var name by remember { mutableStateOf(playlist.name) }
     var description by remember { mutableStateOf(playlist.description) }
-    ReaderSheet("Edit playlist", done) {
+    CurodavSheet("Edit playlist", done) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Surface(onClick = choose, shape = MaterialTheme.shapes.large) { Picture(playlist, tracks, Modifier.width(140.dp).aspectRatio(1f)) }
             TextButton(onClick = choose) { Text("Change picture") }

@@ -97,7 +97,7 @@ fun TasksApp(state: UiState, model: TasksViewModel, bar: @Composable (root: Bool
         },
         bottomBar = { bar(screen == null, state.offline, state.syncing || state.saving) },
     ) { pad ->
-        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()::class.simpleName}" },
+        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
             Modifier.padding(pad).fillMaxSize()) { (tab, screens) ->
             val screen = screens.lastOrNull()
             if (screen == null) saved.SaveableStateProvider(tab.name) {

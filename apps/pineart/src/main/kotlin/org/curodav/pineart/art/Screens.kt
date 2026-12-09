@@ -1,5 +1,6 @@
 package org.curodav.pineart.art
 
+import org.curodav.design.CurodavSheet
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Person
 import android.content.Intent
@@ -78,7 +79,6 @@ import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavSwitchRow
 import org.curodav.pineart.LocalCovers
-import org.curodav.pineart.ReaderSheet
 import org.curodav.pineart.data.Logic
 import org.curodav.pineart.data.Search
 import org.curodav.pineart.data.Sort
@@ -102,7 +102,7 @@ fun Selection(selected: Set<String>, clear: () -> Unit, state: ArtState, model: 
         IconButton(clear) { Icon(Icons.Filled.Close, "Clear selection") }
     }
     if (sheet == "board") SaveToBoard(selected.toList(), state, model) { sheet = null; clear() }
-    if (sheet == "keyword") ReaderSheet("Add a keyword", { sheet = null }) {
+    if (sheet == "keyword") CurodavSheet("Add a keyword", { sheet = null }) {
         KeywordPicker(state.art, emptyList()) { picked -> picked.lastOrNull()?.let { model.addKeyword(selected.toList(), it); sheet = null; clear() } }
     }
 }
@@ -197,7 +197,7 @@ fun BoardSheet(board: Board?, state: ArtState, model: ArtViewModel, close: () ->
     var all by remember { mutableStateOf(board?.match_mode == "all") }
     var query by remember { mutableStateOf(board?.query.orEmpty()) }
     var tabs by remember { mutableStateOf(board?.sub_tags.orEmpty()) }
-    ReaderSheet(if (board == null) "New board" else "Edit board", close) {
+    CurodavSheet(if (board == null) "New board" else "Edit board", close) {
         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Description") }, maxLines = 4)
         if (board == null) Choice("Filled", listOf(false to "By hand", true to "By a saved search"), dynamic) { dynamic = it }
@@ -310,16 +310,22 @@ private fun LinkSheet(link: ArtLink, model: ArtViewModel, close: () -> Unit) {
     var description by remember { mutableStateOf(link.description) }
     var group by remember { mutableStateOf(link.group_name) }
     var cover by remember { mutableStateOf<Uri?>(null) }
+    var deleting by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { cover = it }
-    ReaderSheet(if (link.uid.isEmpty()) "New link" else "Edit link", close) {
-        OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Address") }, singleLine = true)
+    CurodavSheet(if (link.uid.isEmpty()) "New link" else "Edit link", close) {
+        // The address field and the asked-for delete work as in Feeds' link sheet.
+        OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Address") }, singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Next))
         OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Title") }, singleLine = true)
         OutlinedTextField(group, { group = it }, Modifier.fillMaxWidth(), label = { Text("Group (a name with NSFW hides it)") }, singleLine = true)
         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Description") }, singleLine = true)
         CurodavButton(if (cover == null) "Choose a preview picture" else "Picture chosen", { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth())
         CurodavButton("Save", { model.saveLink(link.uid, title.trim(), url.trim(), description.trim(), group.trim(), cover); close() }, Modifier.fillMaxWidth(), enabled = url.length > 8)
-        if (link.uid.isNotEmpty()) CurodavButton("Delete", { model.deleteLink(link.uid); close() }, Modifier.fillMaxWidth(), danger = true)
+        if (link.uid.isNotEmpty()) CurodavButton("Delete", { deleting = true }, Modifier.fillMaxWidth(), danger = true)
     }
+    if (deleting) CurodavConfirmDialog("Delete this link?", link.title.ifBlank { link.url }, "Delete",
+        { deleting = false; model.deleteLink(link.uid); close() }, { deleting = false }, danger = true)
 }
 
 /** What opens when another app shares pictures: a look at them, title, keywords and a board. */
@@ -329,7 +335,7 @@ fun SaveSheet(state: ArtState, model: ArtViewModel) {
     var keywords by remember { mutableStateOf(emptyList<String>()) }
     var board by remember { mutableStateOf("") }
     val covers = LocalCovers.current
-    ReaderSheet(if (state.incoming.size == 1) "Save picture" else "Save ${state.incoming.size} pictures", model::dismissIncoming) {
+    CurodavSheet(if (state.incoming.size == 1) "Save picture" else "Save ${state.incoming.size} pictures", model::dismissIncoming) {
         if (covers != null) AsyncImage(state.incoming.first(), "The picture to save", covers.loader, Modifier.fillMaxWidth().height(200.dp), contentScale = ContentScale.Fit)
         if (state.incoming.size == 1) OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         KeywordPicker(state.art, keywords) { keywords = it }

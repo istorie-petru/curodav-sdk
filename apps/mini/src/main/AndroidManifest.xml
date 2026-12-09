@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
+    <!-- Making the Curodav account syncable and synced needs these; without them every write of the phone's contacts failed. -->
+    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
+    <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS" android:maxSdkVersion="22" />
     <application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="Curodav Mini" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false"
@@ -42,9 +45,16 @@
             <intent-filter><action android:name="android.accounts.AccountAuthenticator" /></intent-filter>
             <meta-data android:name="android.accounts.AccountAuthenticator" android:resource="@xml/authenticator" />
         </service>
-        <service android:name="org.curodav.mini.phone.ContactsSyncService" android:exported="false">
+        <!-- Exported so Contacts apps can find contacts.xml and list the Curodav account. -->
+        <service android:name="org.curodav.mini.phone.ContactsSyncService" android:exported="true">
             <intent-filter><action android:name="android.content.SyncAdapter" /></intent-filter>
             <meta-data android:name="android.content.SyncAdapter" android:resource="@xml/contacts_sync" />
+            <meta-data android:name="android.provider.CONTACTS_STRUCTURE" android:resource="@xml/contacts" />
+        </service>
+        <!-- The Curodav calendar's two-way sync; Android starts it, so it must be reachable from outside the app. -->
+        <service android:name="org.curodav.mini.phone.CalendarSyncService" android:exported="true">
+            <intent-filter><action android:name="android.content.SyncAdapter" /></intent-filter>
+            <meta-data android:name="android.content.SyncAdapter" android:resource="@xml/calendar_sync" />
         </service>
         <receiver android:name="org.curodav.mini.tasks.ReminderReceiver" android:exported="false">
             <intent-filter>
@@ -63,11 +73,15 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_month" />
         </receiver>
+        <receiver android:name="org.curodav.mini.tasks.TodayWidgetReceiver" android:exported="true" android:label="Today">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today" />
+        </receiver>
         <receiver android:name="org.curodav.mini.tasks.HabitsWidgetReceiver" android:exported="true" android:label="Habits">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_habits" />
         </receiver>
-        <receiver android:name="org.curodav.mini.notes.Widget" android:exported="false" android:label="Notes">
+        <receiver android:name="org.curodav.mini.notes.Widget" android:exported="true" android:label="Notes">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

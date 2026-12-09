@@ -1,5 +1,6 @@
 package org.curodav.plack
 
+import org.curodav.design.CurodavSheet
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -31,7 +32,7 @@ fun CiteSheet(citation: Citation?, quote: String, page: String, chapter: String,
     val context = LocalContext.current
     var number by remember { mutableStateOf(page) }
     var part by remember { mutableStateOf(chapter) }
-    ReaderSheet(if (quote.isEmpty()) "Copy page citation" else "Copy with citation", onDismiss) {
+    CurodavSheet(if (quote.isEmpty()) "Copy page citation" else "Copy with citation", onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
             if (citation == null) {
                 Text("The citation has not arrived from the server yet. Connect once and open this book again.", color = MaterialTheme.colorScheme.onSurfaceVariant)

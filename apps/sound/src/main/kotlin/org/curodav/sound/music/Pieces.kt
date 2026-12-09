@@ -63,12 +63,10 @@ fun Art(track: Track?, modifier: Modifier = Modifier, size: Int = 300, shape: Sh
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The page title every Sound and Pineart page uses: the design system's one (CurodavPageTitle). */
 @Composable
-fun PageTitle(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(title = { Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { if (back != null) IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, actions = actions)
-}
+fun PageTitle(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) =
+    org.curodav.design.CurodavPageTitle(title, back, actions)
 
 @Composable
 fun SectionTitle(text: String, all: (() -> Unit)? = null) {

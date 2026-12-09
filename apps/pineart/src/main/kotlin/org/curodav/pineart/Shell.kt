@@ -1,5 +1,10 @@
 package org.curodav.pineart
 
+import org.curodav.design.CurodavAppIdentity
+import org.curodav.design.CurodavConnectScreen
+import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSignOut
+import org.curodav.design.CurodavAboutScreen
 import org.curodav.design.curodavSwipeTabs
 import org.curodav.pineart.data.Logic
 import android.app.Application
@@ -221,11 +226,8 @@ private fun explain(e: Exception): String = when {
 }
 
 @Composable
-fun BrandMark(size: Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(colorResource(R.color.ic_launcher_background))) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    }
-}
+fun pineartApp() = CurodavAppIdentity("Pineart", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
+    "Kotlin, Jetpack Compose, Material 3, Ktor, Coil (Apache 2.0)")
 
 class MainActivity : ComponentActivity() {
     private val model: ShellViewModel by viewModels()
@@ -304,22 +306,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ConnectScreen(state: ShellState, model: ShellViewModel) {
-    var url by rememberSaveable { mutableStateOf(if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://") }
-    var token by rememberSaveable { mutableStateOf("") }
-    Scaffold { pad ->
-        Column(Modifier.padding(pad).padding(CurodavSpacing.Xl).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            BrandMark(CurodavSpacing.Xl * 3)
-            Text("Connect to Curodav", style = MaterialTheme.typography.headlineMedium)
-            Text("In Curodav on the web, open Settings > Connections and press Connect all. Scan the code, open its link on this phone, or paste the address and the Pineart token here.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val pairContext = androidx.compose.ui.platform.LocalContext.current
-            CurodavScanButton("That code does not connect Curodav", !state.loading) { text -> org.curodav.sdk.Pairing.read(pairContext, text)?.also { model.connect(it) } != null }
-            OutlinedTextField(url, { url = it }, label = { Text("Server address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(token, { token = it.trim() }, label = { Text("Access token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            CurodavButton("Connect", { model.connect(Connection(url.trim(), token)) }, enabled = token.isNotEmpty() && url.isNotBlank() && !state.loading)
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-    }
+    val context = LocalContext.current
+    CurodavConnectScreen(pineartApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+        { text -> org.curodav.sdk.Pairing.read(context, text)?.also { model.connect(it) } != null }, { url, token -> model.connect(Connection(url, token)) })
 }
 
 @Composable
@@ -406,66 +395,33 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
 @Composable
 fun SettingsScreen(state: ShellState, model: ShellViewModel, pictures: ArtState, art: ArtViewModel) {
     val settings by model.settingsStore.flow.collectAsState()
-    var theme by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf(false) }
-    var leaving by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        PageTitle("Settings", model::back)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = CurodavSpacing.Xl * 2)) {
-            CurodavProfileRow(state.connection) { state.connection?.person() }
-            Label("Collection")
-            val unlock = org.curodav.design.rememberCurodavUnlock("Curodav Pineart", "NSFW mode is locked")
-            CurodavSwitchRow("NSFW mode", pictures.nsfw, { on -> if (on && pictures.locked) unlock { art.nsfw(true) } else art.nsfw(on) }, "On shows only NSFW; off hides it")
-            CurodavSwitchRow("Lock NSFW mode", pictures.locked, { on -> if (on) art.lock(true) else unlock { art.lock(false) } },
-                "Turning it on asks for the phone's screen lock, and it switches off after a minute away")
-            CurodavValueRow("Statistics", "Gallery Night, your year in pictures") { model.show(Screen.Statistics) }
-            CurodavValueRow("Profile", pictures.art.profile["display_name"].orEmpty().ifBlank { "Name and text; crop a picture for the avatar and banner" }) { profile = true }
-            CurodavValueRow("Appearance", settings.theme.name) { theme = true }
-            val context = LocalContext.current
-            val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
-            if (widgets.isRequestPinAppWidgetSupported) {
-                Label("Home screen")
-                fun pin(receiver: Class<*>) { widgets.requestPinAppWidget(android.content.ComponentName(context, receiver), null, null) }
-                CurodavValueRow("Add a picture widget", "A different picture every half hour; hold it to choose a board") { pin(PictureWidgetReceiver::class.java) }
-                CurodavValueRow("Add a newest pictures widget", "Your latest pictures side by side") { pin(MosaicWidgetReceiver::class.java) }
-            }
-            CurodavValueRow("Categories", pictures.art.categories.joinToString(", ") { it.name }.ifBlank { "None" }) { model.show(Screen.Categories) }
-            CurodavValueRow("Graph rules", if (pictures.art.rules.size == 1) "1 rule" else "${pictures.art.rules.size} rules") { model.show(Screen.Rules) }
-            CurodavValueRow("Cleanup", "Unused keywords and look-alike pictures") { model.show(Screen.Cleanup) }
-            Label("Data")
-            CurodavValueRow("Trash", if (pictures.art.trash.size == 1) "1 picture" else "${pictures.art.trash.size} pictures") { model.show(Screen.Trash) }
-            CurodavValueRow("Pineart sync", if (pictures.art.synced.isEmpty()) "Set it up in Curodav on the web, Settings, Library" else "Last read ${pictures.art.synced.take(16).replace('T', ' ')} UTC") { art.refresh() }
-            CurodavValueRow("Server", state.connection?.baseUrl.orEmpty()) {}
-            CurodavValueRow("About", "Version and licence") { model.show(Screen.About) }
-            CurodavValueRow("Sign out", "Forget the server on this phone") { leaving = true }
+    val context = LocalContext.current
+    val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
+    val unlock = org.curodav.design.rememberCurodavUnlock("Curodav Pineart", "NSFW mode is locked")
+    CurodavSettingsScreen(model::back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } },
+        state.connection?.baseUrl.orEmpty(), { model.show(Screen.About) }, CurodavSignOut("the server and the token", onSignOut = model::disconnect)) {
+        CurodavSectionHeader("Collection")
+        CurodavSwitchRow("NSFW mode", pictures.nsfw, { on -> if (on && pictures.locked) unlock { art.nsfw(true) } else art.nsfw(on) }, "On shows only NSFW; off hides it")
+        CurodavSwitchRow("Lock NSFW mode", pictures.locked, { on -> if (on) art.lock(true) else unlock { art.lock(false) } },
+            "Turning it on asks for the phone's screen lock, and it switches off after a minute away")
+        CurodavValueRow("Statistics", "Gallery Night, your year in pictures") { model.show(Screen.Statistics) }
+        CurodavValueRow("Profile", pictures.art.profile["display_name"].orEmpty().ifBlank { "Name and text; crop a picture for the avatar and banner" }) { profile = true }
+        CurodavValueRow("Categories", pictures.art.categories.joinToString(", ") { it.name }.ifBlank { "None" }) { model.show(Screen.Categories) }
+        CurodavValueRow("Graph rules", if (pictures.art.rules.size == 1) "1 rule" else "${pictures.art.rules.size} rules") { model.show(Screen.Rules) }
+        CurodavValueRow("Cleanup", "Unused keywords and look-alike pictures") { model.show(Screen.Cleanup) }
+        if (widgets.isRequestPinAppWidgetSupported) {
+            CurodavSectionHeader("Home screen")
+            fun pin(receiver: Class<*>) { widgets.requestPinAppWidget(android.content.ComponentName(context, receiver), null, null) }
+            CurodavValueRow("Add a picture widget", "A different picture every half hour; hold it to choose a board") { pin(PictureWidgetReceiver::class.java) }
+            CurodavValueRow("Add a newest pictures widget", "Your latest pictures side by side") { pin(MosaicWidgetReceiver::class.java) }
         }
+        CurodavSectionHeader("Data")
+        CurodavValueRow("Trash", if (pictures.art.trash.size == 1) "1 picture" else "${pictures.art.trash.size} pictures") { model.show(Screen.Trash) }
+        CurodavValueRow("Pineart sync", if (pictures.art.synced.isEmpty()) "Set it up in Curodav on the web, Settings, Library" else "Last read ${pictures.art.synced.take(16).replace('T', ' ')} UTC") { art.refresh() }
     }
-    if (theme) CurodavChoiceDialog("Appearance", ThemeMode.entries.map { it to it.name }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } }, { theme = false })
     if (profile) ProfileSheet(pictures, art) { profile = false }
-    if (leaving) CurodavConfirmDialog("Sign out?", "This phone forgets the server and the token.", "Sign out", danger = true,
-        onConfirm = { leaving = false; model.disconnect() }, onDismiss = { leaving = false })
 }
 
 @Composable
-fun AboutScreen(state: ShellState, model: ShellViewModel) {
-    val context = LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-    fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-    @Composable
-    fun line(label: String, value: String, url: String? = null) =
-        ListItem(headlineContent = { Text(label) }, supportingContent = { Text(value) }, modifier = if (url != null) Modifier.clickable { open(url) } else Modifier)
-    Scaffold(topBar = { CurodavTopBar("About", onBack = model::back) }, contentWindowInsets = WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandMark(80.dp)
-                Text("Curodav Pineart", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
-                Text("Version $version", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            line("Author", "István")
-            line("Source code", "github.com/istorie-petru/curodav-sdk", "https://github.com/istorie-petru/curodav-sdk")
-            line("Licence", "GNU Affero General Public License v3.0", "https://www.gnu.org/licenses/agpl-3.0.html")
-            line("Server", state.connection?.baseUrl.orEmpty())
-            line("Built with", "Kotlin, Jetpack Compose, Material 3, Ktor, Coil (Apache 2.0)")
-        }
-    }
-}
+fun AboutScreen(state: ShellState, model: ShellViewModel) = CurodavAboutScreen(pineartApp(), state.connection?.baseUrl.orEmpty(), model::back)

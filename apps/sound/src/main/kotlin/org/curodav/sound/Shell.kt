@@ -1,5 +1,10 @@
 package org.curodav.sound
 
+import org.curodav.design.CurodavAppIdentity
+import org.curodav.design.CurodavConnectScreen
+import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSignOut
+import org.curodav.design.CurodavAboutScreen
 import org.curodav.design.curodavSwipeTabs
 import android.app.Application
 import android.content.Intent
@@ -156,6 +161,7 @@ sealed interface Screen {
     data class Folder(val path: String) : Screen
     data object Equaliser : Screen
     data object Statistics : Screen
+    data object Downloads : Screen
     data object Settings : Screen
     data object About : Screen
 }
@@ -210,19 +216,9 @@ private fun explain(e: Exception): String = when {
     else -> e.message ?: "Something went wrong"
 }
 
-/** The bottom sheet and choice chips the music screens use, from the shared design. */
 @Composable
-fun ReaderSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = CurodavSheet(title, onDismiss, content = content)
-
-@Composable
-fun <T> Choices(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) = CurodavChoices(label, options, selected, onSelect)
-
-@Composable
-fun BrandMark(size: Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(colorResource(R.color.ic_launcher_background))) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    }
-}
+fun soundApp() = CurodavAppIdentity("Sound", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
+    "Kotlin, Jetpack Compose, Material 3, Media3, Ktor, Coil (Apache 2.0)")
 
 @UnstableApi
 class MainActivity : ComponentActivity() {
@@ -267,22 +263,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ConnectScreen(state: ShellState, model: ShellViewModel) {
-    var url by rememberSaveable { mutableStateOf(if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://") }
-    var token by rememberSaveable { mutableStateOf("") }
-    Scaffold { pad ->
-        Column(Modifier.padding(pad).padding(CurodavSpacing.Xl).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            BrandMark(CurodavSpacing.Xl * 3)
-            Text("Connect to Curodav", style = MaterialTheme.typography.headlineMedium)
-            Text("In Curodav on the web, open Settings > Connections and press Connect all. Scan the code, open its link on this phone, or paste the address and the token here.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            val pairContext = androidx.compose.ui.platform.LocalContext.current
-            CurodavScanButton("That code does not connect Curodav", !state.loading) { text -> org.curodav.sdk.Pairing.read(pairContext, text)?.also { model.connect(it) } != null }
-            OutlinedTextField(url, { url = it }, label = { Text("Server address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(token, { token = it.trim() }, label = { Text("Access token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            CurodavButton("Connect", { model.connect(Connection(url.trim(), token)) }, enabled = token.isNotEmpty() && url.isNotBlank() && !state.loading)
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-    }
+    val context = LocalContext.current
+    CurodavConnectScreen(soundApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+        { text -> org.curodav.sdk.Pairing.read(context, text)?.also { model.connect(it) } != null }, { url, token -> model.connect(Connection(url, token)) })
 }
 
 @UnstableApi
@@ -335,7 +318,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                     order = { it.first.ordinal }) { (tab, screens) ->
                     val screen = screens.lastOrNull()
                     val all: (String) -> Unit = { name -> model.show(if (name == "folders") Screen.Folder("") else Screen.Section(name)) }
-                    saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:$screen".take(120)) {
+                    saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:$screen") {
                         when (screen) {
                             null -> when (tab) {
                                 Tab.Home -> HomePage(songs, music, { model.tab(Tab.Search) }, { model.show(Screen.Settings) }, all)
@@ -356,6 +339,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                                 else -> SongsPage(screen.name, songs, music, current, model::back)
                             }
                             Screen.Equaliser -> EqualiserPage(songs, music, model::back)
+                            Screen.Downloads -> org.curodav.sound.music.DownloadsPage(songs, music, model::back)
                             Screen.Statistics -> StatisticsScreen(songs, music, model) { review = true }
                             Screen.Settings -> SettingsScreen(state, model, songs, music)
                             Screen.About -> AboutScreen(state, model)
@@ -383,78 +367,42 @@ private fun time(seconds: Int) = when {
 fun StatisticsScreen(songs: MusicState, music: MusicViewModel, model: ShellViewModel, review: () -> Unit) {
     var range by rememberSaveable { mutableStateOf("month") }
     LaunchedEffect(range) { music.loadStats(range) }
-    Scaffold(topBar = { CurodavTopBar("Statistics", onBack = model::back) }, contentWindowInsets = WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            org.curodav.design.CurodavRecapCard("Your Sound Replay ${java.time.LocalDate.now().year}", review)
-            Choices("Period", listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time"), range) { range = it }
-            val listened = songs.stats?.takeIf { it.first == range }?.second ?: return@Column
-            Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                CurodavStat(time(listened.seconds), "listened", Modifier.weight(1f)); CurodavStat("${listened.plays}", "songs played", Modifier.weight(1f))
-            }
-            listOf("Top songs" to listened.songs.map { it.title.ifBlank { it.path } to it.plays }, "Top artists" to listened.artists.map { it.artist to it.plays },
-                "Top albums" to listened.albums.map { it.album to it.plays }).forEach { (title, rows) ->
-                if (rows.isNotEmpty()) CurodavSectionHeader(title)
-                rows.forEach { (name, plays) -> Row(Modifier.fillMaxWidth().padding(vertical = CurodavSpacing.Xs)) { Text(name, Modifier.weight(1f)); Text("$plays", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
-            }
+    val listened = songs.stats?.takeIf { it.first == range }?.second
+    org.curodav.design.CurodavStatisticsScreen(model::back, "Your Sound Replay ${java.time.LocalDate.now().year}", review, range, { range = it }, listened != null) {
+        if (listened == null) return@CurodavStatisticsScreen
+        Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+            CurodavStat(time(listened.seconds), "listened", Modifier.weight(1f)); CurodavStat("${listened.plays}", "songs played", Modifier.weight(1f))
+        }
+        listOf("Top songs" to listened.songs.map { it.title.ifBlank { it.path } to it.plays }, "Top artists" to listened.artists.map { it.artist to it.plays },
+            "Top albums" to listened.albums.map { it.album to it.plays }).forEach { (title, rows) ->
+            if (rows.isNotEmpty()) CurodavSectionHeader(title)
+            rows.forEach { (name, plays) -> org.curodav.design.CurodavRankRow(name, "$plays") }
         }
     }
 }
 
-@UnstableApi
 @Composable
 fun SettingsScreen(state: ShellState, model: ShellViewModel, songs: MusicState, music: MusicViewModel) {
     val settings by model.settingsStore.flow.collectAsState()
-    var theme by remember { mutableStateOf(false) }
-    var leaving by remember { mutableStateOf(false) }
-    Scaffold(topBar = { CurodavTopBar("Settings", onBack = model::back) }, contentWindowInsets = WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = CurodavSpacing.Xl * 2)) {
-            CurodavProfileRow(state.connection) { state.connection?.person() }
-            ListItem(headlineContent = { Text("Statistics") }, leadingContent = { Icon(Icons.Filled.BarChart, null) }, modifier = Modifier.clickable { model.show(Screen.Statistics) })
-            ListItem(headlineContent = { Text("Equaliser") }, leadingContent = { Icon(Icons.Filled.Equalizer, null) }, modifier = Modifier.clickable { model.show(Screen.Equaliser) })
-            CurodavSectionHeader("Appearance")
-            CurodavValueRow("Theme", settings.theme.name) { theme = true }
-            CurodavSwitchRow("Material You colours", settings.dynamicColor, { v -> model.settingsStore.update { it.copy(dynamicColor = v) } },
-                "Off: the Curodav Fidelity theme. On: colours from your wallpaper (Android 12 and later)")
-            CurodavSectionHeader("Playing")
-            CurodavSwitchRow("Even loudness (ReplayGain)", songs.settings.replayGain, music::replayGain, "Turns loud tracks down, when the files carry the value")
-            LaunchedEffect(Unit) { music.readLyricsOnline() }
-            CurodavSwitchRow("Look for lyrics online", songs.online ?: (songs.lyrics?.second?.online == true), { music.lyricsOnline(it) },
-                "The server asks LRCLIB, sending a song's artist, title, album and length.")
-            CurodavSwitchRow("Keep playlist songs on this phone", songs.settings.keepPlaylists, music::keepPlaylists,
-                "Songs of your playlists download by themselves on Wi-Fi. Turning this off removes nothing.")
-            CurodavValueRow("Music on this device", Formatter.formatShortFileSize(LocalContext.current, music.store.downloadedBytes())) {}
-            CurodavSectionHeader("Account")
-            CurodavValueRow("Server", state.connection?.baseUrl.orEmpty()) {}
-            CurodavValueRow("Refresh the music list", "${songs.tracks.size} songs") { music.refresh() }
-            ListItem(headlineContent = { Text("About") }, leadingContent = { Icon(Icons.Filled.Info, null) }, modifier = Modifier.clickable { model.show(Screen.About) })
-            ListItem(headlineContent = { Text("Sign out") }, leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, null) }, modifier = Modifier.clickable { leaving = true })
-        }
+    CurodavSettingsScreen(model::back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } },
+        state.connection?.baseUrl.orEmpty(), { model.show(Screen.About) }, CurodavSignOut("the server, the token and the songs kept on it", onSignOut = model::disconnect),
+        dynamicColor = settings.dynamicColor, onDynamicColor = { v -> model.settingsStore.update { it.copy(dynamicColor = v) } }) {
+        CurodavSectionHeader("Listening")
+        CurodavValueRow("Statistics", "Sound Replay, your year in music") { model.show(Screen.Statistics) }
+        CurodavValueRow("Equaliser", "Bands and presets") { model.show(Screen.Equaliser) }
+        CurodavSectionHeader("Playing")
+        CurodavSwitchRow("Even loudness (ReplayGain)", songs.settings.replayGain, music::replayGain, "Turns loud tracks down, when the files carry the value")
+        LaunchedEffect(Unit) { music.readLyricsOnline() }
+        CurodavSwitchRow("Look for lyrics online", songs.online ?: (songs.lyrics?.second?.online == true), { music.lyricsOnline(it) },
+            "The server asks LRCLIB, sending a song's artist, title, album and length.")
+        CurodavSectionHeader("On this phone")
+        CurodavSwitchRow("Keep playlist songs on this phone", songs.settings.keepPlaylists, music::keepPlaylists,
+            "Songs of your playlists download by themselves on Wi-Fi. Turning this off removes nothing.")
+        CurodavValueRow("Download queue", org.curodav.sound.music.queueSummary(songs)) { model.show(Screen.Downloads) }
+        CurodavValueRow("Music on this device", Formatter.formatShortFileSize(LocalContext.current, music.store.downloadedBytes())) {}
+        CurodavValueRow("Refresh the music list", "${songs.tracks.size} songs") { music.refresh() }
     }
-    if (leaving) CurodavConfirmDialog("Sign out?", "This phone forgets the server, the token and the songs kept on it.", "Sign out", danger = true,
-        onConfirm = { leaving = false; model.disconnect() }, onDismiss = { leaving = false })
-    if (theme) CurodavChoiceDialog("Theme", ThemeMode.entries.map { it to it.name }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } }, { theme = false })
 }
 
 @Composable
-fun AboutScreen(state: ShellState, model: ShellViewModel) {
-    val context = LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-    fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-    @Composable
-    fun line(label: String, value: String, url: String? = null) =
-        ListItem(headlineContent = { Text(label) }, supportingContent = { Text(value) }, modifier = if (url != null) Modifier.clickable { open(url) } else Modifier)
-    Scaffold(topBar = { CurodavTopBar("About", onBack = model::back) }, contentWindowInsets = WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandMark(80.dp)
-                Text("Curodav Sound", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
-                Text("Version $version", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            line("Author", "István")
-            line("Source code", "github.com/istorie-petru/curodav-sdk", "https://github.com/istorie-petru/curodav-sdk")
-            line("Licence", "GNU Affero General Public License v3.0", "https://www.gnu.org/licenses/agpl-3.0.html")
-            line("Server", state.connection?.baseUrl.orEmpty())
-            line("Built with", "Kotlin, Jetpack Compose, Material 3, Media3, Ktor, Coil (Apache 2.0)")
-        }
-    }
-}
+fun AboutScreen(state: ShellState, model: ShellViewModel) = CurodavAboutScreen(soundApp(), state.connection?.baseUrl.orEmpty(), model::back)

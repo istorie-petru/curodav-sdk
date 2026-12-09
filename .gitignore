@@ -14,5 +14,5 @@ apk/
 *.aab
 .env
 *.hprof
-captures/
+/captures/
 __pycache__/

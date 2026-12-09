@@ -6,15 +6,11 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.widget.RemoteViews
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -130,31 +126,3 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 fun open(context: Context, what: String, request: Int): PendingIntent = PendingIntent.getActivity(context, request,
     Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse("curodav-notes://$what")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-
-/** The home screen widget: new note, this week, and up to four pinned notes. */
-class Widget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val pinned = Notes.store(context).snapshot.value.notes.values.filter { it.meta.pinned && !it.meta.template }.sortedByDescending { it.meta.updated_at }.take(4)
-        val views = RemoteViews(context.packageName, R.layout.widget)
-        views.setOnClickPendingIntent(R.id.widget_new, open(context, "new", 2))
-        views.setOnClickPendingIntent(R.id.widget_week, open(context, "week", 3))
-        views.setViewVisibility(R.id.widget_empty, if (pinned.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE)
-        listOf(R.id.widget_pin1, R.id.widget_pin2, R.id.widget_pin3, R.id.widget_pin4).forEachIndexed { i, view ->
-            val note = pinned.getOrNull(i)
-            views.setViewVisibility(view, if (note == null) android.view.View.GONE else android.view.View.VISIBLE)
-            if (note != null) {
-                views.setTextViewText(view, note.meta.title.ifBlank { "Untitled" })
-                views.setOnClickPendingIntent(view, open(context, "note/${note.uid}", 10 + i))
-            }
-        }
-        manager.updateAppWidget(ids, views)
-    }
-
-    companion object {
-        fun refresh(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, Widget::class.java))
-            if (ids.isNotEmpty()) Widget().onUpdate(context, manager, ids)
-        }
-    }
-}

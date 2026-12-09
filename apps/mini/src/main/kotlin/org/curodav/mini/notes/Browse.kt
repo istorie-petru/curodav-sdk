@@ -1,5 +1,6 @@
 package org.curodav.mini.notes
 
+import org.curodav.design.CurodavSearchBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -7,6 +8,15 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.unit.dp
 import org.curodav.mini.HeaderRow
+import org.curodav.mini.FolderTile
+import org.curodav.mini.ItemTile
+import org.curodav.mini.SearchAddRow
+import org.curodav.mini.notes.data.Paths
+import org.curodav.design.Kind
+import org.curodav.design.kindColors
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -113,7 +123,8 @@ fun NoteRow(note: Note, snapshot: Snapshot, model: NotesViewModel, found: String
     val unsent = note.fresh || note.dirty.isNotEmpty()
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Md),
         horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
-        TonalIcon(if (note.meta.pinned) Icons.Filled.PushPin else Icons.Filled.Description)
+        val (container, tint) = kindColors(Kind.Document)
+        ItemTile(if (note.meta.pinned) Icons.Filled.PushPin else Icons.Filled.EditNote, container, tint)
         Column(Modifier.weight(1f)) {
             Text(note.meta.title.ifBlank { "Untitled" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (snippet.isNotBlank()) Text(snippet, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -148,23 +159,22 @@ private fun snippet(note: Note, words: List<String>): String {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, model: NotesViewModel, chips: @Composable () -> Unit) {
+fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, model: NotesViewModel, chips: @Composable () -> Unit, showInFiles: (String) -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val notes = remember(snapshot.notes) { snapshot.ordinary().sortedByDescending { it.meta.updated_at } }
     val words = Search.words(query)
     val index = searchIndex(notes, words.isNotEmpty())
+    val (folder, onFolder) = kindColors(Kind.Folder)
+    val (shelf, onShelf) = kindColors(Kind.Other)
+    val loose = MaterialTheme.colorScheme.surfaceContainerHighest
+    val onLoose = MaterialTheme.colorScheme.onSurfaceVariant
     Scaffold(
-        topBar = { HeaderRow(filters = chips) }) { pad ->
+        topBar = { HeaderRow("Notes", filters = chips) }) { pad ->
         PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize()) {
             item {
-                Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                    TextField(query, { query = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text("Search notes") }, shape = CircleShape,
-                        leadingIcon = { Icon(Icons.Filled.Search, null) },
-                        colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
-                    FilledIconButton({ model.creating(tag = model.settings.flow.value.defaultTag) }, Modifier.size(52.dp)) { Icon(Icons.Filled.Add, "New note") }
-                }
+                SearchAddRow(query, { query = it }, "Search notes", "New note", { model.creating(tag = model.settings.flow.value.defaultTag) })
                 // The first sync of many notes says how far it got; the line itself is the app's status strip.
                 if (state.syncing) state.progress?.takeIf { it.second > 20 }?.let { Text("${it.first} of ${it.second} notes", Modifier.padding(horizontal = CurodavSpacing.Lg), style = MaterialTheme.typography.bodySmall) }
             }
@@ -200,19 +210,14 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
                 item { CurodavSectionHeader("Pinned") }
                 items(pinned, key = { "p" + it.uid }) { Box(Modifier.animateItem()) { NoteRow(it, snapshot, model) } }
             }
-            item {
-                CurodavSectionHeader("Spaces")
-                FlowRow(Modifier.padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                    snapshot.index.spaces.forEach { s -> SpaceTile(s.name, notes.count { it.meta.space == s.name }, TagColors.of(s.color), Icons.Filled.Folder) { model.show(Screen.Folder(s.name)) } }
-                    SpaceTile("Unfiled", notes.count { it.meta.space.isEmpty() }, MaterialTheme.colorScheme.outline, Icons.Filled.FolderOff) { model.show(Screen.Folder("")) }
-                }
-                CurodavSectionHeader("Library")
-                FlowRow(Modifier.padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                    listOf(Triple("Notes", notes.size, Icons.Filled.Description), Triple("Citations", library.sources.size, Icons.Filled.MenuBook), Triple("Entries", library.entries.size, Icons.Filled.Sell))
-                        .forEachIndexed { i, (name, count, icon) -> SpaceTile(name, count, MaterialTheme.colorScheme.primary, icon) { model.tab(listOf(Tab.Notes, Tab.Citations, Tab.Entries)[i]) } }
-                }
-                CurodavSectionHeader("Recent")
-            }
+            item { SpacesHeader(showInFiles) }
+            val tiles = snapshot.index.spaces.map { s -> Tile(s.name, count(notes.count { it.meta.space == s.name }), Icons.Filled.Folder, s.color?.let { TagColors.of(it).copy(alpha = 0.22f) } ?: folder, s.color?.let { TagColors.of(it) } ?: onFolder) { model.show(Screen.Folder(s.name)) } } +
+                Tile("Unfiled", count(notes.count { it.meta.space.isEmpty() }), Icons.Filled.FolderOff, loose, onLoose) { model.show(Screen.Folder("")) }
+            tileRows(tiles, "s")
+            item { CurodavSectionHeader("Library") }
+            tileRows(listOf(Triple("Notes", count(notes.size), Icons.Filled.Description), Triple("Citations", "${library.sources.size} sources", Icons.Filled.MenuBook), Triple("Entries", "${library.entries.size} entries", Icons.Filled.Sell))
+                .mapIndexed { i, (name, detail, icon) -> Tile(name, detail, icon, shelf, onShelf) { model.tab(listOf(Tab.Notes, Tab.Citations, Tab.Entries)[i]) } }, "l")
+            item { CurodavSectionHeader("Recent") }
             if (notes.isEmpty() && !state.syncing) item { CurodavEmpty("No notes yet", Modifier.fillMaxWidth()) }
             items(notes.take(12), key = { "r" + it.uid }) { NoteRow(it, snapshot, model) }
         }
@@ -220,15 +225,32 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
     }
 }
 
-@Composable
-private fun SpaceTile(name: String, count: Int, color: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, modifier = Modifier.width(CurodavSpacing.Xl * 6.5f)) {
-        Column(Modifier.padding(CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-            TonalIcon(icon, container = color.copy(alpha = 0.18f))
-            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("$count", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun count(n: Int) = if (n == 1) "1 note" else "$n notes"
+
+/** A tile of a two-column grid inside a list: the same tiles as the first page of Files. */
+private class Tile(val name: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val container: Color, val tint: Color, val onClick: () -> Unit)
+
+private fun androidx.compose.foundation.lazy.LazyListScope.tileRows(tiles: List<Tile>, key: String) {
+    items(tiles.chunked(2), key = { key + it.first().name }) { pair ->
+        Row(Modifier.padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Lg, bottom = CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+            pair.forEach { t -> Box(Modifier.weight(1f)) { FolderTile(t.name, t.detail, t.icon, t.container, t.tint, t.onClick) } }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
+}
+
+/** Spaces are the folders of Collections/Notes on the server: the header says so and opens them in Files. */
+@Composable
+private fun SpacesHeader(showInFiles: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f)) {
+            CurodavSectionHeader("Spaces")
+            Text("Each note is a Markdown file in ${Paths.ROOT}, in its space's folder and its tag's folder", Modifier.padding(horizontal = CurodavSpacing.Lg),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton({ showInFiles(Paths.ROOT) }) { Icon(Icons.Filled.FolderOpen, "Show in Files") }
+    }
+    androidx.compose.foundation.layout.Spacer(Modifier.size(CurodavSpacing.Sm))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -245,14 +267,14 @@ fun LibraryTab(part: Int, snapshot: Snapshot, library: NotebookLibrary, model: N
     val words = Search.words(query)
     val narrowed = when (part) { 1 -> type.isNotEmpty() || author.isNotEmpty() || year.isNotEmpty(); 2 -> kind.isNotEmpty() || subject.isNotEmpty(); else -> false }
     Scaffold(
-        topBar = { HeaderRow({ if (part > 0) IconButton(onClick = { filtering = true }) { Icon(Icons.Filled.FilterList, "Filter", tint = if (narrowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } }, chips) },
+        topBar = { HeaderRow("Notes", { if (part > 0) IconButton(onClick = { filtering = true }) { Icon(Icons.Filled.FilterList, "Filter", tint = if (narrowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } }, chips) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = {
                 when (part) { 0 -> model.creating(tag = model.settings.flow.value.defaultTag); 1 -> model.show(Screen.SourceEdit("")); else -> model.show(Screen.EntryEdit("")) }
             }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(if (part == 0) "New note" else "Add") })
         }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            OutlinedTextField(query, { query = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg))
+            CurodavSearchBar(query, { query = it }, "Search", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
             when (part) {
                 0 -> {
                     val notes = remember(snapshot.notes) { snapshot.ordinary().sortedByDescending { it.meta.updated_at } }
@@ -324,7 +346,7 @@ fun EntryRow(e: Entry, onClick: () -> Unit) =
     CurodavListRow(e.name, Icons.Filled.Sell, subtitle = listOf(e.kind, e.subject).filter { it.isNotBlank() }.joinToString(" · "), onClick = onClick)
 
 @Composable
-fun FolderScreen(folder: Screen.Folder, snapshot: Snapshot, model: NotesViewModel) {
+fun FolderScreen(folder: Screen.Folder, snapshot: Snapshot, model: NotesViewModel, showInFiles: (String) -> Unit = {}) {
     var type by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf("changed") }
     var options by remember { mutableStateOf(false) }
@@ -332,13 +354,23 @@ fun FolderScreen(folder: Screen.Folder, snapshot: Snapshot, model: NotesViewMode
     val shown = all.filter { type.isEmpty() || it.meta.note_type == type }.sortedWith(
         compareByDescending<Note> { it.meta.pinned }.then(when (sort) { "title" -> compareBy { Search.fold(it.meta.title) }; "made" -> compareByDescending { it.meta.created_at }; else -> compareByDescending { it.meta.updated_at } }))
     val tags = if (folder.tag.isEmpty()) snapshot.index.spaces.firstOrNull { it.name == folder.space }?.tags.orEmpty() else emptyList()
-    Scaffold(topBar = { CurodavTopBar(folder.tag.ifEmpty { folder.space.ifEmpty { "Unfiled" } }, onBack = model::back) { IconButton(onClick = { options = true }) { Icon(Icons.Filled.FilterList, "Sort and filter") } } },
+    val path = Paths.folder(folder.space, folder.tag)
+    val (box, ink) = kindColors(Kind.Folder)
+    Scaffold(topBar = { CurodavTopBar(folder.tag.ifEmpty { folder.space.ifEmpty { "Unfiled" } }, onBack = model::back) {
+            IconButton(onClick = { showInFiles(path) }) { Icon(Icons.Filled.FolderOpen, "Show in Files") }
+            IconButton(onClick = { options = true }) { Icon(Icons.Filled.FilterList, "Sort and filter") }
+        } },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { model.creating(folder.space, folder.tag) }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New note") }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize()) {
-            if (folder.tag.isNotEmpty()) item { CurodavBreadcrumbs(listOf("space" to folder.space, "tag" to folder.tag)) { if (it == "space") model.back() } }
+            // The same trail Files shows for this folder: Notes, the space, the tag.
+            item {
+                CurodavBreadcrumbs(listOf("Notes" to "notes", folder.space.ifEmpty { Paths.UNFILED } to "space") + (if (folder.tag.isNotEmpty()) listOf(folder.tag to "tag") else emptyList())) {
+                    when (it) { "notes" -> { model.back(); if (folder.tag.isNotEmpty()) model.back() }; "space" -> if (folder.tag.isNotEmpty()) model.back() }
+                }
+            }
             items(tags, key = { "t$it" }) { t ->
-                CurodavListRow(t, Icons.Filled.Label, subtitle = "${all.count { t in it.meta.tags }} notes", onClick = { model.show(Screen.Folder(folder.space, t)) },
-                    leading = { TonalIcon(Icons.Filled.Label, container = TagColors.of(snapshot.index.tag_colors[t]).copy(alpha = 0.18f)) })
+                CurodavListRow(t, Icons.Filled.Folder, subtitle = "Tag · " + count(all.count { t in it.meta.tags }), onClick = { model.show(Screen.Folder(folder.space, t)) },
+                    leading = { val tint = snapshot.index.tag_colors[t]?.let { TagColors.of(it) }; ItemTile(Icons.Filled.Folder, tint?.copy(alpha = 0.22f) ?: box, tint ?: ink) })
             }
             if (shown.isEmpty()) item { CurodavEmpty("No notes here", Modifier.fillMaxWidth()) }
             items(shown, key = { it.uid }) { Box(Modifier.animateItem()) { NoteRow(it, snapshot, model) } }
@@ -370,7 +402,7 @@ fun JournalTab(snapshot: Snapshot, model: NotesViewModel, chips: @Composable () 
     val written = weeks.filter { Weeks.year(it.key) == year && !Blocks.isEmpty(it.value.blocks) }
     val words = Search.words(query)
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(topBar = { HeaderRow(filters = chips) },
+    Scaffold(topBar = { HeaderRow("Notes", filters = chips) },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { model.openWeek(current) }, icon = { Icon(Icons.Filled.CalendarMonth, null) }, text = { Text("This week") }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize()) {
             item {
@@ -396,7 +428,7 @@ fun JournalTab(snapshot: Snapshot, model: NotesViewModel, chips: @Composable () 
                         }
                     }
                 }
-                OutlinedTextField(query, { query = it }, label = { Text("Search the journal") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(CurodavSpacing.Lg))
+                CurodavSearchBar(query, { query = it }, "Search the journal", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
             }
             val list = if (words.isEmpty()) written.values else weeks.values.filter { Search.matches(Search.fold(it.meta.journal_week + " " + Blocks.text(it.blocks)), words) }
             if (list.isEmpty()) item { CurodavEmpty(if (words.isEmpty()) "Nothing written in $year" else "Nothing matches", Modifier.fillMaxWidth()) }

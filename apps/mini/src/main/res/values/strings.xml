@@ -2,6 +2,5 @@
 <resources>
     <string name="new_item">New task</string>
     <string name="new_note">New note</string>
-    <string name="widget_no_pins">Pinned notes show here. Pin one from its top bar.</string>
     <string name="this_week">This week</string>
 </resources>

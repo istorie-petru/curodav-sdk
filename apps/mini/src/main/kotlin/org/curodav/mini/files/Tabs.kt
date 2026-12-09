@@ -1,5 +1,6 @@
 package org.curodav.mini.files
 
+import org.curodav.design.CurodavSearchBar
 import org.curodav.mini.HeaderRow
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +28,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -94,6 +97,8 @@ import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavTopBar
 import org.curodav.design.TonalIcon
 import org.curodav.design.kindColors
+import org.curodav.mini.FolderTile
+import org.curodav.mini.SearchAddRow
 import org.curodav.sdk.FileItem
 import org.curodav.sdk.TrashItem
 
@@ -112,50 +117,52 @@ private fun dayLabel(modified: String): String {
     return when (day) { today.toString() -> "Today"; today.minusDays(1).toString() -> "Yesterday"; else -> day }
 }
 
-private fun openItem(model: FilesViewModel, item: FileItem) { if (item.isFolder) model.openFolder(item.path) else model.openFile(item) }
+private fun openItem(model: FilesViewModel, item: FileItem, note: (FileItem) -> Boolean) { if (item.isFolder) model.openFolder(item.path) else if (!(isNote(item) && note(item))) model.openFile(item) }
 
 // ---------------------------------------------------------------- Explore
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: FilesViewModel, chips: @Composable () -> Unit, onMenu: (FileItem) -> Unit) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(topBar = { HeaderRow { Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } } }, contentWindowInsets = WindowInsets(0)) { pad ->
+    val note = LocalNoteOpener.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris -> if (uris.isNotEmpty()) model.share(uris) }
+    // A typed name is looked for on the whole server once the typing stops.
+    LaunchedEffect(state.query) {
+        if (state.query.trim().length >= 2) { kotlinx.coroutines.delay(400); model.searchServer(state.query) }
+    }
+    val found = state.results.takeIf { state.query.isNotBlank() }
+    Scaffold(topBar = { HeaderRow("Files") { Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } } }, contentWindowInsets = WindowInsets(0)) { pad ->
         PullToRefreshBox(isRefreshing = false, onRefresh = model::refresh, modifier = Modifier.padding(pad).fillMaxSize()) {
-            LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md),
+            LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(bottom = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md),
                 verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
                 item(span = { GridItemSpan(2) }) {
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { model.startSearch() }.padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                        Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Search all files", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    SearchAddRow(state.query, model::search, "Search all files", "Add files", { picker.launch("*/*") }, onSearch = { model.searchServer(state.query) })
+                }
+                if (found != null || state.query.isNotBlank()) {
+                    if (found.isNullOrEmpty()) item(span = { GridItemSpan(2) }) { CurodavEmpty(if (found == null) "Searching" else "Nothing matches", Modifier.fillMaxWidth()) }
+                    else gridItems(found, key = { "f" + it.path }, span = { GridItemSpan(2) }) { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
+                    return@LazyVerticalGrid
+                }
+                if (state.collections.isNotEmpty()) {
+                    item(span = { GridItemSpan(2) }) { CurodavSectionHeader("Collections") }
+                    gridItemsIndexed(state.collections, key = { _, f -> f.path }) { i, f -> AreaTile(f, i % 2 == 0, model) }
                 }
                 item(span = { GridItemSpan(2) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { CurodavSectionHeader("Folders") }
-                        TextButton(onClick = { model.openFolder("") }) { Text("All files") }
+                        TextButton(onClick = { model.openRoot() }, Modifier.padding(end = CurodavSpacing.Sm)) { Text("All files") }
                     }
                 }
-                gridItems(state.spaces, key = { it.path }) { f ->
-                    val (container, tint) = kindColors(areaKind(f.name))
-                    Card(Modifier.fillMaxWidth().aspectRatio(1.25f).clickable { model.openFolder(f.path) }, shape = MaterialTheme.shapes.extraLarge,
-                        colors = CardDefaults.cardColors(containerColor = container, contentColor = tint)) {
-                        Column(Modifier.fillMaxSize().padding(CurodavSpacing.Lg), verticalArrangement = Arrangement.SpaceBetween) {
-                            Icon(areaIcon(f.name), null, Modifier.size(32.dp))
-                            Text(f.name, style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                }
+                gridItemsIndexed(state.spaces, key = { _, f -> f.path }) { i, f -> AreaTile(f, i % 2 == 0, model) }
                 item(span = { GridItemSpan(2) }) {
-                    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                         Column(Modifier.padding(vertical = CurodavSpacing.Sm)) {
                             Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Recent", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 TextButton(onClick = { model.showScreen(Screen.Recent) }) { Text("See all") }
                             }
                             if (state.recent.isEmpty()) Text(if (state.offline) "Recent files show when the server is reached" else "Nothing has changed lately", Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            state.recent.take(6).forEach { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it) } }
+                            state.recent.take(6).forEach { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
                         }
                     }
                 }
@@ -164,11 +171,26 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
     }
 }
 
+/** A collection, a folder of Home or a device's folder, as a tile; the outer side keeps the page's margin. */
+@Composable
+private fun AreaTile(f: FileItem, left: Boolean, model: FilesViewModel) {
+    val (container, tint) = kindColors(areaKind(f.name))
+    val where = when {
+        f.path.startsWith("Collections/") -> if (f.name == "Notes") "Spaces and tags" else "Collection"
+        f.path.startsWith("Volumes/") -> "From a device"
+        f.path == "Templates" -> "Starters"
+        f.path == "Home" -> "Your own files"
+        else -> "Home"
+    }
+    Box(Modifier.padding(start = if (left) CurodavSpacing.Lg else 0.dp, end = if (left) 0.dp else CurodavSpacing.Lg)) { FolderTile(f.name, where, areaIcon(f.name), container, tint) { model.openFolder(f.path) } }
+}
+
 // ---------------------------------------------------------------- Files
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesViewModel, chips: @Composable () -> Unit, onMenu: (FileItem) -> Unit, onNewFolder: () -> Unit, onMoveSelected: () -> Unit) {
+    val note = LocalNoteOpener.current
     var addSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -177,7 +199,8 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val parts = state.path.split('/').filter { it.isNotEmpty() }.drop(1)
     val top = state.path.substringBefore('/').ifEmpty { "Home" }  // Home, or Volumes for a folder shared by a device
-    val crumbs = listOf("Files" to "") + parts.indices.map { i -> parts[i] to ("$top/" + parts.take(i + 1).joinToString("/")) }
+    val first = if (state.path.isEmpty()) "Files" to "" else top to top
+    val crumbs = listOf(first) + parts.indices.map { i -> parts[i] to ("$top/" + parts.take(i + 1).joinToString("/")) }
     val shown = (state.results ?: state.items).filter { state.query.isBlank() || it.name.contains(state.query, ignoreCase = true) }.sorted(settings)
     val files = shown.filter { !it.isFolder }
     val pictures = files.isNotEmpty() && files.count(::isImage) * 2 >= files.size
@@ -196,13 +219,11 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
                         IconButton(onClick = onMoveSelected) { Icon(Icons.Filled.DriveFileMove, "Move") }
                         IconButton(onClick = { model.delete(state.selected) }) { Icon(Icons.Filled.DeleteOutline, "Delete") }
                     })
-                else CurodavTopBar(parts.lastOrNull() ?: "All files", onBack = if (state.path.isEmpty() && !state.searching) null else ({ model.back() }), actions = {
+                else CurodavTopBar(parts.lastOrNull() ?: state.path.ifEmpty { "All files" }, onBack = if (state.path.isEmpty() && !state.searching) null else ({ model.back() }), actions = {
                     IconButton(onClick = { if (state.searching) model.stopSearch() else model.startSearch() }) { Icon(if (state.searching) Icons.Filled.Close else Icons.Filled.Search, "Search") }
                 })
-                if (state.searching) OutlinedTextField(state.query, model::search, label = { Text("Find by name (Search key: whole server)") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { if (state.query.trim().length >= 2) model.searchServer(state.query) }),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg))
+                if (state.searching) CurodavSearchBar(state.query, model::search, "Find by name, Search key for the whole server", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
+                    onSearch = { if (state.query.trim().length >= 2) model.searchServer(state.query) })
                 else if (!selecting) { if (state.path.isEmpty()) Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } else CurodavBreadcrumbs(crumbs) { model.open(it) } }
             }
         },
@@ -218,7 +239,7 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
                     horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg)) {
                     gridItems(shown, key = { it.path }) { item ->
                         val picked = item.path in state.selected
-                        Column(Modifier.combinedClickable(onClick = { if (selecting) model.toggleSelect(item.path) else openItem(model, item) }, onLongClick = { model.toggleSelect(item.path) })) {
+                        Column(Modifier.combinedClickable(onClick = { if (selecting) model.toggleSelect(item.path) else openItem(model, item, note) }, onLongClick = { model.toggleSelect(item.path) })) {
                             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
                                 val bmp by produceState<ImageBitmap?>(null, item.path) { value = model.thumbnail(item, 384) }
                                 val b = bmp
@@ -226,11 +247,11 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
                                 else { val (c, t) = kindColors(kindOf(item)); Box(Modifier.fillMaxSize().background(c), contentAlignment = Alignment.Center) { Icon(iconFor(item), null, Modifier.size(40.dp), tint = t) } }
                                 if (picked) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.onPrimary) }
                             }
-                            Text(item.name, Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                            Text(shownName(item), Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
-                else -> LazyColumn { items(shown, key = { it.path }) { item -> Box(Modifier.animateItem()) { FileRow(item, state.marks(item), model, settings, onMenu, showFolder = state.results != null) { openItem(model, it) } } } }
+                else -> LazyColumn { items(shown, key = { it.path }) { item -> Box(Modifier.animateItem()) { FileRow(item, state.marks(item), model, settings, onMenu, showFolder = state.results != null) { openItem(model, it, note) } } } }
             }
         }
     }
@@ -246,9 +267,10 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SavedScreen(state: FilesState, settings: AppSettings, model: FilesViewModel, chips: @Composable () -> Unit, onMenu: (FileItem) -> Unit) {
+    val note = LocalNoteOpener.current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var confirm by remember { mutableStateOf(false) }
-    Scaffold(topBar = { HeaderRow { Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } } }, contentWindowInsets = WindowInsets(0)) { pad ->
+    Scaffold(topBar = { HeaderRow("Files") { Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } } }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (state.saved.isEmpty()) CurodavEmpty("Files you save on this device appear here and open without the server. Long-press files in Files, then tap the pin.")
             else LazyColumn {
@@ -258,7 +280,7 @@ internal fun SavedScreen(state: FilesState, settings: AppSettings, model: FilesV
                         TextButton(onClick = { confirm = true }) { Text("Remove all") }
                     }
                 }
-                items(state.saved, key = { it.path }) { f -> Box(Modifier.animateItem()) { FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it) } } }
+                items(state.saved, key = { it.path }) { f -> Box(Modifier.animateItem()) { FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } } }
             }
         }
     }
@@ -271,13 +293,14 @@ internal fun SavedScreen(state: FilesState, settings: AppSettings, model: FilesV
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecentScreen(state: FilesState, settings: AppSettings, model: FilesViewModel, onMenu: (FileItem) -> Unit) {
+    val note = LocalNoteOpener.current
     Scaffold(topBar = { CurodavTopBar("Recent", onBack = { model.showScreen(null) }) }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             if (state.recent.isEmpty()) CurodavEmpty("Nothing has changed lately")
             else LazyColumn {
                 state.recent.groupBy { dayLabel(it.modified) }.forEach { (day, list) ->
                     item(key = "h$day") { CurodavSectionHeader(day) }
-                    items(list, key = { "$day${it.path}" }) { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it) } }
+                    items(list, key = { "$day${it.path}" }) { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
                 }
             }
         }

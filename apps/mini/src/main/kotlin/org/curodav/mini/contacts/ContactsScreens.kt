@@ -70,8 +70,8 @@ private fun ContactList(state: ContactsState, vm: ContactsViewModel, back: () ->
         floatingActionButton = { FloatingActionButton({ vm.newContact() }) { Icon(Icons.Filled.Add, "New contact") } },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            if (state.needsPairing) Text("This phone was paired before contacts existed. Make a new code in Settings, Connections on the web and scan it.",
-                Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.error)
+            val warning = state.problem.ifEmpty { if (state.needsPairing) "This phone was paired before contacts existed. Make a new code in Settings, Connections on the web and scan it." else "" }
+            if (warning.isNotEmpty()) Text(warning, Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.error)
             OutlinedTextField(state.query, vm::search, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), singleLine = true, label = { Text("Search names, numbers, emails") },
                 trailingIcon = { if (state.query.isNotEmpty()) IconButton({ vm.search("") }) { Icon(Icons.Filled.Close, "Clear") } })
             val groups = ContactQueue.grouped(state.shown)
@@ -173,9 +173,10 @@ fun PhoneSettings(vm: ContactsViewModel) {
     val calendar = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { vm.calendarOnPhone(true, it.values.all { ok -> ok }) }
     CurodavSectionHeader("On this phone")
     org.curodav.design.CurodavSwitchRow("Contacts in Android", state.contactsOnPhone, { on ->
-        if (on) contacts.launch(arrayOf(android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.WRITE_CONTACTS, android.Manifest.permission.GET_ACCOUNTS)) else vm.contactsOnPhone(false)
-    }, "Names on calls and on the watch, in a Curodav account of their own. Edit them here, not in Android")
+        if (on) contacts.launch(arrayOf(android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.WRITE_CONTACTS)) else vm.contactsOnPhone(false)
+    }, state.phoneNote.takeIf { state.contactsOnPhone && it.isNotEmpty() } ?: "Names on calls and on the watch, in a Curodav account of their own. Edit them here, not in Android")
     org.curodav.design.CurodavSwitchRow("Calendar in Android", state.calendarOnPhone, { on ->
         if (on) calendar.launch(arrayOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)) else vm.calendarOnPhone(false)
-    }, "Your events in the watch and the Calendar app, read only")
+    }, state.calendarNote.takeIf { state.calendarOnPhone && it.isNotEmpty() }
+        ?: "Your events in the watch and the Calendar app, synced both ways in the background. Classes and exam dates stay as the server keeps them")
 }

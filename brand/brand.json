@@ -25,7 +25,8 @@
   },
   "android": {
     "viewport": 108,
-    "markDiameterDp": 60
+    "markDiameterDp": 50,
+    "glyphDp": 42
   },
   "note": "Edit this file, then run: python3 brand/make_logo.py. Derived from static/icons/icon-512.png of the web app (rings, bar and squircle measured from the raster).",
   "themes": {
@@ -49,12 +50,14 @@
     "plack": {
       "name": "Plack",
       "seed": "#8E3B5A",
-      "icon": "auto_stories"
+      "icon": "auto_stories",
+      "glyphDp": 43
     },
     "sound": {
       "name": "Sound",
       "seed": "#6E44C9",
-      "icon": "headphones"
+      "icon": "headphones",
+      "glyphDp": 44
     },
     "pineart": {
       "name": "Pineart",
@@ -64,12 +67,20 @@
     "purse": {
       "name": "Purse",
       "seed": "#00796B",
-      "icon": "wallet"
+      "icon": "wallet",
+      "glyphDp": 38
     },
     "feeds": {
       "name": "Feeds",
       "seed": "#D9650A",
-      "icon": "rss_feed"
+      "icon": "rss_feed",
+      "glyphDp": 37
+    },
+    "captures": {
+      "name": "Captures",
+      "seed": "#0091B3",
+      "icon": "photo_camera",
+      "glyphDp": 40
     }
   },
   "appsNote": "Each app: its launcher icon is the seed colour with the white Material Rounded icon (brand/icons/<icon>.txt, exported by design-system IconExportTest); its theme is the Fidelity scheme turned to the seed's hue. Run python3 brand/make_app_icons.py."

@@ -1,5 +1,6 @@
 package org.curodav.pineart
 
+import org.curodav.design.curodavImageLoader
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -7,12 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil3.ImageLoader
-import coil3.request.crossfade
 import coil3.compose.AsyncImage
-import coil3.disk.DiskCache
-import coil3.disk.directory
-import coil3.network.okhttp.OkHttpNetworkFetcherFactory
-import okhttp3.OkHttpClient
 import org.curodav.design.CurodavCover
 import org.curodav.sdk.CurodavClient
 import org.curodav.sdk.MediaItem
@@ -23,22 +19,8 @@ class Covers(val loader: ImageLoader, val client: CurodavClient)
 
 val LocalCovers = staticCompositionLocalOf<Covers?> { null }
 
-fun covers(context: Context, client: CurodavClient): Covers {
-    val server = client.coverUrl("x", "", 0).substringBefore("/api/v1/")
-    val http = OkHttpClient.Builder().addInterceptor { chain ->
-        val request = chain.request()
-        // The token goes to this server only, also if a request is sent elsewhere.
-        val own = request.url.toString().startsWith("$server/")
-        chain.proceed(if (own) request.newBuilder().header("Authorization", client.authorization).build() else request)
-    }.followRedirects(false).build()
-    val loader = ImageLoader.Builder(context.applicationContext)
-        .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
-        .diskCache { DiskCache.Builder().directory(context.cacheDir.resolve("covers")).maxSizeBytes(256L * 1024 * 1024).build() }
-        // Covers fade in briefly instead of popping in while a wall scrolls.
-        .crossfade(org.curodav.design.CurodavMotion.Medium)
-        .build()
-    return Covers(loader, client)
-}
+fun covers(context: Context, client: CurodavClient): Covers =
+    Covers(curodavImageLoader(context, client.coverUrl("x", "", 0).substringBefore("/api/v1/"), { client.authorization }), client)
 
 @Composable
 fun Cover(item: MediaItem, modifier: Modifier = Modifier, subtitle: String = item.authors.joinToString(", "), size: Int = 400, caption: Boolean = true, onClick: () -> Unit) {

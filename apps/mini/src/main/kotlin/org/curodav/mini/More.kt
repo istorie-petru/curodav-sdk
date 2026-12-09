@@ -1,5 +1,8 @@
 package org.curodav.mini
 
+import org.curodav.design.CurodavAppMark
+import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavAboutScreen
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.content.Intent
@@ -124,7 +127,7 @@ private fun MoreList(state: MiniState, mini: MiniViewModel, tasks: TasksViewMode
     Scaffold(contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandMark(CurodavSpacing.Xl * 3)
+                CurodavAppMark(miniApp())
                 Text("Curodav Mini", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
                 if (read > 0) Text("Calendar read ${Instant.ofEpochMilli(read).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM, HH:mm"))}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -224,45 +227,17 @@ private fun ChangesScreen(mini: MiniViewModel, tasks: TasksViewModel, notes: Not
 @Composable
 private fun SettingsScreen(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, contacts: ContactsViewModel, back: () -> Unit) {
     val appearance by mini.appearance.flow.collectAsState()
-    var theme by remember { mutableStateOf(false) }
-    Scaffold(topBar = { CurodavTopBar("Settings", onBack = back) }, contentWindowInsets = WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            CurodavProfileRow(state.connection) { state.connection?.person() }
-            CurodavValueRow("Statistics", "Mini Rundown, your year in tasks, events, habits and notes") { mini.open(MorePage.Statistics) }
-            CurodavSectionHeader("Appearance")
-            CurodavValueRow("Theme", appearance.theme.name) { theme = true }
-            CurodavSwitchRow("Material You colours", appearance.dynamicColor, { v -> mini.appearance.update { it.copy(dynamicColor = v) } }, "Off: the Curodav green")
-            TasksSettings(tasks)
-            NotesSettings(notes)
-            FilesSettings(files)
-            PhoneSettings(contacts)
-            CurodavSectionHeader("Account")
-            CurodavValueRow("Server", state.connection?.baseUrl.orEmpty()) {}
-        }
+    CurodavSettingsScreen(back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, appearance.theme, { v -> mini.appearance.update { it.copy(theme = v) } },
+        state.connection?.baseUrl.orEmpty(), { mini.open(MorePage.About) }, null, dynamicColor = appearance.dynamicColor,
+        onDynamicColor = { v -> mini.appearance.update { it.copy(dynamicColor = v) } }) {
+        CurodavSectionHeader("Your year")
+        CurodavValueRow("Statistics", "Mini Rundown, your year in tasks, events, habits and notes") { mini.open(MorePage.Statistics) }
+        TasksSettings(tasks)
+        NotesSettings(notes)
+        FilesSettings(files)
+        PhoneSettings(contacts)
     }
-    if (theme) CurodavChoiceDialog("Theme", ThemeMode.entries.map { it to it.name }, appearance.theme, { v -> mini.appearance.update { it.copy(theme = v) } }, { theme = false })
 }
 
 @Composable
-private fun AboutScreen(state: MiniState, back: () -> Unit) {
-    val context = LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-    fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-    @Composable
-    fun line(label: String, value: String, url: String? = null) =
-        ListItem(headlineContent = { Text(label) }, supportingContent = { Text(value) }, modifier = if (url != null) Modifier.clickable { open(url) } else Modifier)
-    Scaffold(topBar = { CurodavTopBar("About", onBack = back) }, contentWindowInsets = WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                BrandMark(CurodavSpacing.Xl * 3)
-                Text("Curodav Mini", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
-                Text("Version $version", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            line("Author", "István")
-            line("Source code", "github.com/istorie-petru/curodav-sdk", "https://github.com/istorie-petru/curodav-sdk")
-            line("Licence", "GNU Affero General Public License v3.0", "https://www.gnu.org/licenses/agpl-3.0.html")
-            line("Server", state.connection?.baseUrl.orEmpty())
-            line("Built with", "Kotlin, Jetpack Compose, Material 3 and Ktor (Apache 2.0), Tiptap, ProseMirror and Prism (MIT)")
-        }
-    }
-}
+private fun AboutScreen(state: MiniState, back: () -> Unit) = CurodavAboutScreen(miniApp(), state.connection?.baseUrl.orEmpty(), back)

@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -17,23 +18,40 @@ import org.curodav.sdk.downloadTrack
 import org.curodav.sdk.Track
 
 const val MUSIC_DOWNLOADS = "music-download"
+const val PATH_TAG = "path:"
+const val WIFI_TAG = "wifi"
 
 /** Song downloads that go on when the app is left, and wait for a network when there is none. */
 object Downloads {
-    /** One piece of work for each track not yet on the phone; asking again for one already waiting changes nothing. */
+    /**
+     * One piece of work for each track not yet on the phone; asking again for one already under way changes nothing.
+     * A song asked for by hand no longer waits for Wi-Fi: one still waiting for it (kept with the playlists) is asked again.
+     */
     fun queueTracks(context: Context, tracks: List<Track>, wifiOnly: Boolean = false) {
         val manager = WorkManager.getInstance(context)
-        val fresh = tracks.count { track ->
-            runCatching { manager.getWorkInfosForUniqueWork("track:${track.path}").get().none { !it.state.isFinished } }.getOrDefault(true)
+        val waiting = tracks.associate { track ->
+            track.path to runCatching { manager.getWorkInfosForUniqueWork("track:${track.path}").get().filter { !it.state.isFinished } }.getOrDefault(emptyList())
         }
-        TrackProgress.added(context, fresh)
+        TrackProgress.added(context, waiting.values.count { it.isEmpty() })
         tracks.forEach { track ->
             val work = OneTimeWorkRequestBuilder<TrackWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build())
                 .setInputData(workDataOf("path" to track.path))
-                .addTag(MUSIC_DOWNLOADS).build()
-            manager.enqueueUniqueWork("track:${track.path}", ExistingWorkPolicy.KEEP, work)
+                .addTag(MUSIC_DOWNLOADS).addTag(PATH_TAG + track.path).apply { if (wifiOnly) addTag(WIFI_TAG) }.build()
+            val before = waiting[track.path].orEmpty()
+            val queued = before.all { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED }
+            // Work queued by an older version carries no path, so the queue page could not name it.
+            val again = before.isNotEmpty() && queued && (!wifiOnly || before.any { info -> info.tags.none { it.startsWith(PATH_TAG) } })
+            manager.enqueueUniqueWork("track:${track.path}", if (again) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, work)
         }
+    }
+
+    /** Stops one song's download; the notification's count drops by one. */
+    fun cancelTrack(context: Context, path: String) {
+        val manager = WorkManager.getInstance(context)
+        val open = runCatching { manager.getWorkInfosForUniqueWork("track:$path").get().count { !it.state.isFinished } }.getOrDefault(0)
+        manager.cancelUniqueWork("track:$path")
+        if (open > 0) TrackProgress.cancelled(context, 1)
     }
 
     fun cancelTracks(context: Context) {
@@ -84,16 +102,31 @@ object TrackProgress {
     @Synchronized
     fun ended(context: Context, @Suppress("UNUSED_PARAMETER") self: java.util.UUID, ok: Boolean) {
         val prefs = context.getSharedPreferences("track-downloads", Context.MODE_PRIVATE)
-        val done = prefs.getInt("done", 0) + if (ok) 1 else 0
-        val failed = prefs.getInt("failed", 0) + if (ok) 0 else 1
+        show(context, prefs.getInt("total", 0), prefs.getInt("done", 0) + if (ok) 1 else 0, prefs.getInt("failed", 0) + if (ok) 0 else 1)
+    }
+
+    /** Songs taken off the queue by hand leave the batch without counting as failed. */
+    @Synchronized
+    fun cancelled(context: Context, count: Int) {
+        val prefs = context.getSharedPreferences("track-downloads", Context.MODE_PRIVATE)
+        val total = (prefs.getInt("total", 0) - count).coerceAtLeast(0)
+        val done = prefs.getInt("done", 0)
+        val failed = prefs.getInt("failed", 0)
+        // The notification shows only once a song has ended, so before that there is nothing to redraw.
+        if (done + failed > 0) show(context, total, done, failed)
+        else if (total == 0) prefs.edit().clear().commit() else prefs.edit().putInt("total", total).commit()
+    }
+
+    private fun show(context: Context, total: Int, done: Int, failed: Int) {
+        val prefs = context.getSharedPreferences("track-downloads", Context.MODE_PRIVATE)
         // Counted, not asked of WorkManager: songs finishing at the same moment still see each other as running.
-        val waiting = (prefs.getInt("total", 0) - done - failed).coerceAtLeast(0)
+        val waiting = (total - done - failed).coerceAtLeast(0)
         org.curodav.design.CurodavNotify.channels(context, listOf(org.curodav.design.CurodavChannel("music-downloads", "Song downloads", "Songs being kept on the phone")))
         val open = android.app.PendingIntent.getActivity(context, ID, android.content.Intent(context, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
             android.app.PendingIntent.FLAG_IMMUTABLE)
         val builder = org.curodav.design.CurodavNotify.builder(context, "music-downloads", R.drawable.ic_notification, GROUP).setContentIntent(open)
         if (waiting > 0) {
-            prefs.edit().putInt("done", done).putInt("failed", failed).commit()
+            prefs.edit().putInt("total", total).putInt("done", done).putInt("failed", failed).commit()
             builder.setContentTitle("Downloading songs").setContentText("$done on the phone, $waiting to go").setProgress(done + failed + waiting, done + failed, false)
                 .setOngoing(true).setOnlyAlertOnce(true).setAutoCancel(false)
         } else {

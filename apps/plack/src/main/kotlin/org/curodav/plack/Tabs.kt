@@ -1,5 +1,7 @@
 package org.curodav.plack
 
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavChoices
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,16 +109,16 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
                 }
             }
     }
-    if (filters) ReaderSheet("Sort and filter", { filters = false }) {
-        Choices("Sort by", Catalogue.Sort.entries.map { it to it.label }, sort) { sort = it }
-        Choices("Status", listOf(null to "Any", "planned" to "Planned", "current" to "In progress", "finished" to "Finished", "paused" to "On hold", "dropped" to "Dropped"), status) { status = it }
+    if (filters) CurodavSheet("Sort and filter", { filters = false }) {
+        CurodavChoices("Sort by", Catalogue.Sort.entries.map { it to it.label }, sort) { sort = it }
+        CurodavChoices("Status", listOf(null to "Any", "planned" to "Planned", "current" to "In progress", "finished" to "Finished", "paused" to "On hold", "dropped" to "Dropped"), status) { status = it }
         // Each list offers what the wall in view holds.
         val here = state.items.filter { Catalogue.inWall(it, walls[pager.currentPage]) }
         CurodavMoreOptions("Tag, author and series", open = tag.isNotEmpty() || author.isNotEmpty() || series.isNotEmpty()) {
             listOf(Triple("Tag", Catalogue.frequent(here.flatMap { it.tags }), tag), Triple("Author", Catalogue.frequent(here.flatMap { it.authors }), author),
                 Triple("Series", Catalogue.frequent(here.map { it.series }), series)).forEach { (name, values, chosen) ->
                 val offered = (listOf(chosen) + values).filter { it.isNotEmpty() }.distinct()
-                if (offered.isNotEmpty()) Choices(name, listOf("" to "Any") + offered.map { it to it }, chosen) { when (name) { "Tag" -> tag = it; "Author" -> author = it; else -> series = it } }
+                if (offered.isNotEmpty()) CurodavChoices(name, listOf("" to "Any") + offered.map { it to it }, chosen) { when (name) { "Tag" -> tag = it; "Author" -> author = it; else -> series = it } }
             }
         }
     }

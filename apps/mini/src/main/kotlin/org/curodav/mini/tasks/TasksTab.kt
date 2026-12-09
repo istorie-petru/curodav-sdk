@@ -72,7 +72,7 @@ fun TasksTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Un
         if (selecting) CurodavTopBar("${chosen.size} selected", onBack = { stop() }) {
             IconButton({ model.complete(chosen); stop() }, enabled = chosen.isNotEmpty()) { Icon(Icons.Filled.Check, "Mark done") }
             IconButton({ model.delete(tasks = chosen.map { it.uid }); stop() }, enabled = chosen.isNotEmpty()) { Icon(Icons.Filled.Delete, "Delete") }
-        } else HeaderRow({
+        } else HeaderRow("Tasks", {
             IconButton({ selecting = true }) { Icon(Icons.Filled.Checklist, "Select tasks") }
         }, switch)
     }, floatingActionButton = { if (!selecting) NewButton(model) }) { pad ->

@@ -47,6 +47,8 @@ import org.curodav.sdk.mediaItems
 import org.curodav.sdk.reading
 import org.curodav.sdk.removeHighlight
 import org.curodav.sdk.savePosition
+import org.curodav.sdk.VideoFile
+import org.curodav.sdk.videos
 
 /** Formats the native reader opens. A CBR arrives from the server as a CBZ. */
 val READABLE = Book.FORMATS + listOf("PDF", "CBZ", "CBR", "CB7")
@@ -88,6 +90,8 @@ data class MediaState(
     val rating: Pair<String, Rating>? = null,
     val lookups: List<Lookup> = emptyList(),
     val review: Pair<String, ReadingStats>? = null,
+    /** The server's video files of one film or series entry, by entry uid. */
+    val videos: Pair<String, List<VideoFile>>? = null,
 )
 
 class MediaViewModel(app: Application) : AndroidViewModel(app) {
@@ -207,6 +211,18 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
         cache.delete(); lookupsFile.delete()
         _state.value = MediaState()
     }
+
+    /** The films or episodes of an entry on the server; an older server without videos answers none. */
+    fun loadVideos(uid: String) {
+        val c = client ?: return
+        viewModelScope.launch {
+            val found = try { c.videos(uid) } catch (e: Exception) { if (e is CancellationException) throw e; emptyList() }
+            _state.update { it.copy(videos = uid to found) }
+        }
+    }
+
+    /** Back from the player: where it stopped, and the entry's status and progress, which watching may have moved on. */
+    fun afterWatching(uid: String) { loadVideos(uid); refresh() }
 
     fun setStatus(uid: String, status: String) {
         val c = client ?: return

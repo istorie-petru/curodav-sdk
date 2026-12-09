@@ -23,5 +23,8 @@ dependencies {
     // Home screen widgets in every app share one look, built with Glance.
     api(libs.glance.appwidget)
     api(libs.glance.material3)
+    // Covers and pictures from the server load the same way in every app.
+    api(libs.coil.compose)
+    api(libs.coil.network.okhttp)
     testImplementation(libs.junit)
 }

@@ -1,5 +1,11 @@
 package org.curodav.plack
 
+import org.curodav.design.ReaderWindow
+import org.curodav.design.ReaderTop
+import org.curodav.design.ReaderBottom
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavChoices
+import org.curodav.design.CurodavSearchBar
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
@@ -345,11 +351,11 @@ private fun HighlightDialog(quote: String, color: String, note: String, onDismis
 @Composable
 private fun BookSettings(prefs: Stored<BookPrefs>, onDismiss: () -> Unit) {
     val p = prefs.value
-    ReaderSheet("Text and page", onDismiss) {
-        Choices("Page colour", listOf("app" to "App", "light" to "Light", "sepia" to "Sepia", "dark" to "Dark", "black" to "Black"), p.theme) { prefs.value = p.copy(theme = it) }
-        Choices("Font", listOf("serif" to "Serif", "sans" to "Sans", "condensed" to "Narrow", "casual" to "Casual", "mono" to "Mono"), p.font) { prefs.value = p.copy(font = it) }
+    CurodavSheet("Text and page", onDismiss) {
+        CurodavChoices("Page colour", listOf("app" to "App", "light" to "Light", "sepia" to "Sepia", "dark" to "Dark", "black" to "Black"), p.theme) { prefs.value = p.copy(theme = it) }
+        CurodavChoices("Font", listOf("serif" to "Serif", "sans" to "Sans", "condensed" to "Narrow", "casual" to "Casual", "mono" to "Mono"), p.font) { prefs.value = p.copy(font = it) }
         Stepper("Text size", p.size.toFloat(), 12f..36f, 23, "${p.size}") { prefs.value = p.copy(size = it.toInt()) }
-        Choices("Layout", listOf(true to "Pages", false to "Scroll"), p.paged) { prefs.value = p.copy(paged = it) }
+        CurodavChoices("Layout", listOf(true to "Pages", false to "Scroll"), p.paged) { prefs.value = p.copy(paged = it) }
         CurodavMoreOptions {
             Stepper("Line spacing", p.line, 1.0f..2.2f, 11, "%.1f".format(p.line)) { prefs.value = p.copy(line = it) }
             Stepper("Side margins", p.margin.toFloat(), 8f..64f, 6, "${p.margin}") { prefs.value = p.copy(margin = it.toInt()) }
@@ -451,8 +457,7 @@ private fun SearchSheet(book: Book, contents: List<TocEntry>, query: String, onQ
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxSize()) {
-            OutlinedTextField(query, onQuery, label = { Text("Find in book") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Xl),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { asked = query }))
+            CurodavSearchBar(query, onQuery, "Find in book", Modifier.padding(horizontal = CurodavSpacing.Xl), onSearch = { asked = query })
             if (running) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Xl))
             else if (asked.trim().length >= 2) Text(if (hits.size >= 200) "First 200 places" else "${hits.size} places", Modifier.padding(horizontal = CurodavSpacing.Xl), style = MaterialTheme.typography.bodySmall)
             LazyColumn(Modifier.weight(1f)) {

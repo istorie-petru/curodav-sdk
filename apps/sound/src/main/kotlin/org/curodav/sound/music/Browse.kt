@@ -1,5 +1,7 @@
 package org.curodav.sound.music
 
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavSearchBar
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.layout.FlowRow
@@ -88,7 +90,6 @@ import org.curodav.sdk.Rules
 import org.curodav.sdk.Track
 import org.curodav.sdk.playlistPictureUrl
 import org.curodav.sound.LocalCovers
-import org.curodav.sound.ReaderSheet
 
 internal const val NO_MUSIC = "No music yet. Put it in the server's music folder and scan it under Settings, Library."
 
@@ -109,10 +110,7 @@ fun SearchPage(state: MusicState, model: MusicViewModel, current: String?) {
     fun used() { val q = query.trim(); if (q.isNotEmpty()) keepSearches((listOf(q) + recent.filterNot { it.equals(q, true) }).take(6)) }
     val genres = remember(state.tracks) { Music.genres(state.tracks).filter { it.title != "No genre" }.sortedByDescending { it.tracks.size }.take(12) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), singleLine = true,
-            placeholder = { Text("Artists, albums, songs") }, shape = CircleShape, leadingIcon = { Icon(Icons.Filled.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Filled.Close, "Clear") } },
-            colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+        CurodavSearchBar(query, { query = it }, "Artists, albums, songs", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
         Row(Modifier.padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
             listOf("All", "Artists", "Albums", "Songs").forEach { FilterChip(kind == it, { kind = it }, { Text(it) }) }
         }
@@ -204,7 +202,7 @@ private fun Wall(title: String, groups: List<Music.Group>, round: Boolean, order
                 DropdownMenu(menu, { menu = false }) { orders.forEachIndexed { i, o -> DropdownMenuItem({ Text(o.first, color = if (i == order) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }, { order = i; menu = false }) } }
             }
         }
-        if (searching) TextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), singleLine = true, placeholder = { Text("Find") })
+        if (searching) CurodavSearchBar(query, { query = it }, "Find", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
         if (shown.isEmpty()) CurodavEmpty(if (groups.isEmpty()) NO_MUSIC else "Nothing matches", Modifier.fillMaxWidth())
         else LazyVerticalGrid(GridCells.Adaptive(if (round) 100.dp else 148.dp), Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = CurodavSpacing.Lg, end = CurodavSpacing.Lg, top = CurodavSpacing.Sm, bottom = CurodavSpacing.Xl * 2),
@@ -307,7 +305,7 @@ fun PlayBar(tracks: List<Track>, model: MusicViewModel, state: MusicState, actio
     val paths = tracks.map { it.path }
     Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Md, vertical = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
         val kept = remember(state.files, paths) { tracks.isNotEmpty() && tracks.all { model.store.file(it).exists() } }
-        IconButton(onClick = { if (kept) model.removeDownloads(tracks) else model.download(tracks) }, enabled = tracks.isNotEmpty() && state.downloading == 0) {
+        IconButton(onClick = { if (kept) model.removeDownloads(tracks) else model.download(tracks) }, enabled = tracks.isNotEmpty()) {
             Icon(if (kept) Icons.Filled.DownloadDone else Icons.Filled.Download, if (kept) "Remove from this device" else "Keep on this device")
         }
         actions()
@@ -406,7 +404,7 @@ fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: (() -> Unit)? 
         }
     }
     when (making) {
-        "choose" -> ReaderSheet("New playlist", { making = null }) {
+        "choose" -> CurodavSheet("New playlist", { making = null }) {
             Button({ making = "manual" }, Modifier.fillMaxWidth()) { Text("Choose songs yourself") }
             OutlinedButton({ making = "smart" }, Modifier.fillMaxWidth()) { Text("Fill it by rules") }
             Spacer(Modifier.height(CurodavSpacing.Xl))

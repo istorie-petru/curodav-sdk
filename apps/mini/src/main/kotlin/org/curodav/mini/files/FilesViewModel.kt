@@ -34,6 +34,9 @@ sealed interface Doc {
 /** The dashboard and the folder browser (together "Browse"), and what is saved on the phone. */
 enum class Tab { Explore, Files, Saved }
 
+/** The server's top folders: back from one of them goes to Explore. */
+private val TOPS = setOf("Home", "Volumes", "Collections")
+
 /** Full screens pushed over the tabs. */
 enum class Screen { Recent }
 
@@ -64,6 +67,8 @@ data class FilesState(
     val results: List<FileItem>? = null,
     val selected: Set<String> = emptySet(),
     val spaces: List<FileItem> = emptyList(),
+    /** The managed folders on the server (Collections: Notes, Books, Music, ...), empty on a server older than files as the truth. */
+    val collections: List<FileItem> = emptyList(),
     val recent: List<FileItem> = emptyList(),
     val saved: List<FileItem> = emptyList(),
     val pinned: Set<String> = emptySet(),
@@ -147,7 +152,14 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         val shared = runCatching { c.listFiles("Volumes") }.getOrNull()  // the folders shared by the user's devices (Syncthing volumes)
         if (shared != null) offline.saveListing("Volumes", shared)
         val volumes = (shared ?: offline.loadListing("Volumes"))?.items.orEmpty()
-        _state.update { it.copy(spaces = (items + volumes).filter { f -> f.isFolder }) }
+        val kept = runCatching { c.listFiles("Collections") }.getOrNull()
+        if (kept != null) offline.saveListing("Collections", kept)
+        val order = listOf("Notes", "Books", "Library", "Music", "Pictures", "Photos", "Videos")
+        val collections = (kept ?: offline.loadListing("Collections"))?.items.orEmpty().filter { it.isFolder }.sortedBy { order.indexOf(it.name).let { i -> if (i < 0) order.size else i } }
+        val templates = if (collections.isEmpty()) emptyList() else listOf(FileItem("Templates", "Templates", "folder"))
+        // With Collections on the server, Home is one folder among the others rather than the root.
+        val home = if (collections.isEmpty()) emptyList() else listOf(FileItem("Home", "Home", "folder"))
+        _state.update { it.copy(spaces = (home + items + templates + volumes).filter { f -> f.isFolder }, collections = collections) }
     }
 
     private fun loadRecent() = launch { c ->
@@ -189,6 +201,11 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         open(path)
     }
 
+    /** Where All files opens: Collections on a server that keeps files as the truth, Home on an older one. */
+    fun root(): String = if (_state.value.collections.isNotEmpty()) "Collections" else ""
+
+    fun openRoot() = openFolder(root())
+
     fun startSearch() = _state.update { it.copy(tab = Tab.Files, screen = null, searching = true) }
     fun stopSearch() = _state.update { it.copy(searching = false, query = "", results = null) }
 
@@ -204,7 +221,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
             s.doc != null -> _state.update { it.copy(doc = null) }
             s.screen != null -> _state.update { it.copy(screen = null) }
             s.searching -> stopSearch()
-            s.tab == Tab.Files && s.path.isNotEmpty() -> open(s.path.substringBeforeLast('/', "").let { if (it == "Home" || it == "Volumes") "" else it })
+            s.tab == Tab.Files && s.path.isNotEmpty() && s.path !in TOPS -> open(s.path.substringBeforeLast('/', "").let { if (it in TOPS && root().isEmpty()) "" else it })
             s.tab != Tab.Explore -> selectTab(Tab.Explore)
             else -> return false
         }

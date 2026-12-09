@@ -94,8 +94,14 @@ import org.curodav.design.CurodavScanButton
 import org.curodav.sdk.Connection
 import org.curodav.sdk.pairingConnection
 
+/** A screen's place among the others: a note keeps one whether it is read or written, any other screen is its whole self. */
+internal fun screenKey(screens: List<Screen>): String = "${screens.size}:" + when (val screen = screens.last()) {
+    is Screen.Editor -> "editor:${screen.uid}"
+    else -> screen.toString()
+}
+
 @Composable
-fun NotesApp(state: UiState, model: NotesViewModel, bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit) {
+fun NotesApp(state: UiState, model: NotesViewModel, bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit, showInFiles: (String) -> Unit = {}) {
     val snapshot by model.store.snapshot.collectAsState()
     val library = remember(snapshot.library, snapshot.edits) { org.curodav.mini.notes.data.NoteStore.overlay(snapshot) }
     val alerts = rememberCurodavAlerts()
@@ -107,7 +113,7 @@ fun NotesApp(state: UiState, model: NotesViewModel, bar: @Composable (root: Bool
         snackbarHost = { CurodavAlertHost(alerts) }, contentWindowInsets = WindowInsets(0),
         bottomBar = { bar(screen == null, state.offline, state.syncing) },
     ) { pad ->
-        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()::class.simpleName}" },
+        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
             Modifier.padding(pad).fillMaxSize()) { (tab, screens) ->
             val screen = screens.lastOrNull()
             if (screen == null) saved.SaveableStateProvider(tab.name) {
@@ -119,16 +125,16 @@ fun NotesApp(state: UiState, model: NotesViewModel, bar: @Composable (root: Bool
                     }
                 }
                 when (tab) {
-                    Tab.Explore -> ExploreTab(state, snapshot, library, model, chips)
+                    Tab.Explore -> ExploreTab(state, snapshot, library, model, chips, showInFiles)
                     Tab.Journal -> JournalTab(snapshot, model, chips)
                     Tab.Notes -> LibraryTab(0, snapshot, library, model, chips)
                     Tab.Citations -> LibraryTab(1, snapshot, library, model, chips)
                     Tab.Entries -> LibraryTab(2, snapshot, library, model, chips)
                 }
-            } else saved.SaveableStateProvider("${screens.size}:$screen".take(80)) {
+            } else saved.SaveableStateProvider("${screens.size}:$screen") {
                 when (screen) {
                     is Screen.Editor -> androidx.compose.runtime.key(screen.uid) { NoteScreen(screen, state, snapshot, library, model) }
-                    is Screen.Folder -> FolderScreen(screen, snapshot, model)
+                    is Screen.Folder -> FolderScreen(screen, snapshot, model, showInFiles)
                     is Screen.SourceView -> SourceScreen(screen.uid, state, snapshot, library, model)
                     is Screen.SourceEdit -> SourceEditor(screen.uid, library, model)
                     is Screen.EntryView -> EntryScreen(screen.uid, snapshot, library, model)

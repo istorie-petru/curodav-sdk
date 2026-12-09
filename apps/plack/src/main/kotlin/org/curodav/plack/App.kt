@@ -73,7 +73,7 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
             }
         },
     ) { pad ->
-        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()::class.simpleName}" },
+        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
             order = { it.first.ordinal }) { (tab, screens) ->
             when (val screen = screens.lastOrNull()) {

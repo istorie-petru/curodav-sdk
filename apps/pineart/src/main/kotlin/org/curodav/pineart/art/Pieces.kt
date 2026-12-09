@@ -1,5 +1,7 @@
 package org.curodav.pineart.art
 
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavSearchBar
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,7 +65,6 @@ import org.curodav.design.CurodavButton
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavSpacing
 import org.curodav.pineart.LocalCovers
-import org.curodav.pineart.ReaderSheet
 import org.curodav.pineart.data.Hue
 import org.curodav.pineart.data.Search
 import org.curodav.pineart.data.Shape
@@ -123,15 +124,10 @@ fun Wall(pictures: List<Picture>, open: (List<String>, Int) -> Unit, modifier: M
     }
 }
 
+/** The page title every Sound and Pineart page uses: the design system's one (CurodavPageTitle). */
 @Composable
-fun PageTitle(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = if (back == null) CurodavSpacing.Lg else CurodavSpacing.Xs, end = CurodavSpacing.Xs, top = CurodavSpacing.Sm, bottom = CurodavSpacing.Sm),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (back != null) IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-        Text(title, Modifier.weight(1f).padding(start = if (back == null) 0.dp else CurodavSpacing.Xs), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
-        actions()
-    }
-}
+fun PageTitle(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) =
+    org.curodav.design.CurodavPageTitle(title, back, actions)
 
 @Composable
 fun Label(text: String) = Text(text.uppercase(), Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
@@ -155,18 +151,9 @@ fun SearchBar(search: Search, art: ArtCollection, hint: String, change: ((Search
     val filtered = search.keywords.isNotEmpty() || search.shape != Shape.Any || search.hue != Hue.Any
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Md, end = CurodavSpacing.Xs, bottom = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
-            Surface(Modifier.weight(1f).height(48.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Search, null, Modifier.padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Sm).size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    BasicTextField(search.text, { v -> change { it.copy(text = v) } }, Modifier.weight(1f).semantics { contentDescription = hint }, singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        decorationBox = { field ->
-                            if (search.text.isEmpty()) Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            field()
-                        })
-                    if (search.narrows) IconButton({ change { Search(sort = it.sort, seed = it.seed) } }) { Icon(Icons.Filled.Close, "Clear the search") }
-                    IconButton({ filtering = true }) { Icon(Icons.Filled.Tune, "Filters and order", tint = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
+            CurodavSearchBar(search.text, { v -> change { it.copy(text = v) } }, hint, Modifier.weight(1f), canClear = search.narrows,
+                clear = { change { Search(sort = it.sort, seed = it.seed) } }) {
+                IconButton({ filtering = true }) { Icon(Icons.Filled.Tune, "Filters and order", tint = if (filtered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             actions()
         }
@@ -175,7 +162,7 @@ fun SearchBar(search: Search, art: ArtCollection, hint: String, change: ((Search
             search.keywords.forEach { k -> FilterChip(true, { change { it.copy(keywords = it.keywords - k) } }, { Text("$k  ✕") }, shape = CircleShape) }
         }
     }
-    if (filtering) ReaderSheet("Filters", { filtering = false }) {
+    if (filtering) CurodavSheet("Filters", { filtering = false }) {
         Choice("Order", Sort.entries.map { it to it.label }, search.sort) { v -> change { it.copy(sort = v, seed = if (v == Sort.Random && it.sort == v) it.seed + 1 else it.seed) } }
         Choice("Shape", Shape.entries.map { it to it.label }, search.shape) { v -> change { it.copy(shape = v) } }
         Choice("Colour", Hue.entries.map { it to it.label }, search.hue) { v -> change { it.copy(hue = v) } }

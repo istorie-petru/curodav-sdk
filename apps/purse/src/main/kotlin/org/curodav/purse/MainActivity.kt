@@ -1,5 +1,8 @@
 package org.curodav.purse
 
+import org.curodav.design.CurodavAppIdentity
+import org.curodav.design.CurodavAppMark
+import org.curodav.design.CurodavConnectScreen
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
@@ -85,14 +88,14 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun BrandMark() = CurodavBrandMark(colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground), CurodavSpacing.Xl * 3)
+fun purseApp() = CurodavAppIdentity("Purse", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground))
 
 @Composable
 private fun LockScreen(model: PurseViewModel) {
     val unlock = rememberCurodavUnlock("Curodav Purse", "Your money is locked")
     LaunchedEffect(Unit) { unlock(model::unlocked) }
     Column(Modifier.fillMaxSize().padding(CurodavSpacing.Xl), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-        BrandMark()
+        CurodavAppMark(purseApp())
         Text("Purse is locked", style = MaterialTheme.typography.titleLarge)
         CurodavButton("Unlock", { unlock(model::unlocked) })
     }
@@ -100,20 +103,7 @@ private fun LockScreen(model: PurseViewModel) {
 
 @Composable
 private fun ConnectScreen(shell: Shell, model: PurseViewModel) {
-    var url by rememberSaveable { mutableStateOf(if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://") }
-    var token by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
-    Scaffold { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(CurodavSpacing.Xl), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            BrandMark()
-            Text("Connect to Curodav", style = MaterialTheme.typography.headlineMedium)
-            Text("In Curodav on the web, switch Finance on, then open Settings > Connections and press Connect all. Scan the code, open its link on this phone, or paste the address and the Purse token here.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CurodavScanButton("That code does not connect Curodav Purse", !shell.connecting) { text -> Pairing.read(context, text)?.also(model::connect) != null }
-            OutlinedTextField(url, { url = it }, label = { Text("Server address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(token, { token = it.trim() }, label = { Text("Access token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            CurodavButton("Connect", { model.connect(Connection(url.trim(), token)) }, enabled = token.isNotEmpty() && url.isNotBlank() && !shell.connecting)
-            shell.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-    }
+    CurodavConnectScreen(purseApp(), shell.connecting, shell.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+        { text -> Pairing.read(context, text)?.also(model::connect) != null }, { url, token -> model.connect(Connection(url, token)) }, before = "switch Finance on")
 }

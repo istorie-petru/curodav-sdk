@@ -13,8 +13,8 @@ android {
         applicationId = "org.curodav.plack"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10200
-        versionName = "1.2.0"
+        versionCode = 10300
+        versionName = "1.3.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     // Release signing comes from keystore.properties (never committed): storeFile, storePassword, keyAlias, keyPassword.
@@ -42,6 +42,8 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.work.runtime)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     testImplementation(libs.junit)

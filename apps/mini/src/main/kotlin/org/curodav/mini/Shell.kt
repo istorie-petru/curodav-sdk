@@ -1,5 +1,7 @@
 package org.curodav.mini
 
+import org.curodav.design.CurodavAppIdentity
+import org.curodav.design.CurodavConnectScreen
 import org.curodav.design.curodavSwipeTabs
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Box
@@ -69,26 +71,14 @@ import org.curodav.mini.notes.Tab as NoteTab
 import org.curodav.mini.tasks.Tab as TaskTab
 
 @Composable
-fun BrandMark(size: Dp) = CurodavBrandMark(colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground), size)
+fun miniApp() = CurodavAppIdentity("Mini", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground),
+    "Kotlin, Jetpack Compose, Material 3 and Ktor (Apache 2.0), Tiptap, ProseMirror and Prism (MIT)")
 
 @Composable
 fun ConnectScreen(state: MiniState, connect: (Connection) -> Unit) {
-    var url by rememberSaveable { mutableStateOf(if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://") }
-    var token by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
-    Scaffold { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(CurodavSpacing.Xl), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            BrandMark(CurodavSpacing.Xl * 3)
-            Text("Connect to Curodav", style = MaterialTheme.typography.headlineMedium)
-            Text("In Curodav on the web, open Settings > Connections and press Connect all. Scan it, open its link on this phone, or paste the address and the Mini token here.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CurodavScanButton("That code does not connect Curodav Mini", !state.connecting) { text -> Pairing.read(context, text)?.also(connect) != null }
-            OutlinedTextField(url, { url = it }, label = { Text("Server address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(token, { token = it.trim() }, label = { Text("Access token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            CurodavButton("Connect", { connect(Connection(url.trim(), token)) }, enabled = token.isNotEmpty() && url.isNotBlank() && !state.connecting)
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-    }
+    CurodavConnectScreen(miniApp(), state.connecting, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+        { text -> Pairing.read(context, text)?.also(connect) != null }, { url, token -> connect(Connection(url, token)) })
 }
 
 @Composable
@@ -151,8 +141,13 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
                     }
                 }
             }
-            Place.Notes -> NotesApp(noteState, notes, bar)
-            Place.Files -> FilesApp(fileState, fileSettings, files, bar)
+            // Notes are files in Collections/Notes: each part leads to the other at the same place.
+            Place.Notes -> NotesApp(noteState, notes, bar) { path -> mini.go(Place.Files); files.openFolder(path) }
+            Place.Files -> FilesApp(fileState, fileSettings, files, bar) { item ->
+                val note = org.curodav.mini.notes.data.Paths.noteAt(item.path, snapshot.notes.values.map { it.meta })
+                if (note != null) { mini.go(Place.Notes); notes.tab(NoteTab.Explore); notes.show(NoteScreen.Editor(note.uid)) }
+                note != null
+            }
             Place.More -> MoreApp(state, mini, tasks, notes, files, contacts, bar) { review = true }
         }
     }

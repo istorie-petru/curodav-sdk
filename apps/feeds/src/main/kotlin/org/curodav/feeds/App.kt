@@ -1,8 +1,11 @@
 /** The three tabs, the reader above them, and the lists. */
 package org.curodav.feeds
 
+import org.curodav.design.CurodavSearchBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.RssFeed
@@ -35,6 +40,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,6 +65,8 @@ import org.curodav.feeds.data.FeedsState
 import org.curodav.feeds.data.Format
 import org.curodav.feeds.data.Marks
 import org.curodav.sdk.FeedItem
+import org.curodav.sdk.FeedSource
+import org.curodav.sdk.SavedLink
 
 @Composable
 fun FeedsApp(shell: Shell, model: FeedsViewModel) {
@@ -83,13 +93,13 @@ fun FeedsApp(shell: Shell, model: FeedsViewModel) {
             }
         },
     ) { pad ->
-        CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()::class.simpleName}" },
+        CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(shell.tab.ordinal, Tab.entries.size, root) { model.tab(Tab.entries[it]) }, order = { it.first.ordinal }) { (tab, screens) ->
             when (val screen = screens.lastOrNull()) {
                 null -> when (tab) {
                     Tab.Articles -> ArticlesTab(shell, state, model)
-                    Tab.Feeds -> FeedsTab(state, model)
-                    Tab.Links -> LinksTab(state, model)
+                    Tab.Feeds -> FeedsTab(state, shell.working, model)
+                    Tab.Links -> LinksTab(state, shell.working, model)
                 }
                 is Screen.Reader -> ReaderScreen(state.items.firstOrNull { it.uid == screen.uid }, model)
                 Screen.Settings -> SettingsScreen(shell, model)
@@ -112,8 +122,7 @@ private fun ArticlesTab(shell: Shell, state: FeedsState, model: FeedsViewModel) 
     }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             CurodavSegments(listOf(Show.Unread to "Unread", Show.Starred to "Starred", Show.All to "All"), shell.show, model::show, Modifier.padding(horizontal = CurodavSpacing.Lg))
-            OutlinedTextField(shell.query, model::search, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), singleLine = true, label = { Text("Search") },
-                trailingIcon = { if (shell.query.isNotEmpty()) IconButton({ model.search("") }) { Icon(Icons.Filled.Close, "Clear") } })
+            CurodavSearchBar(shell.query, model::search, "Search articles", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
             if (shown.isEmpty()) CurodavEmpty(when {
                 sources.isEmpty() -> "No feeds yet. Add them in Curodav on the web, in the Feeds folder of the explorer."
                 shell.show == Show.Unread -> "Nothing unread"
@@ -140,51 +149,73 @@ private fun ArticleRow(item: FeedItem, open: () -> Unit, star: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FeedsTab(state: FeedsState, model: FeedsViewModel) {
+private fun FeedsTab(state: FeedsState, working: Boolean, model: FeedsViewModel) {
     val unread = Marks.unread(state.items)
     val groups = state.kept.sources.groupBy { it.keyword.ifBlank { "No keyword" } }.toSortedMap(compareBy { if (it == "No keyword") "￿" else it.lowercase() })
-    Scaffold(topBar = { CurodavTopBar("Feeds") { IconButton({ model.push(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") } } }, contentWindowInsets = WindowInsets(0)) { pad ->
-        if (groups.isEmpty()) CurodavEmpty("No feeds yet. Add them in Curodav on the web, in the Feeds folder of the explorer.", Modifier.padding(pad).fillMaxSize())
+    // null: no sheet; a source with an empty uid: a new feed.
+    var editing by remember { mutableStateOf<FeedSource?>(null) }
+    Scaffold(topBar = { CurodavTopBar("Feeds") {
+        IconButton({ editing = FeedSource("") }) { Icon(Icons.Filled.Add, "Follow a feed") }
+        IconButton({ model.push(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") }
+    } }, contentWindowInsets = WindowInsets(0)) { pad ->
+        if (groups.isEmpty()) CurodavEmpty("No feeds yet. Tap + to follow a site, or add them in the Feeds folder on the web.", Modifier.padding(pad).fillMaxSize())
         else LazyColumn(Modifier.padding(pad).fillMaxSize()) {
             groups.forEach { (group, sources) ->
                 item(key = "g$group") {
-                    Row(Modifier.fillMaxWidth().clickable { model.filter(group = if (group == "No keyword") "" else group) }.padding(end = CurodavSpacing.Lg), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { model.filter(group = if (group == "No keyword") "" else group) }.padding(end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { CurodavSectionHeader(group) }
-                        Text("${sources.sumOf { unread[it.uid] ?: 0 }}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${sources.sumOf { unread[it.uid] ?: 0 }}", Modifier.padding(top = CurodavSpacing.Lg), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 items(sources, key = { it.uid }) { s ->
-                    Row(Modifier.fillMaxWidth().clickable { model.filter(source = s.uid) }.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().combinedClickable(onClick = { model.filter(source = s.uid) }, onLongClick = { editing = s })
+                        .padding(start = CurodavSpacing.Lg, top = CurodavSpacing.Sm, bottom = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(s.title, fontWeight = if ((unread[s.uid] ?: 0) > 0) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val note = when { s.failures > 2 -> "Not answering: ${s.last_error}"; else -> "Importance: ${s.importance}" }
                             Text(note, style = MaterialTheme.typography.bodySmall, color = if (s.failures > 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text("${unread[s.uid] ?: 0}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton({ editing = s }) { Icon(Icons.Filled.MoreVert, "Edit ${s.title}") }
                     }
                 }
             }
         }
     }
+    editing?.let { s -> SourceSheet(s.takeIf { it.uid.isNotEmpty() }, keywordsOf(state), working, model) { editing = null } }
 }
 
+/** Every keyword of the feeds and links, for the sheets' quick choices. */
+private fun keywordsOf(state: FeedsState): List<String> =
+    (state.kept.sources.map { it.keyword } + state.kept.links.flatMap { it.keywords }).filter { it.isNotBlank() }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LinksTab(state: FeedsState, model: FeedsViewModel) {
+private fun LinksTab(state: FeedsState, working: Boolean, model: FeedsViewModel) {
     val context = LocalContext.current
-    Scaffold(topBar = { CurodavTopBar("Links") { IconButton({ model.push(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") } } }, contentWindowInsets = WindowInsets(0)) { pad ->
-        if (state.kept.links.isEmpty()) CurodavEmpty("No saved links. Share a page from the browser to Curodav Feeds, or save it in the Feeds folder on the web.", Modifier.padding(pad).fillMaxSize())
+    var editing by remember { mutableStateOf<SavedLink?>(null) }
+    Scaffold(topBar = { CurodavTopBar("Links") {
+        IconButton({ editing = SavedLink("") }) { Icon(Icons.Filled.Add, "Save a link") }
+        IconButton({ model.push(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") }
+    } }, contentWindowInsets = WindowInsets(0)) { pad ->
+        if (state.kept.links.isEmpty()) CurodavEmpty("No saved links. Tap + to save one, or share a page from the browser to Curodav Feeds.", Modifier.padding(pad).fillMaxSize())
         else LazyColumn(Modifier.padding(pad).fillMaxSize()) {
             items(state.kept.links, key = { it.uid }) { l ->
-                Column(Modifier.fillMaxWidth().clickable { openPage(context, l.url) }.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm)) {
+                Row(Modifier.fillMaxWidth().combinedClickable(onClick = { openPage(context, l.url) }, onLongClick = { editing = l }), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(start = CurodavSpacing.Lg, top = CurodavSpacing.Sm, bottom = CurodavSpacing.Sm)) {
                     Text(if (l.keywords.isEmpty()) l.title.ifBlank { l.url } else l.keywords.first() + " - " + l.title.ifBlank { l.url }, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (l.summary.isNotBlank()) Text(l.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOf(android.net.Uri.parse(l.url).host.orEmpty(), l.keywords.drop(1).joinToString(", ")).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton({ editing = l }) { Icon(Icons.Filled.MoreVert, "Edit ${l.title.ifBlank { l.url }}") }
                 }
                 HorizontalDivider()
             }
         }
     }
+    editing?.let { l -> LinkSheet(l.takeIf { it.uid.isNotEmpty() }, keywordsOf(state), working, model) { editing = null } }
 }
 
 fun openPage(context: android.content.Context, url: String) {

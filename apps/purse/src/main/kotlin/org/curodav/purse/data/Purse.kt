@@ -27,13 +27,11 @@ import org.curodav.sdk.ApiException
 import org.curodav.sdk.ConnectionStore
 import org.curodav.sdk.CurodavClient
 import org.curodav.sdk.Money
-import org.curodav.sdk.ScheduledMoney
 import org.curodav.sdk.addMoney
 import org.curodav.sdk.changeMoney
 import org.curodav.sdk.deleteMoney
 import org.curodav.sdk.money
 import org.curodav.sdk.moneyOverview
-import org.curodav.sdk.postScheduled
 
 data class PurseState(val kept: Kept = Kept(), val ops: List<Op> = emptyList(), val syncing: Boolean = false, val offline: Boolean = false) {
     val items get() = Ledger.items(kept.items, ops)
@@ -131,13 +129,6 @@ class Purse private constructor(private val context: Context) {
                 ops { now -> now.map { if (it.id == op.id) it.copy(problem = reason(e)) else it } }
             }
         }
-    }
-
-    suspend fun post(row: ScheduledMoney) {
-        val connection = ConnectionStore(context).load() ?: return
-        val client = CurodavClient(connection)
-        try { network.withLock { client.postScheduled(row) } } finally { client.close() }
-        sync()
     }
 
     fun clear() {

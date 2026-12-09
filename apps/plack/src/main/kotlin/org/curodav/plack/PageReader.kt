@@ -1,5 +1,10 @@
 package org.curodav.plack
 
+import org.curodav.design.ReaderWindow
+import org.curodav.design.ReaderTop
+import org.curodav.design.ReaderBottom
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavChoices
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -283,10 +288,10 @@ fun PageReader(host: ReaderHost) {
     // The page offered is the file's own page number; the printed one can be typed over it.
     if (citing) CiteSheet(host.citation, "", page = "${current + 1}", chapter = "", onDismiss = { citing = false }) { citing = false; host.say("Citation copied") }
     when (sheet) {
-        PageSheet.Mode -> ReaderSheet("Reading mode", { sheet = null }) { Choices("For this series", MODES, mode) { prefs.value = p.copy(modes = p.modes + (modeKey to it)); sheet = null } }
-        PageSheet.Scale -> ReaderSheet("Page size", { sheet = null }) { Choices("Each page", SCALES, p.scale) { prefs.value = p.copy(scale = it); sheet = null } }
-        PageSheet.Settings -> ReaderSheet("Reader", { sheet = null }) {
-            Choices("Background", listOf("black" to "Black", "gray" to "Gray", "white" to "White"), p.background) { prefs.value = p.copy(background = it) }
+        PageSheet.Mode -> CurodavSheet("Reading mode", { sheet = null }) { CurodavChoices("For this series", MODES, mode) { prefs.value = p.copy(modes = p.modes + (modeKey to it)); sheet = null } }
+        PageSheet.Scale -> CurodavSheet("Page size", { sheet = null }) { CurodavChoices("Each page", SCALES, p.scale) { prefs.value = p.copy(scale = it); sheet = null } }
+        PageSheet.Settings -> CurodavSheet("Reader", { sheet = null }) {
+            CurodavChoices("Background", listOf("black" to "Black", "gray" to "Gray", "white" to "White"), p.background) { prefs.value = p.copy(background = it) }
             CurodavSwitchRow("Page number", p.pageNumber, { prefs.value = p.copy(pageNumber = it) })
             CurodavMoreOptions {
                 CurodavSwitchRow("Cut borders", p.crop, { prefs.value = p.copy(crop = it) })

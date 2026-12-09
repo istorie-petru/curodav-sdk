@@ -14,7 +14,13 @@ import org.curodav.sdk.ApiException
 import org.curodav.sdk.Connection
 import org.curodav.sdk.ConnectionStore
 import org.curodav.sdk.CurodavClient
+import org.curodav.sdk.addFeedSource
+import org.curodav.sdk.changeFeedSource
+import org.curodav.sdk.changeLink
+import org.curodav.sdk.deleteFeedSource
+import org.curodav.sdk.deleteLink
 import org.curodav.sdk.feedSources
+import org.curodav.sdk.saveLink
 
 enum class Tab { Articles, Feeds, Links }
 enum class Show { Unread, Starred, All }
@@ -28,7 +34,9 @@ sealed interface Screen {
 
 data class Shell(val connection: Connection? = null, val tab: Tab = Tab.Articles, val screens: List<Screen> = emptyList(), val show: Show = Show.Unread,
                  /** Only the articles of this source, or of this keyword group when `group` is set. */
-                 val source: String = "", val group: String = "", val query: String = "", val connecting: Boolean = false, val message: String? = null)
+                 val source: String = "", val group: String = "", val query: String = "", val connecting: Boolean = false, val message: String? = null,
+                 /** A source or link change is on its way to the server. */
+                 val working: Boolean = false)
 
 class FeedsViewModel(app: Application) : AndroidViewModel(app) {
     private val connections = ConnectionStore(app)
@@ -119,6 +127,48 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
+    /** Follows a feed, or the feed a page points to. */
+    fun addSource(address: String, keyword: String, importance: String, done: () -> Unit) =
+        change("Following", done) { it.addFeedSource(address.trim(), keyword.trim(), importance) }
+
+    fun changeSource(uid: String, title: String, keyword: String, importance: String, done: () -> Unit) =
+        change("Saved", done) { it.changeFeedSource(uid, title.trim(), keyword.trim(), importance) }
+
+    fun deleteSource(uid: String, done: () -> Unit) = change("No longer followed", done) {
+        it.deleteFeedSource(uid)
+        if (_shell.value.source == uid) _shell.update { s -> s.copy(source = "") }
+    }
+
+    /** A new link; without the server only its address waits on the phone, like a shared page. */
+    fun addLink(address: String, title: String, keywords: List<String>, note: String, done: () -> Unit) =
+        change("Saved", done, offline = { store.share(address.trim()); done(); say("Saved on this phone, sent when the server answers") }) {
+            it.saveLink(address.trim(), title.trim(), keywords, note.trim())
+        }
+
+    fun changeLink(uid: String, address: String, title: String, keywords: List<String>, note: String, done: () -> Unit) =
+        change("Saved", done) { it.changeLink(uid, address.trim(), title.trim(), keywords, note.trim()) }
+
+    fun deleteLink(uid: String, done: () -> Unit) = change("Deleted", done) { it.deleteLink(uid) }
+
+    /** One change to sources or links: it needs the server, and the lists are read again after it. */
+    private fun change(said: String, done: () -> Unit, offline: (() -> Unit)? = null, run: suspend (CurodavClient) -> Unit) {
+        val c = connections.load() ?: return
+        if (_shell.value.working) return
+        _shell.update { it.copy(working = true) }
+        viewModelScope.launch {
+            val client = CurodavClient(c)
+            try {
+                run(client)
+                done()
+                say(said)
+                store.sync(client)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (e is IOException && offline != null) offline() else say(if (e is IOException) "Changing feeds and links needs the server" else explain(e))
+            } finally { client.close(); _shell.update { it.copy(working = false) } }
+        }
+    }
+
     fun disconnect() { DigestWorker.stop(getApplication()); connections.clear(); store.clear(); _shell.value = Shell() }
     fun tab(tab: Tab) = _shell.update { it.copy(tab = tab, screens = emptyList()) }
     fun show(show: Show) = _shell.update { it.copy(show = show) }
@@ -133,8 +183,12 @@ class FeedsViewModel(app: Application) : AndroidViewModel(app) {
     private fun explain(e: Exception): String = when {
         e is ApiException && e.status == 401 -> "The server did not accept the token"
         e is ApiException && e.status == 403 -> "This token is not for Feeds: make a new code in Curodav, Settings, Connections"
+        e is ApiException && e.status in setOf(409, 422) -> serverSays(e.message.orEmpty()) ?: "The server refused that"
         e is ApiException && e.status == 404 -> "The server is older than the app"
         e is IOException -> "The server cannot be reached"
         else -> e.message ?: "Something went wrong"
     }
 }
+
+/** The sentence in a refusal's `{"detail": {"message": …}}`. */
+internal fun serverSays(body: String): String? = Regex("\"message\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").find(body)?.groupValues?.get(1)?.replace("\\\"", "\"")

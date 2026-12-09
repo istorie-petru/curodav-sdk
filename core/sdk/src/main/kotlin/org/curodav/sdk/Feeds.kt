@@ -1,6 +1,7 @@
 package org.curodav.sdk
 
 import io.ktor.client.call.body
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
@@ -9,10 +10,12 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
-/** A followed site. Sources are made and edited on the web; the app only reads them. `importance` is high, medium or low. */
+/** A followed site, made on the web or in the Feeds app. `importance` is high, medium or low. */
 @Serializable
 data class FeedSource(
     val uid: String, val url: String = "", val site_url: String = "", val title: String = "", val keyword: String = "", val importance: String = "medium",
@@ -62,8 +65,41 @@ suspend fun CurodavClient.markFeedsRead(source: String = "") {
 suspend fun CurodavClient.savedLinks(): List<SavedLink> = check(http.get(url("links")) { authorize(this) }).body<LinkList>().items
 
 /** Saves an address; the server takes the page's title and first lines when none is given. */
-suspend fun CurodavClient.saveLink(address: String, title: String = ""): SavedLink =
+suspend fun CurodavClient.saveLink(address: String, title: String = "", keywords: List<String>? = null, note: String? = null): SavedLink =
     check(http.post(url("links")) {
         authorize(this); contentType(ContentType.Application.Json)
-        setBody(buildJsonObject { put("url", address); if (title.isNotEmpty()) put("title", title) }.toString())
+        setBody(linkBody(address, title, keywords, note))
     }).body()
+
+/** Changes what is given and keeps the rest. */
+suspend fun CurodavClient.changeLink(uid: String, address: String? = null, title: String? = null, keywords: List<String>? = null, note: String? = null): SavedLink =
+    check(http.patch(url("links/$uid")) {
+        authorize(this); contentType(ContentType.Application.Json)
+        setBody(buildJsonObject {
+            address?.let { put("url", it) }; title?.let { put("title", it) }; note?.let { put("note", it) }
+            keywords?.let { k -> putJsonArray("keywords") { k.forEach { add(it) } } }
+        }.toString())
+    }).body()
+
+suspend fun CurodavClient.deleteLink(uid: String) { check(http.delete(url("links/$uid")) { authorize(this) }) }
+
+private fun linkBody(address: String, title: String, keywords: List<String>?, note: String?): String = buildJsonObject {
+    put("url", address); if (title.isNotEmpty()) put("title", title); note?.let { put("note", it) }
+    keywords?.let { k -> putJsonArray("keywords") { k.forEach { add(it) } } }
+}.toString()
+
+/** Follows a feed, or the feed a page points to; the server answers 409 when it is already followed and 422 when no feed is found. */
+suspend fun CurodavClient.addFeedSource(address: String, keyword: String = "", importance: String = "medium", title: String = ""): FeedSource =
+    check(http.post(url("feeds")) {
+        authorize(this); contentType(ContentType.Application.Json)
+        setBody(buildJsonObject { put("url", address); put("keyword", keyword); put("importance", importance); if (title.isNotBlank()) put("title", title) }.toString())
+    }).body()
+
+suspend fun CurodavClient.changeFeedSource(uid: String, title: String? = null, keyword: String? = null, importance: String? = null): FeedSource =
+    check(http.patch(url("feeds/$uid")) {
+        authorize(this); contentType(ContentType.Application.Json)
+        setBody(buildJsonObject { title?.let { put("title", it) }; keyword?.let { put("keyword", it) }; importance?.let { put("importance", it) } }.toString())
+    }).body()
+
+/** Stops following; starred articles stay. */
+suspend fun CurodavClient.deleteFeedSource(uid: String) { check(http.delete(url("feeds/$uid")) { authorize(this) }) }

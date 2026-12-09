@@ -1,6 +1,7 @@
 /** What the tab pages share: the one row at the top, headings, covers in a row and the status of an entry. */
 package org.curodav.plack
 
+import org.curodav.design.CurodavSearchBar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,8 +65,7 @@ fun SearchRow(query: String, change: (String) -> Unit, hint: String, close: () -
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = Side, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextField(query, change, Modifier.weight(1f).focusRequester(focus), singleLine = true, placeholder = { Text(hint) }, shape = CircleShape,
-            colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+        CurodavSearchBar(query, change, hint, Modifier.weight(1f), focus = focus)
         IconButton(close) { Icon(Icons.Filled.Close, "Close search") }
     }
 }

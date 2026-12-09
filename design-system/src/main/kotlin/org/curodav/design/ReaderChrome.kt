@@ -1,4 +1,6 @@
-package org.curodav.plack
+package org.curodav.design
+
+/* The frame every reader shares (Plack books and comics, Pineart pictures): full screen, the screen kept on, page brightness and volume-key turning, and the bars that fade in on a tap. */
 
 import android.app.Activity
 import android.view.WindowManager
@@ -44,8 +46,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import org.curodav.design.CurodavSpacing
-import org.curodav.design.ReaderColors
 
 /** The volume keys turn pages while a reader asks for them. */
 object ReaderKeys { var turn: ((forward: Boolean) -> Unit)? = null }
@@ -108,27 +108,5 @@ fun BoxScope.ReaderBottom(visible: Boolean, content: @Composable ColumnScope.() 
         CompositionLocalProvider(LocalContentColor provides ReaderColors.onScrim) {
             Column(Modifier.fillMaxWidth().background(ReaderColors.scrim).navigationBarsPadding().padding(horizontal = CurodavSpacing.Md, vertical = CurodavSpacing.Xs), content = content)
         }
-    }
-}
-
-/** A sheet of settings that scrolls. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ReaderSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Xl).padding(bottom = CurodavSpacing.Xl)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = CurodavSpacing.Md))
-            content()
-        }
-    }
-}
-
-/** One labelled set of choices, wrapping so that all are in sight. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun <T> Choices(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = CurodavSpacing.Sm))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-        options.forEach { (value, name) -> FilterChip(value == selected, { onSelect(value) }, { Text(name) }) }
     }
 }

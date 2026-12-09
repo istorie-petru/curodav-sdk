@@ -8,6 +8,9 @@
         <package android:name="org.curodav.plack" />
         <package android:name="org.curodav.sound" />
         <package android:name="org.curodav.pineart" />
+        <package android:name="org.curodav.purse" />
+        <package android:name="org.curodav.feeds" />
+        <package android:name="org.curodav.captures" />
     </queries>
     <application>
         <receiver android:name="org.curodav.sdk.PairReceiver" android:exported="true" android:permission="org.curodav.permission.PAIR">

@@ -27,16 +27,10 @@ data class Money(
 )
 
 @Serializable
-data class ScheduledMoney(
-    val uid: String, val date: String? = null, val description: String = "", val account_uid: String = "", val to_account_uid: String? = null,
-    val type: String = "expense", val amount: Long = 0, val tags: List<String> = emptyList(), val recurrence: String? = null, val task_title: String = "",
-)
-
-@Serializable
 data class MoneyTag(val name: String, val color: String = "")
 
 @Serializable
-data class MoneyOverview(val currency: String = "", val today: String = "", val accounts: List<MoneyAccount> = emptyList(), val tags: List<MoneyTag> = emptyList(), val scheduled: List<ScheduledMoney> = emptyList())
+data class MoneyOverview(val currency: String = "", val today: String = "", val accounts: List<MoneyAccount> = emptyList(), val tags: List<MoneyTag> = emptyList())
 
 @Serializable
 private data class MoneyPage(val items: List<Money> = emptyList(), val next: Int? = null)
@@ -68,10 +62,3 @@ suspend fun CurodavClient.money(since: String): List<Money> {
 suspend fun CurodavClient.addMoney(m: Money) { check(http.post(url("finance/transactions")) { authorize(this); money(m) }) }
 suspend fun CurodavClient.changeMoney(m: Money) { check(http.put(url("finance/transactions/${m.uid}")) { authorize(this); money(m) }) }
 suspend fun CurodavClient.deleteMoney(uid: String) { check(http.delete(url("finance/transactions/$uid")) { authorize(this) }) }
-
-/** Makes a scheduled payment real; the date seen on it keeps it from being posted twice. */
-suspend fun CurodavClient.postScheduled(row: ScheduledMoney) {
-    check(http.post(url("finance/scheduled/${row.uid}/post")) {
-        authorize(this); contentType(ContentType.Application.Json); setBody(buildJsonObject { put("date", row.date.orEmpty()) }.toString())
-    })
-}

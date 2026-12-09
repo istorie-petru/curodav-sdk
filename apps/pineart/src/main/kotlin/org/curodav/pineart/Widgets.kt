@@ -63,6 +63,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import org.curodav.design.CurodavWidgetTheme
+import org.curodav.design.widgetCorners
 import org.curodav.design.WidgetEmpty
 import org.curodav.design.WidgetStep
 import org.curodav.design.WidgetSizes
@@ -166,12 +167,12 @@ class PictureWidget : GlanceAppWidget() {
 
     @Composable
     private fun Content(context: Context, connected: Boolean, count: Int, shown: Pair<Picture, Bitmap?>?) {
-        val base = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.surfaceVariant).cornerRadius(24.dp)
+        val base = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.surfaceVariant).widgetCorners()
         Box(base.clickable(shown?.let { open(context, it.first.uid) } ?: app(context)), contentAlignment = Alignment.BottomEnd) {
             when {
                 !connected -> WidgetEmpty("Open Curodav Pineart to connect")
                 count == 0 -> WidgetEmpty("No pictures to show")
-                shown?.second != null -> Image(ImageProvider(shown.second!!), shown.first.title.ifBlank { "Picture" }, GlanceModifier.fillMaxSize().cornerRadius(24.dp), contentScale = ContentScale.Crop)
+                shown?.second != null -> Image(ImageProvider(shown.second!!), shown.first.title.ifBlank { "Picture" }, GlanceModifier.fillMaxSize().widgetCorners(), contentScale = ContentScale.Crop)
                 shown != null -> WidgetEmpty(shown.first.title.ifBlank { "This picture needs the server once" })
             }
             if (count > 1 && widgetStep() != WidgetStep.Tiny) Box(GlanceModifier.padding(8.dp).clickable(actionRunCallback<NextPicture>())) {
@@ -203,7 +204,7 @@ class MosaicWidget : GlanceAppWidget() {
 
     @Composable
     private fun Content(context: Context, connected: Boolean, tiles: List<Pair<Picture, Bitmap?>>) {
-        Box(GlanceModifier.fillMaxSize().background(GlanceTheme.colors.surface).cornerRadius(24.dp).padding(6.dp).clickable(app(context))) {
+        Box(GlanceModifier.fillMaxSize().background(GlanceTheme.colors.surface).widgetCorners().padding(6.dp).clickable(app(context))) {
             if (!connected) WidgetEmpty("Open Curodav Pineart to connect")
             else if (tiles.isEmpty()) WidgetEmpty("No pictures yet")
             else {

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -28,9 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -133,24 +129,12 @@ fun LyricsScreen(track: Track?, playing: Playing, state: MusicState, model: Musi
                         Text(track?.title.orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(track?.artist.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    if (track != null) IconButton({ model.favourite(track.path) }) {
+                        Icon(if (track.favourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (track.favourite) "Remove from favourites" else "Add to favourites")
+                    }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) { Words(track, playing, state, model) }
-                var dragged by remember { mutableFloatStateOf(-1f) }
-                val length = playing.duration.coerceAtLeast(1)
-                SeekBar(if (dragged >= 0) dragged else (playing.position.toFloat() / length).coerceIn(0f, 1f), { dragged = it },
-                    { model.player.seek((it * length).toLong()); dragged = -1f }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Xl))
-                // The ends take equal room, so play stays in the middle whatever sits beside it.
-                Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.weight(1f))
-                    FilledIconButton(onClick = model.player::toggle, modifier = Modifier.size(64.dp)) {
-                        Icon(if (playing.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing.playing) "Pause" else "Play", Modifier.size(32.dp))
-                    }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                        if (track != null) IconButton({ model.favourite(track.path) }) {
-                            Icon(if (track.favourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (track.favourite) "Remove from favourites" else "Add to favourites")
-                        }
-                    }
-                }
+                NowPlayingControls(playing, model, Modifier.padding(bottom = CurodavSpacing.Md))
             }
         }
     }

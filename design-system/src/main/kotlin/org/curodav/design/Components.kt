@@ -1,5 +1,9 @@
 package org.curodav.design
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +79,19 @@ fun CurodavTabTopBar(title: String, scrollBehavior: androidx.compose.material3.T
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         actions = actions, scrollBehavior = scrollBehavior,
+    )
+}
+
+/** The big title at the top of a page in Sound and Pineart (a library, a board, a playlist): bold, one line, an optional
+ *  back arrow and actions, on the page's own background. Pushed settings-like screens use CurodavTopBar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CurodavPageTitle(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    TopAppBar(
+        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
+        navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+        actions = actions,
+        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
     )
 }
 
@@ -229,7 +246,7 @@ fun kindColors(kind: Kind): Pair<androidx.compose.ui.graphics.Color, androidx.co
     }
 }
 
-/** A cover in a wall or a row: the picture (or the title on a tonal card while there is none), a progress line and the title. */
+/** A cover in a wall or a row: the picture (or a drawn cover with the title while there is none), a progress line and the title. */
 @Composable
 fun CurodavCover(title: String, modifier: Modifier = Modifier, subtitle: String = "", progress: Float? = null, ratio: Float = 2f / 3f,
                  onClick: () -> Unit, caption: Boolean = true, picture: (@Composable () -> Unit)? = null,
@@ -237,13 +254,30 @@ fun CurodavCover(title: String, modifier: Modifier = Modifier, subtitle: String 
     Column(modifier.curodavPress(onClick = onClick).semantics(mergeDescendants = true) { contentDescription = listOf(title, subtitle).filter { it.isNotEmpty() }.joinToString(", ") },
         verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
         Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-            if (placeholder != null) placeholder() else Text(title, Modifier.padding(CurodavSpacing.Sm), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
-                textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis)
+            if (placeholder != null) placeholder() else CurodavDrawnCover(title, subtitle)
             picture?.invoke()
             if (progress != null) LinearProgressIndicator({ progress }, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
         }
         if (caption) Text(title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Dark enough for white words; the same title always gets the same one. */
+private val Cloths = listOf(Color(0xFF7A3B2E), Color(0xFF3F4A7A), Color(0xFF2F5F6F), Color(0xFF4F6742), Color(0xFF6A4A6F), Color(0xFF7A5A24), Color(0xFF45505A))
+
+/** The cover of something without a picture: a cloth with a spine, its title and who made it. */
+@Composable
+fun CurodavDrawnCover(title: String, byline: String = "") {
+    val cloth = Cloths[Math.floorMod(title.hashCode(), Cloths.size)]
+    BoxWithConstraints(Modifier.fillMaxSize().background(cloth)) {
+        val small = maxWidth < 72.dp
+        Box(Modifier.fillMaxHeight().width(if (small) 4.dp else 8.dp).background(Color.Black.copy(alpha = 0.25f)))
+        Column(Modifier.fillMaxSize().padding(start = if (small) 8.dp else 18.dp, end = if (small) 4.dp else 10.dp, top = if (small) 6.dp else 14.dp, bottom = if (small) 4.dp else 10.dp),
+            verticalArrangement = Arrangement.SpaceBetween) {
+            Text(title, color = Color.White, style = if (small) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleSmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            if (!small && byline.isNotEmpty()) Text(byline, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

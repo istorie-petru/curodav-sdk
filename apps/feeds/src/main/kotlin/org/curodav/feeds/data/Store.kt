@@ -71,6 +71,8 @@ class FeedsStore private constructor(context: Context) {
         val part = File(file.path + ".part")
         part.writeText(json.encodeToString(Kept.serializer(), data))
         part.renameTo(file)
+        // Every change, read here or on the server, is drawn again on the home screen.
+        org.curodav.feeds.FeedsWidget.refresh(app)
     }
 
     fun clear() { file.delete(); _state.value = FeedsState() }

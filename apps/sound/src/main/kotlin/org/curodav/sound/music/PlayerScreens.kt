@@ -1,5 +1,6 @@
 package org.curodav.sound.music
 
+import org.curodav.design.CurodavSheet
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.activity.compose.BackHandler
@@ -120,7 +121,6 @@ import org.curodav.design.CurodavLoading
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavSwitchRow
 import org.curodav.design.rememberCurodavAlerts
-import org.curodav.sound.ReaderSheet
 import org.curodav.sdk.Track
 
 /** A swipe to the side changes song; the content follows the finger and springs back. */
@@ -207,26 +207,7 @@ fun PlayerScreen(playing: Playing, state: MusicState, model: MusicViewModel, clo
                             }
                         }
                     }
-                    var dragged by remember { mutableFloatStateOf(-1f) }
-                    val length = playing.duration.coerceAtLeast(1)
-                    Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Lg), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                        val at = if (dragged >= 0) (dragged * length).toLong() else playing.position
-                        Text(Music.clock(at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        SeekBar(if (dragged >= 0) dragged else (playing.position.toFloat() / length).coerceIn(0f, 1f), { dragged = it },
-                            { model.player.seek((it * length).toLong()); dragged = -1f }, Modifier.weight(1f))
-                        Text(Music.clock(playing.duration), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = model.player::repeat) {
-                            Icon(if (playing.repeat == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat",
-                                tint = if (playing.repeat != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = model.player::previous) { Icon(Icons.Filled.SkipPrevious, "Previous", Modifier.size(32.dp)) }
-                        FilledIconButton(onClick = model.player::toggle, modifier = Modifier.size(76.dp)) { Icon(if (playing.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing.playing) "Pause" else "Play", Modifier.size(36.dp)) }
-                        IconButton(onClick = model.player::next) { Icon(Icons.Filled.SkipNext, "Next", Modifier.size(32.dp)) }
-                        IconButton(onClick = model.player::shuffle) { Icon(Icons.Filled.Shuffle, "Shuffle", tint = if (playing.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
+                    NowPlayingControls(playing, model)
                     Row(Modifier.fillMaxWidth().padding(top = CurodavSpacing.Xl, bottom = CurodavSpacing.Xl + CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md, Alignment.CenterHorizontally)) {
                         IconButton({ panel = Panel.Queue }) { Icon(Icons.AutoMirrored.Filled.QueueMusic, "Queue") }
                         IconButton({ panel = Panel.Lyrics }) { Icon(Icons.Outlined.Lyrics, "Lyrics") }
@@ -292,6 +273,34 @@ private fun Covers(playing: Playing, byPath: Map<String, Track>, model: MusicVie
         at(playing.before, -1)
         at(playing.after, 1)
         at(playing.index, 0)
+    }
+}
+
+/** Time, seek bar and the five transport buttons: the one set of controls of the player and the lyrics screen. */
+@UnstableApi
+@Composable
+fun NowPlayingControls(playing: Playing, model: MusicViewModel, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        var dragged by remember { mutableFloatStateOf(-1f) }
+        val length = playing.duration.coerceAtLeast(1)
+        Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Lg), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+            val at = if (dragged >= 0) (dragged * length).toLong() else playing.position
+            Text(Music.clock(at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SeekBar(if (dragged >= 0) dragged else (playing.position.toFloat() / length).coerceIn(0f, 1f), { dragged = it },
+                { model.player.seek((it * length).toLong()); dragged = -1f }, Modifier.weight(1f))
+            Text(Music.clock(playing.duration), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = model.player::repeat) {
+                Icon(if (playing.repeat == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Repeat",
+                    tint = if (playing.repeat != Player.REPEAT_MODE_OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            IconButton(onClick = model.player::previous) { Icon(Icons.Filled.SkipPrevious, "Previous", Modifier.size(32.dp)) }
+            FilledIconButton(onClick = model.player::toggle, modifier = Modifier.size(76.dp)) { Icon(if (playing.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing.playing) "Pause" else "Play", Modifier.size(36.dp)) }
+            IconButton(onClick = model.player::next) { Icon(Icons.Filled.SkipNext, "Next", Modifier.size(32.dp)) }
+            IconButton(onClick = model.player::shuffle) { Icon(Icons.Filled.Shuffle, "Shuffle", tint = if (playing.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
     }
 }
 
@@ -409,7 +418,7 @@ fun SleepSheet(onDismiss: () -> Unit) {
         PlaybackService.sleepAt = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0
         at = PlaybackService.sleepAt; after = PlaybackService.sleepAfterTrack; chosen = minutes; now = System.currentTimeMillis()
     }
-    ReaderSheet("Sleep timer", onDismiss) {
+    CurodavSheet("Sleep timer", onDismiss) {
         val status = when { at > now -> "Stops in ${Music.clock(at - now + 999)}"; after -> "Stops after this song"; else -> "Off" }
         Text(status, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
         listOf(0 to "Off", 15 to "15 minutes", 30 to "30 minutes", 45 to "45 minutes", 60 to "1 hour", -1 to "End of this song").forEach { (minutes, name) ->

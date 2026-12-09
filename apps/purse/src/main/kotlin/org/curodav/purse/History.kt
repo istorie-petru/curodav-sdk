@@ -1,6 +1,7 @@
 /** Every entry of the last year, day by day, with a search and the kinds. */
 package org.curodav.purse
 
+import org.curodav.design.CurodavSearchBar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,10 +68,7 @@ fun HistoryTab(state: PurseState, model: PurseViewModel) {
     }
     val days = remember(found) { found.groupBy { it.date }.toList() }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), singleLine = true,
-            placeholder = { Text("Search notes, tags, amounts") }, shape = CircleShape, leadingIcon = { Icon(Icons.Filled.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Filled.Close, "Clear") } },
-            colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+        CurodavSearchBar(query, { query = it }, "Search notes, tags, amounts", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
             listOf("" to "All", "expense" to "Spent", "income" to "Income", "transfer" to "Transfers").forEach { (key, name) -> FilterChip(type == key, { type = key }, { Text(name) }) }
             if (accounts.size > 1) accounts.forEach { a -> FilterChip(account == a.uid, { account = if (account == a.uid) "" else a.uid }, { Text(a.short) }) }

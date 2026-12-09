@@ -1,5 +1,6 @@
 package org.curodav.plack
 
+import org.curodav.design.CurodavSheet
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.Icons
@@ -26,7 +27,7 @@ fun LookupSheet(words: String, sources: List<Lookup>, onDismiss: () -> Unit) {
         value = runCatching { client!!.define(words, java.util.Locale.getDefault().language) }
             .getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; Definition() }
     }
-    ReaderSheet("Look up “${words.take(40)}”", onDismiss) {
+    CurodavSheet("Look up “${words.take(40)}”", onDismiss) {
         val answer = found
         if (answer == null) CircularProgressIndicator()
         else {

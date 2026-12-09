@@ -16,6 +16,7 @@ glance-appwidget = { module = "androidx.glance:glance-appwidget", version = "1.1
 glance-material3 = { module = "androidx.glance:glance-material3", version = "1.1.1" }
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version = "1.6.1" }
 media3-session = { module = "androidx.media3:media3-session", version = "1.6.1" }
+media3-ui = { module = "androidx.media3:media3-ui", version = "1.6.1" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version = "3.1.0" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version = "3.1.0" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }

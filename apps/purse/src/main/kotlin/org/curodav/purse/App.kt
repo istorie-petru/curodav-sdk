@@ -75,11 +75,11 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
             }
         },
     ) { pad ->
-        CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()::class.simpleName}" },
+        CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(shell.tab.ordinal, Tab.entries.size, root) { model.tab(Tab.entries[it]) },
             order = { it.first.ordinal }) { (tab, screens) ->
             val screen = screens.lastOrNull()
-            saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:${screen::class.simpleName}") {
+            saved.SaveableStateProvider(if (screen == null) tab.name else screenKey(screens)) {
                 when (screen) {
                     null -> when (tab) {
                         Tab.Home -> HomeTab(state, model)

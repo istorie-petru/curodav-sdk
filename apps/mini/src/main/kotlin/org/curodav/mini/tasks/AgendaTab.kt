@@ -107,8 +107,24 @@ fun TaskRow(t: TaskItem, model: TasksViewModel, showDate: Boolean = true, traili
             Text(t.title, maxLines = 2, overflow = TextOverflow.Ellipsis, textDecoration = if (t.finished) TextDecoration.LineThrough else null,
                 color = if (t.finished) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
             val due = if (showDate) Dates.moment(t.due_at) else Dates.time(t.due_at)?.let(Dates::clock).orEmpty()
-            val line = listOf(if (overdue) "$due, overdue" else due, t.tags.joinToString(" ") { "#$it" }, if (t.recurring) "repeats" else "").filter { it.isNotBlank() }.joinToString(" · ")
-            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            // The date and the tags are their own buttons: one tap changes them without opening the task.
+            val editable = trailing == null && !t.finished
+            var dating by remember(t.uid) { mutableStateOf(false) }
+            var tagging by remember(t.uid) { mutableStateOf(false) }
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            @Composable
+            fun part(text: String, color: androidx.compose.ui.graphics.Color, click: (() -> Unit)?) = Text(text,
+                (if (click != null && editable) Modifier.clickable(onClick = click) else Modifier).padding(vertical = CurodavSpacing.Xs), style = MaterialTheme.typography.bodySmall, color = color)
+            Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
+                val dated = if (overdue) "$due, overdue" else due
+                if (dated.isNotBlank()) part(dated, if (overdue) MaterialTheme.colorScheme.error else quiet, { dating = true })
+                else if (editable && showDate) part("+ date", quiet, { dating = true })
+                if (t.tags.isNotEmpty()) part(t.tags.joinToString(" ") { "#$it" }, quiet, { tagging = true })
+                else if (editable) part("+ tag", quiet, { tagging = true })
+                if (t.recurring) part("repeats", quiet, null)
+            }
+            if (dating) CurodavDateDialog(Dates.date(t.due_at) ?: today, { model.setDue(t, it) }, { dating = false })
+            if (tagging) { val state by model.state.collectAsState(); TagSheet(t, state.data.spaces, model) { tagging = false } }
         }
         trailing?.invoke()
     }
@@ -149,7 +165,7 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
     }
     LaunchedEffect(day, view) { model.look(day) }
     Scaffold(topBar = {
-        HeaderRow({
+        HeaderRow(title, {
             if (day != today) IconButton({ go(today) }) { Icon(Icons.Filled.Today, "Go to today") }
             IconButton({ picking = true }) { Icon(Icons.Filled.DateRange, "Go to a date") }
         }) {
@@ -160,8 +176,6 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
     }, floatingActionButton = { NewButton(model) }) { pad ->
         PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            // Today's list names its own days; elsewhere the month or the day in view is said here.
-            if (title != "Today") Text(title, Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Xs), style = MaterialTheme.typography.titleMedium)
             val events = state.events
             val tasks = state.tasks
             when (view) {

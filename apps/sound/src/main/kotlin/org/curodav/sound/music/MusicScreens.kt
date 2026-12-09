@@ -1,5 +1,7 @@
 package org.curodav.sound.music
 
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavChoices
 import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.WindowInsets
@@ -83,9 +85,7 @@ import org.curodav.design.CurodavSwitchRow
 import org.curodav.design.CurodavTabTopBar
 import org.curodav.design.CurodavTopBar
 import org.curodav.design.curodavPress
-import org.curodav.sound.Choices
 import org.curodav.sound.LocalCovers
-import org.curodav.sound.ReaderSheet
 import org.curodav.sdk.Playlist
 import org.curodav.sdk.Rules
 import org.curodav.sdk.Track
@@ -139,7 +139,7 @@ fun AddToPlaylist(model: MusicViewModel, paths: List<String>, onDismiss: () -> U
     val playlists = state.playlists.items.filter { it.rules == null }
     val byPath = remember(state.tracks) { state.tracks.associateBy { it.path } }
     if (naming) NameDialog("New playlist", "", onDismiss) { model.create(it, paths); onDismiss() }
-    else ReaderSheet("Add to playlist", onDismiss) {
+    else CurodavSheet("Add to playlist", onDismiss) {
         (listOf<Playlist?>(null) + playlists).chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
                 row.forEach { p ->
@@ -177,14 +177,14 @@ fun RulesSheet(title: String, name: String, rules: Rules, onDismiss: () -> Unit,
     var plays by remember { mutableStateOf(rules.min_plays?.toString().orEmpty()) }
     var days by remember { mutableStateOf(rules.added_days?.toString().orEmpty()) }
     var order by remember { mutableStateOf(rules.order ?: "recently_added") }
-    ReaderSheet(title, onDismiss) {
+    CurodavSheet(title, onDismiss) {
         listOf<Triple<String, String, (String) -> Unit>>(Triple("Name", called) { called = it }, Triple("Artist contains", artist) { artist = it }, Triple("Genre contains", genre) { genre = it },
             Triple("From year", from) { from = it.filter(Char::isDigit) }, Triple("To year", to) { to = it.filter(Char::isDigit) }, Triple("Played at least (times)", plays) { plays = it.filter(Char::isDigit) },
             Triple("Added in the last (days)", days) { days = it.filter(Char::isDigit) }).forEach { (label, value, set) ->
             OutlinedTextField(value, set, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
         CurodavSwitchRow("Favourites only", favourite, { favourite = it })
-        Choices("Order", listOf("recently_added" to "Newest", "most_played" to "Most played", "title" to "Title", "year" to "Year", "random" to "Shuffled daily"), order) { order = it }
+        CurodavChoices("Order", listOf("recently_added" to "Newest", "most_played" to "Most played", "title" to "Title", "year" to "Year", "random" to "Shuffled daily"), order) { order = it }
         CurodavButton("Save", {
             onSave(called.trim(), Rules(artist.trim().ifEmpty { null }, genre.trim().ifEmpty { null }, from.toIntOrNull(), to.toIntOrNull(), favourite.takeIf { it },
                 plays.toIntOrNull(), days.toIntOrNull(), order))

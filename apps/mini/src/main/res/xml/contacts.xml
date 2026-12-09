@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Curodav account in Contacts apps: read only (no edit schema), so they show its contacts but never save new ones into it. -->
+<ContactsAccountType xmlns:android="http://schemas.android.com/apk/res/android" />

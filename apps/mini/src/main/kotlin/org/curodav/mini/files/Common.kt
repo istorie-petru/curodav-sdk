@@ -37,11 +37,23 @@ import org.curodav.design.Kind
 import org.curodav.design.TonalIcon
 import org.curodav.design.kindColors
 import org.curodav.sdk.FileItem
+import org.curodav.mini.notes.data.Paths
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.LocalLibrary
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.runtime.staticCompositionLocalOf
 
 internal fun ext(item: FileItem) = item.name.substringAfterLast('.', "").lowercase()
 internal fun isImage(item: FileItem) = !item.isFolder && ext(item) in FilesViewModel.IMAGES
 
+/** A collection or a folder straight inside Home: drawn as on the Explore tiles. */
+private fun isArea(item: FileItem) = item.isFolder && item.path.count { it == '/' } == 1 && (item.path.startsWith("Collections/") || item.path.startsWith("Home/"))
+
 internal fun kindOf(item: FileItem): Kind = when {
+    isArea(item) -> areaKind(item.name)
     item.isFolder -> Kind.Folder
     isImage(item) -> Kind.Picture
     ext(item) in setOf("mp3", "flac", "ogg", "opus", "m4a", "wav", "mp4", "mkv", "webm", "mov") -> Kind.Media
@@ -49,7 +61,18 @@ internal fun kindOf(item: FileItem): Kind = when {
     else -> Kind.Other
 }
 
+/** A Markdown file under Collections/Notes: a note, opened in Notes. */
+internal fun isNote(item: FileItem) = !item.isFolder && item.path.startsWith(Paths.ROOT + "/") && ext(item) == "md"
+
+/** Opens a note file in Notes; false when no note of the phone's copy is that file. Given by the shell, which owns both parts. */
+val LocalNoteOpener = staticCompositionLocalOf<(FileItem) -> Boolean> { { false } }
+
+/** How a row names itself: a note by its title, anything else by its file name. */
+internal fun shownName(item: FileItem) = if (isNote(item)) item.name.dropLast(3) else item.name
+
 internal fun iconFor(item: FileItem): ImageVector = when {
+    isNote(item) -> Icons.Filled.EditNote
+    isArea(item) -> areaIcon(item.name)
     item.isFolder -> Icons.Filled.Folder
     isImage(item) -> Icons.Filled.Image
     ext(item) in setOf("mp3", "flac", "ogg", "opus", "m4a", "wav") -> Icons.Filled.AudioFile
@@ -59,6 +82,11 @@ internal fun iconFor(item: FileItem): ImageVector = when {
 }
 
 internal fun areaIcon(name: String): ImageVector = when (name.lowercase()) {
+    "notes" -> Icons.Filled.EditNote
+    "books" -> Icons.Filled.MenuBook
+    "library" -> Icons.Filled.LocalLibrary
+    "photos" -> Icons.Filled.PhotoLibrary
+    "templates" -> Icons.Filled.ContentCopy
     "documents" -> Icons.Filled.Description
     "pictures" -> Icons.Filled.Image
     "music" -> Icons.Filled.MusicNote
@@ -68,8 +96,9 @@ internal fun areaIcon(name: String): ImageVector = when (name.lowercase()) {
 }
 
 internal fun areaKind(name: String): Kind = when (name.lowercase()) {
-    "documents" -> Kind.Document
-    "pictures" -> Kind.Picture
+    "documents", "notes", "templates" -> Kind.Document
+    "pictures", "photos" -> Kind.Picture
+    "books", "library" -> Kind.Other
     "music", "videos" -> Kind.Media
     "downloads" -> Kind.Other
     else -> Kind.Folder
@@ -104,13 +133,16 @@ internal fun FileRow(
     val (selecting, selected, saved) = marks
     val detail = remember(item, marks, settings.showDetails, showFolder) {
         buildList {
-            if (showFolder) add(item.path.substringBeforeLast('/', "").removePrefix("Home").trim('/').ifEmpty { "Home" })
+            val folder = item.path.substringBeforeLast('/', "")
+            if (isNote(item)) add("Note" + (Paths.label(folder)?.let { " in $it" } ?: ""))
+            else if (item.isFolder) Paths.role(item.path)?.let(::add)
+            if (showFolder && !isNote(item)) add(folder.removePrefix("Home").trim('/').ifEmpty { "Home" })
             if (settings.showDetails) { if (!item.isFolder) add(sizeText(item.size)); if (!showFolder && item.modified.length >= 10) add(item.modified.take(10)) }
             if (saved) add("saved on this device")
         }.joinToString(" · ")
     }
     Box {
-        CurodavListRow(item.name, iconFor(item), subtitle = detail, leading = { FileThumb(item, model, selected = selected) },
+        CurodavListRow(shownName(item), iconFor(item), subtitle = detail, leading = { FileThumb(item, model, selected = selected) },
             onClick = { if (selecting) model.toggleSelect(item.path) else onOpen(item) },
             onLongClick = { model.toggleSelect(item.path) })
         if (!selecting) IconButton(onClick = { onMenu(item) }, Modifier.align(Alignment.CenterEnd)) { Icon(Icons.Filled.MoreVert, "Actions for ${item.name}") }

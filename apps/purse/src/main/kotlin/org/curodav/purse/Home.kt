@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -47,7 +46,6 @@ import org.curodav.purse.data.Amounts
 import org.curodav.purse.data.Ledger
 import org.curodav.purse.data.Op
 import org.curodav.purse.data.PurseState
-import org.curodav.sdk.ScheduledMoney
 
 private val day = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 fun shortDay(iso: String?): String = runCatching { LocalDate.parse(iso).format(day) }.getOrDefault("")
@@ -56,7 +54,6 @@ fun shortDay(iso: String?): String = runCatching { LocalDate.parse(iso).format(d
 @Composable
 fun HomeTab(state: PurseState, model: PurseViewModel) {
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
-    var posting by remember { mutableStateOf<ScheduledMoney?>(null) }
     var refused by remember { mutableStateOf<Op?>(null) }
     val shown = YearMonth.parse(month)
     val accounts = state.accounts
@@ -102,26 +99,7 @@ fun HomeTab(state: PurseState, model: PurseViewModel) {
                     Text("${Amounts.text(a.balance)} ${a.currency}", fontWeight = FontWeight.Medium, color = if (a.balance < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                 }
             }
-            val coming = state.kept.overview.scheduled
-            if (coming.isNotEmpty()) item { CurodavSectionHeader("Coming up") }
-            items(coming.take(8), key = { "s-${it.uid}" }) { row ->
-                val currency = accounts.firstOrNull { it.uid == row.account_uid }?.currency.orEmpty()
-                val late = row.date != null && row.date!! < LocalDate.now().toString()
-                Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Xs), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(row.description.ifBlank { row.type.replaceFirstChar { it.uppercase() } }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(listOf(shortDay(row.date).ifEmpty { "No date" }, row.task_title).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                            color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text("${if (row.type == "expense") "-" else if (row.type == "income") "+" else ""}${Amounts.text(row.amount)} $currency")
-                    IconButton({ posting = row }) { Icon(Icons.Filled.CheckCircle, "Post ${row.description}", tint = MaterialTheme.colorScheme.primary) }
-                }
-            }
         }
-    }
-    posting?.let { row ->
-        CurodavConfirmDialog("Post this payment?", "“${row.description.ifBlank { Amounts.text(row.amount) }}” becomes a real transaction dated today.", "Post",
-            onConfirm = { posting = null; model.post(row) }, onDismiss = { posting = null })
     }
     refused?.let { op ->
         CurodavConfirmDialog("Discard this change?", "The server refused it: ${op.problem}. Discarding keeps what the server has.", "Discard", danger = true,

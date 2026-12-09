@@ -43,9 +43,15 @@ data class ContactsState(
     val offline: Boolean = false,
     /** The token was made before contacts existed: the phone must be paired again. */
     val needsPairing: Boolean = false,
+    /** Why the server's contacts could not be read, other than being offline, such as a server without contacts. */
+    val problem: String = "",
     val message: String? = null,
     val contactsOnPhone: Boolean = false,
     val calendarOnPhone: Boolean = false,
+    /** How the last write of Android's contacts went, shown under its switch. */
+    val phoneNote: String = "",
+    /** What the last calendar sync put back from the server or kept on the phone, shown under its switch. */
+    val calendarNote: String = "",
 ) {
     val list: List<ContactItem> by lazy { ContactQueue.overlay(data.items, data.ops) }
     val shown: List<ContactItem> by lazy { ContactQueue.search(list, query) }
@@ -56,7 +62,8 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("settings_phone", android.content.Context.MODE_PRIVATE)
     private var client: CurodavClient? = ConnectionStore(app).load()?.let { CurodavClient(it) }
     private val writing = Mutex()
-    private val _state = MutableStateFlow(ContactsState(file.load(), contactsOnPhone = prefs.getBoolean("contacts", false), calendarOnPhone = prefs.getBoolean("calendar", false)))
+    private val _state = MutableStateFlow(ContactsState(file.load(), contactsOnPhone = prefs.getBoolean("contacts", false), calendarOnPhone = prefs.getBoolean("calendar", false),
+        calendarNote = prefs.getString(PhoneCalendar.NOTE, "").orEmpty()))
     val state = _state.asStateFlow()
     private var events: List<EventItem> = emptyList()
 
@@ -73,8 +80,9 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     fun disconnect() {
         client?.close(); client = null; file.clear()
         val app = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) { runCatching { PhoneContacts.remove(app) }; runCatching { PhoneCalendar.remove(app) } }
+        // The switches go first: the Curodav account is only removed once neither uses it.
         prefs.edit().clear().apply()
+        viewModelScope.launch(Dispatchers.IO) { runCatching { PhoneContacts.remove(app) }; runCatching { PhoneCalendar.remove(app) } }
         _state.value = ContactsState()
     }
 
@@ -133,11 +141,17 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) { send(c) }
                 val read = withContext(Dispatchers.IO) { c.contacts() }
                 keep { it.copy(items = read, read = System.currentTimeMillis()) }
-                _state.update { it.copy(syncing = false, offline = false, needsPairing = false) }
+                _state.update { it.copy(syncing = false, offline = false, needsPairing = false, problem = "") }
                 writePhone(c)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                _state.update { it.copy(syncing = false, offline = e is IOException, needsPairing = e is ApiException && e.status == 403) }
+                val problem = when {
+                    e !is ApiException -> ""
+                    e.status == 403 -> "This phone was paired before contacts existed. Pair it again from Settings, Connections on the web."
+                    e.status == 404 -> "The server has no contacts yet. Update it to Curodav 5.4.0 or newer."
+                    else -> "The server did not send the contacts (${e.status})."
+                }
+                _state.update { it.copy(syncing = false, offline = e is IOException, needsPairing = e is ApiException && e.status == 403, problem = problem) }
             }
         }
     }
@@ -167,16 +181,22 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         if (on && !granted) { _state.update { it.copy(message = "Android did not allow Curodav Mini to write contacts") }; return }
         prefs.edit().putBoolean("contacts", on).apply()
-        _state.update { it.copy(contactsOnPhone = on) }
-        if (on) client?.let { c -> viewModelScope.launch { writePhone(c) } }
-        else viewModelScope.launch(Dispatchers.IO) { runCatching { PhoneContacts.remove(app) } }
+        _state.update { it.copy(contactsOnPhone = on, phoneNote = "") }
+        if (!on) { viewModelScope.launch(Dispatchers.IO) { runCatching { PhoneContacts.remove(app) } }; return }
+        val c = client ?: return
+        val s = _state.value
+        when {
+            s.problem.isNotEmpty() -> _state.update { it.copy(message = it.problem, phoneNote = it.problem) }
+            s.offline && s.data.items.isEmpty() -> _state.update { it.copy(message = "Offline; the contacts go into Android when the server answers") }
+            else -> viewModelScope.launch { writePhone(c, announce = true) }
+        }
     }
 
     fun calendarOnPhone(on: Boolean, granted: Boolean = true) {
         val app = getApplication<Application>()
         if (on && !granted) { _state.update { it.copy(message = "Android did not allow Curodav Mini to write the calendar") }; return }
         prefs.edit().putBoolean("calendar", on).apply()
-        _state.update { it.copy(calendarOnPhone = on) }
+        _state.update { it.copy(calendarOnPhone = on, calendarNote = "") }
         if (on) writeCalendar() else viewModelScope.launch(Dispatchers.IO) { runCatching { PhoneCalendar.remove(app) } }
     }
 
@@ -190,15 +210,27 @@ class ContactsViewModel(app: Application) : AndroidViewModel(app) {
     private fun writeCalendar() {
         val app = getApplication<Application>()
         val list = events
-        viewModelScope.launch(Dispatchers.IO) { runCatching { PhoneCalendar.write(app, list) } }
+        viewModelScope.launch(Dispatchers.IO) {
+            // No events read yet (just turned on, or offline): Android's own sync reads them, rather than the calendar being emptied.
+            if (list.isEmpty()) { runCatching { PhoneCalendar.syncSoon(app) }; return@launch }
+            val failed = runCatching { PhoneCalendar.write(app, list) }.exceptionOrNull()
+            val note = failed?.let { "Android's calendar was not written: ${it.message ?: "it refused"}" } ?: prefs.getString(PhoneCalendar.NOTE, "").orEmpty()
+            _state.update { it.copy(calendarNote = note) }
+        }
     }
 
-    private suspend fun writePhone(c: CurodavClient) {
+    /** Writes the phone's contacts; `announce` tells the user how many went in, as when the switch is turned on. A failure is always told. */
+    private suspend fun writePhone(c: CurodavClient, announce: Boolean = false) {
         if (!_state.value.contactsOnPhone) return
         val app = getApplication<Application>()
         withContext(Dispatchers.IO) {
             val list = _state.value.data.items.filter { !it.archived }
-            runCatching { PhoneContacts.write(app, list) { p -> runCatching { kotlinx.coroutines.runBlocking { c.contactPhoto(p.uid, p.photo_version) } }.getOrNull() } }.onFailure { e -> _state.update { it.copy(message = "Could not write the phone's contacts: ${e.message}") } }
+            runCatching { PhoneContacts.write(app, list) { p -> runCatching { kotlinx.coroutines.runBlocking { c.contactPhoto(p.uid, p.photo_version) } }.getOrNull() } }
+                .onSuccess { count ->
+                    val note = if (count == 1) "1 contact in Android, in the Curodav account" else "$count contacts in Android, in the Curodav account"
+                    _state.update { it.copy(phoneNote = note, message = if (announce) note else it.message) }
+                }
+                .onFailure { e -> _state.update { it.copy(message = "Could not write the phone's contacts: ${e.message}", phoneNote = "Not written: ${e.message}") } }
         }
     }
 }

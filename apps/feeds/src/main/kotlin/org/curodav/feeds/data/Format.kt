@@ -35,4 +35,27 @@ object Format {
                 words.all { w -> i.title.lowercase().contains(w) || i.summary.lowercase().contains(w) || i.keyword.lowercase().contains(w) || i.source_title.lowercase().contains(w) }
         }.sortedByDescending { it.published }
     }
+
+    /** What an importance means for the digests (data/Digest.kt). */
+    fun importance(level: String): String = when (level) {
+        "high" -> "Always in the digests"
+        "low" -> "Never in the digests, only in the list"
+        else -> "In the digests when no high feed has news"
+    }
+
+    /** A trimmed http or https address with a host, or null. */
+    fun webAddress(text: String): String? {
+        val t = text.trim()
+        if (!Regex("^https?://[^\\s/]+\\S*$", RegexOption.IGNORE_CASE).matches(t)) return null
+        return t
+    }
+
+    /** Words typed with commas, each once, in the order typed. */
+    fun keywords(text: String): List<String> = text.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+
+    /** Adds a keyword to the typed list unless it is there already. */
+    fun addKeyword(text: String, word: String): String {
+        val now = keywords(text)
+        return if (now.any { it.equals(word, ignoreCase = true) }) now.joinToString(", ") else (now + word).joinToString(", ")
+    }
 }

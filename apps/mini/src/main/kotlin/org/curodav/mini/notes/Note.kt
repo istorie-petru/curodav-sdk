@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -222,7 +223,7 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
 
     val week = note.meta.journal_week
     Scaffold(topBar = {
-        CurodavTopBar(if (week.isNotEmpty()) "Week ${Weeks.number(week)}, ${Weeks.year(week)}" else note.meta.space, onBack = { leave(model::back) }) {
+        CurodavTopBar(if (week.isNotEmpty()) "Week ${Weeks.number(week)}, ${Weeks.year(week)}" else org.curodav.mini.notes.data.Paths.label(org.curodav.mini.notes.data.Paths.folder(note.meta)).orEmpty(), onBack = { leave(model::back) }) {
             // Writing is the Markdown text; Read shows the note as it will look.
             if (readOnly == null) IconButton(onClick = { reading = !reading; focus.clearFocus(); shown.view?.call("read($reading)") }) {
                 Icon(if (reading) Icons.Filled.Edit else Icons.Filled.Visibility, if (reading) "Write" else "Read")
@@ -270,6 +271,10 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
                 modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
                 textStyle = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onBackground), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 decorationBox = { field -> Box { if (title.isEmpty()) Text("Untitled", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.outline); field() } })
+            // Where the server keeps this note: its file, named by the title, in the folder of its space and tag.
+            Text(remember(note.meta) { org.curodav.mini.notes.data.Paths.path(note.meta).removePrefix("Collections/") }, Modifier.fillMaxWidth()
+                .clickable(enabled = week.isEmpty()) { panel = Panel.Filing }.padding(horizontal = CurodavSpacing.Lg).padding(bottom = CurodavSpacing.Xs),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             AndroidView(factory = { ctx ->
                 EditorView(ctx, object : EditorEvents {
                     override fun ready() = handler.events.ready()

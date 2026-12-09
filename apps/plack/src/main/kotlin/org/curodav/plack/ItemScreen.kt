@@ -1,5 +1,9 @@
 package org.curodav.plack
 
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavChoices
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,7 +55,8 @@ import org.curodav.design.HighlightColors
 fun ItemScreen(uid: String, state: MediaState, model: MediaViewModel) {
     val item = state.items.firstOrNull { it.uid == uid }
     val context = LocalContext.current
-    LaunchedEffect(uid) { model.loadCitation(uid, item?.readableFile()?.edition.orEmpty()); model.loadRating(uid) }
+    LaunchedEffect(uid) { model.loadCitation(uid, item?.readableFile()?.edition.orEmpty()); model.loadRating(uid); if (item?.type in SCREEN_KINDS) model.loadVideos(uid) }
+    val watch = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { model.afterWatching(uid) }
     var ratingOpen by remember { mutableStateOf(false) }
     Scaffold(topBar = { CurodavTopBar(item?.kind_name.orEmpty(), onBack = model::back) }) { pad ->
         if (item == null) { CurodavEmpty("This entry is no longer in the library", Modifier.padding(pad).fillMaxSize()); return@Scaffold }
@@ -71,6 +76,19 @@ fun ItemScreen(uid: String, state: MediaState, model: MediaViewModel) {
             val wanted = item.readableFile()
             if (wanted != null) {
                 CurodavButton(if ((item.read_fraction ?: 0.0) > 0) "Continue reading" else "Read", { model.open(item) }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), enabled = state.opening == null)
+            }
+            val videos = state.videos?.takeIf { it.first == uid }?.second.orEmpty()
+            if (item.type == "film") videos.firstOrNull()?.let { film ->
+                val label = when { film.watched -> "Watch again"; film.position > 0 -> "Continue watching"; else -> "Play" }
+                CurodavButton(label, { watch.launch(VideoActivity.intent(context, film.id, item.title)) }, Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg))
+            }
+            if (item.type != "film" && videos.isNotEmpty()) {
+                CurodavSectionHeader("Episodes")
+                videos.forEach { episode ->
+                    val name = listOf("S${episode.season} · E${episode.episode}", episode.title).filter { it.isNotBlank() }.joinToString("  ")
+                    val note = when { episode.watched -> "Watched"; episode.position > 0 -> "Stopped at ${minutes(episode.position)}"; else -> "" }
+                    CurodavValueRow(name, note) { watch.launch(VideoActivity.intent(context, episode.id, "${item.title} · $name")) }
+                }
             }
             if (state.opening == item.uid) LinearProgressIndicator(Modifier.fillMaxWidth().padding(CurodavSpacing.Lg))
             val statuses = listOf("" to "None") + listOf("planned", "current", "paused", "finished", "dropped").map { it to Catalogue.statusName(it, item.verb) }
@@ -145,16 +163,20 @@ private fun RatingSheet(rating: Rating, onDismiss: () -> Unit, onSave: (Double?,
         val value = picked[key] ?: before ?: 0.0
         if (top <= 10) {
             val steps = generateSequence(rating.scale.step) { it + rating.scale.step }.takeWhile { it <= top + 0.001 }.toList()
-            Choices(label, listOf(0.0 to "None") + steps.map { it to number(it) }, value) { picked[key] = it }
+            CurodavChoices(label, listOf(0.0 to "None") + steps.map { it to number(it) }, value) { picked[key] = it }
         } else {
             var typed by remember { mutableStateOf(if (before == null) "" else number(before)) }
             OutlinedTextField(typed, { typed = it; (if (it.isBlank()) 0.0 else it.replace(',', '.').toDoubleOrNull())?.let { v -> picked[key] = v.coerceIn(0.0, top) } },
                 label = { Text("$label, of ${number(top)}") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
         }
     }
-    ReaderSheet("Rating", onDismiss) {
+    CurodavSheet("Rating", onDismiss) {
         choose("", if (rating.criteria.isEmpty()) "Rating" else "Overall, when no criterion is rated", rating.rating)
         rating.criteria.forEach { choose(it.name, it.name, it.value) }
         CurodavButton("Save", { if (picked.isEmpty()) onDismiss() else onSave(picked[""], picked.filterKeys { it.isNotEmpty() }) })
     }
 }
+
+private val SCREEN_KINDS = setOf("film", "tv", "anime")
+
+private fun minutes(seconds: Double): String = (seconds / 60).toInt().let { if (it >= 60) "${it / 60} h ${it % 60} min" else "$it min" }

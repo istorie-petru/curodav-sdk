@@ -42,7 +42,7 @@ enum class ThemeMode { System, Light, Dark }
 enum class Palette { Fidelity, TonalSpot }
 
 /** Which app is drawn: each has its own colour (brand.json "apps"), the Fidelity scheme turned to that colour's hue. */
-enum class CurodavApp { Mini, Plack, Sound, Pineart, Purse, Feeds }
+enum class CurodavApp { Mini, Plack, Sound, Pineart, Purse, Feeds, Captures }
 
 /** `dynamicColor` takes the palette from the phone's wallpaper (Material You, Android 12+); older phones use the Curodav palette. */
 @Composable

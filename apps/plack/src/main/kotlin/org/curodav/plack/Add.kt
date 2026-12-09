@@ -1,6 +1,9 @@
 /** Adding something new: lists to browse and a search over the server's lookup sources; a tap on a cover picks its status. */
 package org.curodav.plack
 
+import org.curodav.design.CurodavSheet
+import org.curodav.design.CurodavChoices
+import org.curodav.design.CurodavSearchBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -121,10 +124,7 @@ fun AddScreen(model: MediaViewModel) {
         Column(Modifier.padding(bottom = pad.calculateBottomPadding()).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp, end = Side, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ model.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                TextField(query, { query = it }, Modifier.weight(1f).padding(start = 4.dp), singleLine = true, placeholder = { Text("Search ${Kinds.first { it.first == kind }.second.lowercase()}") },
-                    shape = CircleShape, leadingIcon = { Icon(Icons.Filled.Search, null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Filled.Close, "Clear") } },
-                    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+                CurodavSearchBar(query, { query = it }, "Search ${Kinds.first { it.first == kind }.second.lowercase()}", Modifier.weight(1f).padding(start = 4.dp))
             }
             Row(Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = Side, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,10 +162,10 @@ fun AddScreen(model: MediaViewModel) {
     chosen?.let { item ->
         AddSheet(item, held(item), model, { chosen = null }) { uid -> added = added + (item.provider + item.id to uid) }
     }
-    if (filtering) ReaderSheet("Genre and year", { filtering = false }) {
-        Choices("Genre", listOf("" to "Any") + browsed?.genres.orEmpty().ifEmpty { listOf(genre).filter { it.isNotEmpty() } }.map { it to it }, genre) { genre = it }
+    if (filtering) CurodavSheet("Genre and year", { filtering = false }) {
+        CurodavChoices("Genre", listOf("" to "Any") + browsed?.genres.orEmpty().ifEmpty { listOf(genre).filter { it.isNotEmpty() } }.map { it to it }, genre) { genre = it }
         val now = LocalDate.now().year
-        Choices("Year", listOf(0 to "Any") + (now downTo now - 12).map { it to "$it" }, year) { year = it }
+        CurodavChoices("Year", listOf(0 to "Any") + (now downTo now - 12).map { it to "$it" }, year) { year = it }
     }
 }
 
@@ -207,7 +207,7 @@ private fun AddSheet(item: Found, held: String, model: MediaViewModel, close: ()
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    ReaderSheet("", close) {
+    CurodavSheet("", close) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Picture(item, model, Modifier.width(96.dp))

@@ -14,14 +14,19 @@ import org.curodav.sdk.Connection
 import org.curodav.sdk.ConnectionStore
 import org.curodav.sdk.CurodavClient
 import org.curodav.sdk.Money
-import org.curodav.sdk.ScheduledMoney
 import org.curodav.sdk.moneyOverview
 
 enum class Tab { Home, History, Insights }
 
+/** What a screen's composition and kept state live under: each opening of an entry is its own. */
+internal fun screenKey(screens: List<Screen>): String = "${screens.size}:" + when (val screen = screens.last()) {
+    is Screen.Entry -> "entry:${screen.editing?.uid.orEmpty()}:${screen.opened}"
+    else -> screen.toString()
+}
+
 sealed interface Screen {
-    /** A new entry, or `editing` one. */
-    data class Entry(val editing: Money? = null) : Screen
+    /** A new entry, or `editing` one. [opened] tells one opening from the next, so a form never shows another entry's fields. */
+    data class Entry(val editing: Money? = null, val opened: Long = System.nanoTime()) : Screen
     data object Settings : Screen
     data object Review : Screen
     data object Statistics : Screen
@@ -78,16 +83,6 @@ class PurseViewModel(app: Application) : AndroidViewModel(app) {
             try { purse.sync() } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 say(explain(e))
-            }
-        }
-    }
-
-    fun post(row: ScheduledMoney) {
-        viewModelScope.launch {
-            try { purse.post(row); say("Posted ${row.description.ifBlank { "the payment" }}") } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                say(if (e is java.io.IOException) "Posting needs the server" else explain(e))
-                refresh()
             }
         }
     }

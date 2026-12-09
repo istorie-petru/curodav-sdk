@@ -1,5 +1,6 @@
 package org.curodav.pineart.art
 
+import org.curodav.design.CurodavSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,6 @@ import org.curodav.design.CurodavConfirmDialog
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavSwitchRow
-import org.curodav.pineart.ReaderSheet
 import org.curodav.pineart.data.Logic
 import org.curodav.pineart.data.Search
 import org.curodav.sdk.KeywordCategory
@@ -69,7 +69,7 @@ fun FoundPage(keyword: String, state: ArtState, model: ArtViewModel, back: () ->
 fun ProfileSheet(state: ArtState, model: ArtViewModel, close: () -> Unit) {
     var name by remember { mutableStateOf(state.art.profile["display_name"].orEmpty()) }
     var description by remember { mutableStateOf(state.art.profile["description"].orEmpty()) }
-    ReaderSheet("Profile", close) {
+    CurodavSheet("Profile", close) {
         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
         OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Text under the name") }, maxLines = 3)
         Text("This is your Curodav profile, the same everywhere. For the avatar or banner, open a picture, choose Crop in its menu and pick what it is used as.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -90,7 +90,7 @@ fun CategoriesPage(state: ArtState, model: ArtViewModel, back: () -> Unit) {
     editing?.let { c ->
         var name by remember { mutableStateOf(c.name) }
         var links by remember { mutableStateOf(c.links_enabled) }
-        ReaderSheet(if (c.name.isEmpty()) "New category" else c.name, { editing = null }) {
+        CurodavSheet(if (c.name.isEmpty()) "New category" else c.name, { editing = null }) {
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
             CurodavSwitchRow("Keywords here have links", links, { links = it }, "Such as a creator's page")
             CurodavButton("Save", { model.saveCategory(c.name.ifEmpty { name.trim() }, name.trim(), links); editing = null }, Modifier.fillMaxWidth(), enabled = name.isNotBlank() && '/' !in name)
@@ -116,7 +116,7 @@ fun RulesPage(state: ArtState, model: ArtViewModel, back: () -> Unit) {
         var to by remember { mutableStateOf("") }
         var via by remember { mutableStateOf("") }
         val options = state.art.categories.map { it.name to it.name }
-        ReaderSheet("New rule", { adding = false }) {
+        CurodavSheet("New rule", { adding = false }) {
             Choice("No line from", options, from) { from = it }
             Choice("to", options, to) { to = it }
             Choice("when the second already connects to", options, via) { via = it }

@@ -2,5 +2,7 @@
 <resources>
     <string name="widget_agenda">What is next today, with tasks to tick</string>
     <string name="widget_month">Today\'s date, the week, or the whole month</string>
+    <string name="widget_notes">Pinned notes, a new note and this week\'s journal</string>
+    <string name="widget_today">Today in one place: events, tasks due and habits left</string>
     <string name="widget_habits">Today\'s habits, ticked from the home screen</string>
 </resources>

@@ -2,6 +2,60 @@
 
 All notable changes to this project are documented here, one entry per tagged release.
 
+## [1.3.0]
+
+Goes with Curodav server 5.5.0. Captures, Mini's two-way calendar, Plack's films and the notes as files need a 5.5.0 server.
+
+Every app:
+
+- Pairing: the app that reads the pairing code now also hands Purse, Feeds and Captures their own tokens (before, it could not see them on Android 11 and later).
+- One search bar in every app, and one Connect, About and Settings screen. Plack and Pineart share one reader frame, and every app draws the same cover while a picture is missing.
+- Widgets: one kit with aligned rows, drawn tick boxes and icon buttons, corners that follow the launcher, and a look per widget (app or phone colours, light or dark, solid or see-through) set from the widget on the home screen.
+- App icons are fitted by their drawn shape, so they all look the same size.
+- APKs with this version: all seven, since the pairing fix is in every app.
+
+Curodav Captures (new, 1.0.0):
+
+- A new app for the pictures and videos you take. Photos is your server's timeline with search chips, a scrubber that jumps through every month, and 2 to 10 pictures per row.
+- On this phone shows the phone's own pictures, with backup of the folders you choose (resumable, on Wi-Fi and while charging by default), upload of chosen or shared items, and RAW files.
+- Albums (auto albums with rules made on the phone), places, folders, similar pictures, archive and bin. A viewer with zoom and video, and Change date for a selection, with Undo.
+- Remove phone copies offers only copies your server confirms holding unchanged, and moves them to Android's trash. An edit made on the phone is kept as a copy or replaces the server's, as you choose.
+- Widgets On this day and Newest, and the Captures Contact Sheet under Settings, Statistics.
+
+Curodav Mini:
+
+- The calendar in Android syncs both ways in the background, in the Curodav account, and replaces Radicale and DAVx5. Events added, changed or deleted in the phone's Calendar app go to the server. What the server keeps, such as classes and exam dates, is put back, and repeating events made in Android stay on the phone.
+- Notes and Files look alike and show notes as the files they are: spaces and tags are folders of Collections, Notes, and a note file opens in Notes.
+- Files opens at Collections, with Home as one folder among the others.
+- Habit days and a task's date and tags are edited from the list.
+- A Today widget, a rebuilt Notes widget, habit amounts in round steps, and a Month widget that stays one row.
+- Writing contacts into Android works again.
+
+Curodav Plack:
+
+- Films and episodes play from the server: Play, Continue watching or Watch again on a film, an Episodes list on a series, and a full-screen player that keeps your place and marks the entry watched.
+
+Curodav Sound:
+
+- A download queue under Settings, Playing: every song waiting or downloading and why it waits, with cancel and "download now", and the songs that failed, to try again.
+- Playlists can be kept on the phone, and downloads and the queue follow songs renamed on the server.
+- The lyrics screen uses the player's own controls, with the heart in its header.
+- The player widget shows covers and has a layout per size.
+
+Curodav Purse:
+
+- Scheduled payments are gone: no Coming up list, no posting dialog and no payment reminder.
+- Tapping an entry always opens that entry. The add widget has words.
+
+Curodav Feeds:
+
+- Follow, edit and drop feeds, and save, edit and delete links, from the phone.
+- A new unread widget, and its headlines open in the reader.
+
+Curodav Pineart:
+
+- Asks before deleting a link. Shares the page title and settings screen with the other apps.
+
 ## [1.2.0]
 
 - Curodav Feeds, a new app for reading: your followed sites grouped by keyword, unread, starred and all articles, search, a whole-article mode, and links saved from the browser's share menu. One quiet digest in the morning and one in the evening with the articles of the feeds you marked important. Sources and links are managed in Curodav on the web, in the Feeds folder of the explorer. Needs a server version that has Feeds.

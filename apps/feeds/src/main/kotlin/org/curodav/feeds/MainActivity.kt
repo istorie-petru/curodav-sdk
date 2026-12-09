@@ -1,5 +1,7 @@
 package org.curodav.feeds
 
+import org.curodav.design.CurodavAppIdentity
+import org.curodav.design.CurodavConnectScreen
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -61,30 +63,19 @@ class MainActivity : ComponentActivity() {
     private fun handle(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND) { intent.getStringExtra(Intent.EXTRA_TEXT)?.let(model::share); return }
         val data = intent?.data ?: return
+        // An article tapped on the widget opens in the reader.
+        if (data.toString().startsWith(ITEM_LINK)) { data.lastPathSegment?.let { model.tab(Tab.Articles); model.open(it) }; return }
         if (data.scheme != "curodav" || data.host !in setOf("pair", "pair-all")) return
         Pairing.open(this, data.toString(), model::connect)
     }
 }
 
 @Composable
-fun BrandMark() = CurodavBrandMark(colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground), CurodavSpacing.Xl * 3)
+fun feedsApp() = CurodavAppIdentity("Feeds", colorResource(R.color.ic_launcher_background), painterResource(R.drawable.ic_launcher_foreground))
 
 @Composable
 private fun ConnectScreen(shell: Shell, model: FeedsViewModel) {
-    var url by rememberSaveable { mutableStateOf(if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://") }
-    var token by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
-    Scaffold { pad ->
-        Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(CurodavSpacing.Xl), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-            BrandMark()
-            Text("Connect to Curodav", style = MaterialTheme.typography.headlineMedium)
-            Text("In Curodav on the web, open Settings > Connections and press Connect all. Scan the code, open its link on this phone, or paste the address and the Feeds token here.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CurodavScanButton("That code does not connect Curodav Feeds", !shell.connecting) { text -> Pairing.read(context, text)?.also(model::connect) != null }
-            OutlinedTextField(url, { url = it }, label = { Text("Server address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(token, { token = it.trim() }, label = { Text("Access token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            CurodavButton("Connect", { model.connect(Connection(url.trim(), token)) }, enabled = token.isNotEmpty() && url.isNotBlank() && !shell.connecting)
-            shell.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-    }
+    CurodavConnectScreen(feedsApp(), shell.connecting, shell.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+        { text -> Pairing.read(context, text)?.also(model::connect) != null }, { url, token -> model.connect(Connection(url, token)) })
 }

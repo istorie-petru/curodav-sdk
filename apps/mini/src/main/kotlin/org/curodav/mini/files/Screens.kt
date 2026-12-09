@@ -95,9 +95,14 @@ internal sealed interface Dialog {
     data class Move(val items: List<FileItem>) : Dialog
 }
 
+/** Files; [openNote] hands a note's Markdown file to Notes. */
+@Composable
+fun FilesApp(state: FilesState, settings: AppSettings, model: FilesViewModel, bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit, openNote: (FileItem) -> Boolean = { false }) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalNoteOpener provides openNote) { FilesBody(state, settings, model, bar) }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FilesApp(state: FilesState, settings: AppSettings, model: FilesViewModel, bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit) {
+private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesViewModel, bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit) {
     org.curodav.design.AskForNotifications()
     val alerts = rememberCurodavAlerts()
     var dialog by remember { mutableStateOf<Dialog?>(null) }
@@ -126,7 +131,7 @@ fun FilesApp(state: FilesState, settings: AppSettings, model: FilesViewModel, ba
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
     CurodavScreens(Triple(state.doc, state.screen, state.tab), { (doc, screen, _) -> if (doc != null) 2 else if (screen != null) 1 else 0 },
-        { (doc, screen, tab) -> if (doc != null) "doc" else screen ?: tab }, Modifier.padding(bottom = pad.calculateBottomPadding())) { (doc, screen, tab) ->
+        { (doc, screen, tab) -> if (doc != null) "doc:${doc.item.path}" else screen ?: tab }, Modifier.padding(bottom = pad.calculateBottomPadding())) { (doc, screen, tab) ->
     if (doc != null) DocScreen(doc, onBack = { model.back() }, onSave = model::saveText)
     else if (screen != null) when (screen) {
         Screen.Recent -> RecentScreen(state, settings, model) { menu = it }
@@ -149,7 +154,7 @@ fun FilesApp(state: FilesState, settings: AppSettings, model: FilesViewModel, ba
 
     menu?.let { item ->
         ModalBottomSheet(onDismissRequest = { menu = null }) {
-            ListItem(headlineContent = { Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
+            ListItem(headlineContent = { Text(shownName(item), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
                 supportingContent = { Text(listOf(if (item.isFolder) "Folder" else sizeText(item.size), item.path.substringBeforeLast('/', "").removePrefix("Home").trim('/').ifEmpty { "Home" }).joinToString(" · ")) },
                 leadingContent = { FileThumb(item, model) })
             if (!item.isFolder) ListItem(headlineContent = { Text(if (item.path in state.pinned || state.saved.any { it.path == item.path }) "Remove from this device" else "Save on this device") },
