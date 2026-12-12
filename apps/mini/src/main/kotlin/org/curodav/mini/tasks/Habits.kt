@@ -113,11 +113,11 @@ fun HabitLine(h: Habit, model: TasksViewModel) {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun HabitsTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Unit) {
+fun HabitsTab(state: UiState, model: TasksViewModel, switch: List<org.curodav.mini.TitleChoice>) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // The habit and day whose sheet is open.
     var editing by remember { mutableStateOf<Pair<String, String>?>(null) }
-    Scaffold(topBar = { HeaderRow("Habits", filters = switch) }) { pad ->
+    Scaffold(topBar = { HeaderRow("Habits", choices = switch) }) { pad ->
         PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
             val habits = state.data.habits.sortedWith(compareBy({ !it.due_today }, { it.title.lowercase() }))
             LazyColumn(Modifier.fillMaxSize()) {

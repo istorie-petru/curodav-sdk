@@ -78,6 +78,10 @@ import org.curodav.design.CurodavProfileRow
 import org.curodav.design.CurodavScreens
 import org.curodav.design.CurodavSectionHeader
 import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSettingsPage
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Widgets
 import org.curodav.design.CurodavSignOut
 import org.curodav.design.CurodavStatisticsPage
 import org.curodav.design.CurodavStatusStrip
@@ -196,6 +200,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Backup.channels(this)
         if (savedInstanceState == null) { pair(intent); opened(intent); shared(intent) }
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { capturesSignOut(model) })
         setContent {
             val settings by model.settings.flow.collectAsState()
             CurodavTheme(mode = settings.theme, app = CurodavApp.Captures) {
@@ -360,6 +365,8 @@ fun CapturesApp(state: ShellState, settings: AppSettings, model: ShellViewModel,
     BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Photos) { model.back() }
     val saved = rememberSaveableStateHolder()
     val viewer = state.screens.lastOrNull().let { it is Screen.Viewer || it is Screen.PhoneViewer }
+    // Wide screens: a rail instead of the bottom bar; the grid keeps the full width.
+    val wide = org.curodav.design.curodavWide()
     CompositionLocalProvider(LocalCloudActions provides actions) {
     Scaffold(
         snackbarHost = { CurodavAlertHost(alerts, if (state.screens.isEmpty()) Modifier else Modifier.navigationBarsPadding()) },
@@ -367,7 +374,7 @@ fun CapturesApp(state: ShellState, settings: AppSettings, model: ShellViewModel,
         bottomBar = {
             if (!viewer) Column {
                 CurodavStatusStrip(pictures.offline, offlineText = "Offline, showing what this phone saved", onRetry = cloud::refresh)
-                CurodavBottomBarSlot(state.screens.isEmpty()) {
+                CurodavBottomBarSlot(state.screens.isEmpty() && !wide) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                         val icons = mapOf(Tab.Photos to Icons.Filled.PhotoLibrary, Tab.Phone to Icons.Filled.PhoneAndroid, Tab.Albums to Icons.Filled.Collections,
                             Tab.Library to Icons.AutoMirrored.Filled.ViewList)
@@ -381,6 +388,12 @@ fun CapturesApp(state: ShellState, settings: AppSettings, model: ShellViewModel,
             }
         },
     ) { pad ->
+        org.curodav.design.CurodavRailFrame(wide && !viewer, {
+            org.curodav.design.CurodavRail(listOf(
+                org.curodav.design.CurodavNavItem(Tab.Photos.label, Icons.Filled.PhotoLibrary), org.curodav.design.CurodavNavItem(Tab.Phone.label, Icons.Filled.PhoneAndroid),
+                org.curodav.design.CurodavNavItem(Tab.Albums.label, Icons.Filled.Collections), org.curodav.design.CurodavNavItem(Tab.Library.label, Icons.AutoMirrored.Filled.ViewList),
+            ), state.tab.ordinal) { model.tab(Tab.entries[it]) }
+        }) {
         CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
             order = { it.first.ordinal }) { (tab, screens) ->
@@ -422,6 +435,7 @@ fun CapturesApp(state: ShellState, settings: AppSettings, model: ShellViewModel,
                     Screen.Review -> CapturesReview(state.connection, back)
                 }
             }
+        }
         }
     }
     }
@@ -492,26 +506,27 @@ fun BackupSettingsScreen(settings: AppSettings, model: ShellViewModel, folders: 
     if (explain) CurodavConfirmDialog("Remove phone copies", Logic.removeExplained(settings.keepDays), "OK", onConfirm = { explain = false }, onDismiss = { explain = false })
 }
 
+/** Signing out of Captures, for Settings and the avatar menu. */
+fun capturesSignOut(model: ShellViewModel) = CurodavSignOut("the server, the token and what backup remembers; nothing on the server changes", onSignOut = model::disconnect)
+
 @Composable
 fun SettingsScreen(state: ShellState, settings: AppSettings, model: ShellViewModel, lastRun: Long, back: () -> Unit) {
     var density by remember { mutableStateOf(false) }
-    CurodavSettingsScreen(back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, settings.theme, { v -> model.settings.update { it.copy(theme = v) } },
-        state.connection?.baseUrl.orEmpty(), { model.show(Screen.About) }, CurodavSignOut("the server, the token and what backup remembers; nothing on the server changes",
-            onSignOut = model::disconnect)) {
-        CurodavSectionHeader("Captures")
-        CurodavValueRow("Grid", "${settings.columns} per row; pinch a grid to change it") { density = true }
-        CurodavValueRow("Backup", if (!settings.backup) "Off" else if (lastRun == 0L) "On, not run yet" else "On, last run " + Logic.dayLabel(Logic.localDay(lastRun))) {
-            model.show(Screen.BackupSettings)
-        }
-        CurodavValueRow("Statistics", "Captures Contact Sheet, your year in pictures") { model.show(Screen.Statistics) }
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val widgets = android.appwidget.AppWidgetManager.getInstance(context)
-        if (widgets.isRequestPinAppWidgetSupported) {
-            CurodavSectionHeader("Home screen")
-            fun pin(receiver: Class<*>) { widgets.requestPinAppWidget(android.content.ComponentName(context, receiver), null, null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
+    fun pin(receiver: Class<*>) { widgets.requestPinAppWidget(android.content.ComponentName(context, receiver), null, null) }
+    val pages = listOfNotNull(
+        CurodavSettingsPage("Backup", androidx.compose.material.icons.Icons.Outlined.Backup,
+            if (!settings.backup) "Off" else if (lastRun == 0L) "On, not run yet" else "On, last run " + Logic.dayLabel(Logic.localDay(lastRun)),
+            onOpen = { model.show(Screen.BackupSettings) }),
+        CurodavSettingsPage("Grid", androidx.compose.material.icons.Icons.Outlined.GridView, "${settings.columns} per row") {
+            CurodavValueRow("Pictures per row", "${settings.columns}; pinch a grid to change it") { density = true }
+        },
+        if (!widgets.isRequestPinAppWidgetSupported) null else CurodavSettingsPage("Widgets", androidx.compose.material.icons.Icons.Outlined.Widgets, "On this day, Newest") {
             CurodavValueRow("Add On this day", "Pictures from this day in earlier years, a new one every half hour") { pin(DayWidgetReceiver::class.java) }
             CurodavValueRow("Add Newest", "Your latest pictures side by side") { pin(NewestWidgetReceiver::class.java) }
-        }
-    }
+        },
+    )
+    CurodavSettingsScreen(back, capturesApp(), state.connection, settings.theme, { v -> model.settings.update { it.copy(theme = v) } }, capturesSignOut(model), pages = pages)
     if (density) CurodavChoiceDialog("Pictures per row", (2..Logic.MAX_COLUMNS).map { it to "$it" }, settings.columns, { n -> model.settings.update { it.copy(columns = n) } }) { density = false }
 }

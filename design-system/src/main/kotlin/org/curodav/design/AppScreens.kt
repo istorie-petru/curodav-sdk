@@ -69,68 +69,6 @@ fun CurodavConnectScreen(app: CurodavAppIdentity, connecting: Boolean, message: 
     }
 }
 
-/** Name, version, author, source, licence, server and libraries. [edgeToEdge] when the app's own frame already pads the system bars. */
-@Composable
-fun CurodavAboutScreen(app: CurodavAppIdentity, server: String, back: () -> Unit, edgeToEdge: Boolean = true) {
-    val context = LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-    fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-    @Composable
-    fun line(label: String, value: String, url: String? = null) =
-        ListItem(headlineContent = { Text(label) }, supportingContent = { Text(value) }, modifier = if (url != null) Modifier.clickable { open(url) } else Modifier)
-    Scaffold(topBar = { CurodavTopBar("About", onBack = back) }, contentWindowInsets = if (edgeToEdge) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                CurodavAppMark(app, CurodavSpacing.Xl * 3)
-                Text(app.fullName, Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
-                Text("Version $version", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            line("Author", "István")
-            line("Source code", "github.com/istorie-petru/curodav-sdk", "https://github.com/istorie-petru/curodav-sdk")
-            line("Licence", "GNU Affero General Public License v3.0", "https://www.gnu.org/licenses/agpl-3.0.html")
-            line("Server", server)
-            line("Built with", app.builtWith)
-        }
-    }
-}
-
-/** What signing out costs on this phone; [unsent] changes not yet on the server are named in the warning. */
-class CurodavSignOut(val forgets: String, val unsent: Int = 0, val onSignOut: () -> Unit)
-
-/**
- * Settings in the same order in every app: the profile row, the app's own sections, then App (appearance, server, about, sign out).
- * [dynamicColor] is null in an app without a Material You switch.
- */
-@Composable
-fun CurodavSettingsScreen(back: () -> Unit, profile: @Composable () -> Unit, theme: ThemeMode, onTheme: (ThemeMode) -> Unit, server: String, onAbout: () -> Unit,
-                          signOut: CurodavSignOut?, dynamicColor: Boolean? = null, onDynamicColor: (Boolean) -> Unit = {}, edgeToEdge: Boolean = true,
-                          content: @Composable ColumnScope.() -> Unit) {
-    var choosing by remember { mutableStateOf(false) }
-    var leaving by remember { mutableStateOf(false) }
-    Scaffold(topBar = { CurodavTopBar("Settings", onBack = back) }, contentWindowInsets = if (edgeToEdge) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = CurodavSpacing.Xl)) {
-            profile()
-            content()
-            CurodavSectionHeader("App")
-            CurodavValueRow("Appearance", theme.name) { choosing = true }
-            if (dynamicColor != null) CurodavSwitchRow("Material You colours", dynamicColor, onDynamicColor,
-                "Off: the Curodav Fidelity theme. On: colours from your wallpaper (Android 12 and later)")
-            CurodavValueRow("Server", server) {}
-            CurodavValueRow("About", "Version and licence", onAbout)
-            if (signOut != null) CurodavValueRow("Sign out", "Forget the server on this phone") { leaving = true }
-        }
-    }
-    if (choosing) CurodavChoiceDialog("Appearance", ThemeMode.entries.map { it to it.name }, theme, onTheme) { choosing = false }
-    if (leaving && signOut != null) CurodavSignOutDialog(signOut) { leaving = false }
-}
-
-/** The one sign-out question, also for apps that sign out from a More page. */
-@Composable
-fun CurodavSignOutDialog(signOut: CurodavSignOut, dismiss: () -> Unit) =
-    CurodavConfirmDialog("Sign out?", if (signOut.unsent == 0) "This phone forgets ${signOut.forgets}."
-        else "${signOut.unsent} changes are not on the server yet and are lost if you sign out now.",
-        if (signOut.unsent == 0) "Sign out" else "Sign out and lose them", danger = true, onConfirm = { dismiss(); signOut.onSignOut() }, onDismiss = dismiss)
-
 /** The periods every statistics page offers. */
 val CurodavStatPeriods = listOf("week" to "Week", "month" to "Month", "year" to "Year", "all" to "All time")
 

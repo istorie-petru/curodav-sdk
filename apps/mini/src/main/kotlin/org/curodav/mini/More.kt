@@ -2,6 +2,13 @@ package org.curodav.mini
 
 import org.curodav.design.CurodavAppMark
 import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSettingsPage
+import org.curodav.design.CurodavSettingsSection
+import org.curodav.design.CurodavSignOut
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import org.curodav.design.CurodavAboutScreen
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -224,19 +231,40 @@ private fun ChangesScreen(mini: MiniViewModel, tasks: TasksViewModel, notes: Not
     }
 }
 
+/** Everything this phone made that the server does not have yet, by name; signing out loses it. */
+@Composable
+internal fun miniWaiting(tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, contacts: ContactsViewModel): List<String> {
+    val contactState by contacts.state.collectAsState()
+    val taskState by tasks.state.collectAsState()
+    val snapshot by notes.store.snapshot.collectAsState()
+    val fileState by files.state.collectAsState()
+    return taskState.pending.map { it.title.ifBlank { "A task" } } + fileState.queued.map { it.title } + snapshot.unsent().map { it.meta.title.ifBlank { "Untitled" } } +
+        snapshot.edits.map { "a change to ${it.kind}" } + contactState.data.ops.map { it.title.ifBlank { "A contact" } }
+}
+
+/** Signing out of Mini, for Settings and the avatar menu. */
+internal fun miniSignOut(mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, contacts: ContactsViewModel, unsent: Int) =
+    CurodavSignOut("the server, the token and its copy of your data", unsent) {
+        tasks.disconnect(); contacts.disconnect(); files.removeAllSaved(); files.disconnect(); notes.disconnect(); mini.disconnected()
+    }
+
 @Composable
 private fun SettingsScreen(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, contacts: ContactsViewModel, back: () -> Unit) {
     val appearance by mini.appearance.flow.collectAsState()
-    CurodavSettingsScreen(back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, appearance.theme, { v -> mini.appearance.update { it.copy(theme = v) } },
-        state.connection?.baseUrl.orEmpty(), { mini.open(MorePage.About) }, null, dynamicColor = appearance.dynamicColor,
-        onDynamicColor = { v -> mini.appearance.update { it.copy(dynamicColor = v) } }) {
-        CurodavSectionHeader("Your year")
-        CurodavValueRow("Statistics", "Mini Rundown, your year in tasks, events, habits and notes") { mini.open(MorePage.Statistics) }
-        TasksSettings(tasks)
-        NotesSettings(notes)
-        FilesSettings(files)
-        PhoneSettings(contacts)
-    }
+    val waiting = miniWaiting(tasks, notes, files, contacts)
+    val pages = listOf(
+        CurodavSettingsPage("Calendar and reminders", Icons.Outlined.Event, "Week start, agenda, reminders") { TasksSettings(tasks) },
+        CurodavSettingsPage("Notes", Icons.Outlined.Description, "Tag for new notes, journal reminder, pictures") { NotesSettings(notes) },
+        CurodavSettingsPage("Files", Icons.Outlined.Folder, "Order, view, files saved on this phone") { FilesSettings(files) },
+        CurodavSettingsPage("Contacts and calendar in Android", Icons.Outlined.PhoneAndroid, "Your contacts and events in the phone's own apps") { PhoneSettings(contacts) },
+    )
+    CurodavSettingsScreen(back, miniApp(), state.connection, appearance.theme, { v -> mini.appearance.update { it.copy(theme = v) } },
+        miniSignOut(mini, tasks, notes, files, contacts, waiting.size), pages = pages, dynamicColor = appearance.dynamicColor,
+        onDynamicColor = { v -> mini.appearance.update { it.copy(dynamicColor = v) } },
+        sync = CurodavSettingsSection(if (waiting.isEmpty()) "Everything is on the server" else "${waiting.size} changes waiting") {
+            CurodavValueRow("Changes waiting", if (waiting.isEmpty()) "None" else "${waiting.size} not yet on the server") { mini.open(MorePage.Changes) }
+            CurodavValueRow("Send and read again now", "Tasks, notes, files and contacts") { tasks.refresh(); notes.refresh(); files.refreshAll(); contacts.refresh() }
+        })
 }
 
 @Composable

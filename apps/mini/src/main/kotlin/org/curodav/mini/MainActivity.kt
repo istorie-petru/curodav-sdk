@@ -44,6 +44,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ mini.go(Place.More); mini.open(MorePage.Settings) }, { mini.go(Place.More); mini.open(MorePage.Statistics) }, {
+            val unsent = tasks.state.value.pending.size + files.state.value.queued.size + contacts.state.value.data.ops.size +
+                notes.store.snapshot.value.unsent().size + notes.store.snapshot.value.edits.size
+            miniSignOut(mini, tasks, notes, files, contacts, unsent)
+        })
         setContent {
             val appearance by mini.appearance.flow.collectAsState()
             val dark = when (appearance.theme) { ThemeMode.System -> isSystemInDarkTheme(); ThemeMode.Light -> false; ThemeMode.Dark -> true }

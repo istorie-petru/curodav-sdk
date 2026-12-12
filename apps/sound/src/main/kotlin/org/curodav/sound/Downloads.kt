@@ -27,7 +27,9 @@ object Downloads {
      * One piece of work for each track not yet on the phone; asking again for one already under way changes nothing.
      * A song asked for by hand no longer waits for Wi-Fi: one still waiting for it (kept with the playlists) is asked again.
      */
-    fun queueTracks(context: Context, tracks: List<Track>, wifiOnly: Boolean = false) {
+    fun queueTracks(context: Context, tracks: List<Track>, wifi: Boolean = false) {
+        // Settings, Downloads and storage can hold every download back for Wi-Fi.
+        val wifiOnly = wifi || org.curodav.design.CurodavSettingsStore.get(context).wifiOnly
         val manager = WorkManager.getInstance(context)
         val waiting = tracks.associate { track ->
             track.path to runCatching { manager.getWorkInfosForUniqueWork("track:${track.path}").get().filter { !it.state.isFinished } }.getOrDefault(emptyList())
@@ -71,6 +73,11 @@ class TrackWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val client = CurodavClient(connection)
         return try {
             val target = store.file(track)
+            // Keeps the free room asked for under Settings, Downloads and storage.
+            if (!target.exists() && !org.curodav.design.CurodavStorage.hasRoom(applicationContext, 0L)) {
+                TrackProgress.ended(applicationContext, id, false)
+                return Result.failure()
+            }
             if (!target.exists()) client.downloadTrack(track, target)
             TrackProgress.ended(applicationContext, id, true)
             Result.success()

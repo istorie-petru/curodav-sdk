@@ -31,7 +31,7 @@ fun CurodavProfileRow(key: Any?, load: suspend () -> Pair<String, ByteArray?>?) 
     val picture = remember(bytes) { bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     ListItem(
         headlineContent = { Text(name.ifBlank { "Your profile" }) },
-        supportingContent = { Text("Change it in Curodav on the web, Settings, Profile") },
+        supportingContent = { Text("Changed on the web, in Profile", maxLines = 1) },
         leadingContent = {
             Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                 if (picture != null) Image(picture, null, Modifier.size(48.dp), contentScale = ContentScale.Crop)

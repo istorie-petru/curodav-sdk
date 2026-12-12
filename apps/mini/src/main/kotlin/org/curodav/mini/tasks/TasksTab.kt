@@ -19,6 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Checkbox
@@ -58,7 +62,7 @@ fun filtered(tasks: List<TaskItem>, filter: TaskFilter, today: LocalDate): List<
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun TasksTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Unit) {
+fun TasksTab(state: UiState, model: TasksViewModel, switch: List<org.curodav.mini.TitleChoice>) {
     var filter by rememberSaveable { mutableStateOf(TaskFilter.Today) }
     var tag by rememberSaveable { mutableStateOf("") }
     var selecting by remember { mutableStateOf(false) }
@@ -74,23 +78,40 @@ fun TasksTab(state: UiState, model: TasksViewModel, switch: @Composable () -> Un
             IconButton({ model.delete(tasks = chosen.map { it.uid }); stop() }, enabled = chosen.isNotEmpty()) { Icon(Icons.Filled.Delete, "Delete") }
         } else HeaderRow("Tasks", {
             IconButton({ selecting = true }) { Icon(Icons.Filled.Checklist, "Select tasks") }
-        }, switch)
-    }, floatingActionButton = { if (!selecting) NewButton(model) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
+        }, switch) {
+            // One line of filters: when, then a tag picked from a menu (a second row of every tag made the page start too low).
+            var tagsOpen by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
                 TaskFilter.entries.forEach { f -> FilterChip(filter == f, { filter = f }, { Text(f.name) }) }
+                if (tags.isNotEmpty()) Box {
+                    FilterChip(tag.isNotEmpty(), { if (tag.isNotEmpty()) tag = "" else tagsOpen = true }, { Text(if (tag.isEmpty()) "Tag" else "#$tag") },
+                        trailingIcon = { Icon(if (tag.isEmpty()) Icons.Filled.ArrowDropDown else Icons.Filled.Close, null, Modifier.size(18.dp)) })
+                    DropdownMenu(tagsOpen, { tagsOpen = false }) {
+                        tags.forEach { t -> DropdownMenuItem({ Text(t) }, { tag = t; tagsOpen = false }) }
+                    }
+                }
             }
-            if (tags.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                tags.forEach { t -> FilterChip(tag == t, { tag = if (tag == t) "" else t }, { Text(t) }) }
-            }
+        }
+    }, floatingActionButton = { if (!selecting) NewButton(model) }) { pad ->
+        Column(Modifier.padding(pad).fillMaxSize()) {
             PullToRefreshBox(state.syncing, model::refresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
                 if (shown.isEmpty()) item {
                     CurodavEmpty(when (filter) { TaskFilter.Today -> "Nothing due today"; TaskFilter.Upcoming -> "Nothing coming up"; TaskFilter.All -> "No open tasks"; TaskFilter.Done -> "Nothing done yet" }, Modifier.fillMaxWidth())
                 }
-                items(shown, key = { it.uid }) { t ->
+                // Today splits what is late from what is due today, so old repeating tasks do not bury today's.
+                val today = LocalDate.now()
+                val late = if (filter == TaskFilter.Today) shown.filter { Dates.date(it.due_at)?.let { d -> d < today } == true } else emptyList()
+                val groups = if (late.isEmpty()) listOf("" to shown) else listOf("Overdue" to late, "Today" to (shown - late.toSet()))
+                groups.forEach { (heading, list) ->
+                if (heading.isNotEmpty() && list.isNotEmpty()) item(key = "h:$heading") {
+                    Text(heading, Modifier.padding(start = CurodavSpacing.Lg, top = CurodavSpacing.Md, bottom = CurodavSpacing.Xs), style = MaterialTheme.typography.titleSmall,
+                        color = if (heading == "Overdue") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                }
+                items(list, key = { it.uid }) { t ->
                     fun toggle() { selected = if (t.uid in selected) selected - t.uid else selected + t.uid }
                     Box(Modifier.animateItem()) { Swipeable(t, model, enabled = !selecting) { TaskRow(t, model, trailing = if (selecting) ({ Checkbox(t.uid in selected, { toggle() }) }) else null, onClick = { if (selecting) toggle() else model.show(Screen.Task(t.uid)) }) } }
+                }
                 }
                 item { androidx.compose.foundation.layout.Spacer(Modifier.size(CurodavSpacing.Xl * 4)) }
             }

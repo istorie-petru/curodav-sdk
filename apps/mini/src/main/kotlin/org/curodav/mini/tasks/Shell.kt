@@ -101,11 +101,7 @@ fun TasksApp(state: UiState, model: TasksViewModel, bar: @Composable (root: Bool
             Modifier.padding(pad).fillMaxSize()) { (tab, screens) ->
             val screen = screens.lastOrNull()
             if (screen == null) saved.SaveableStateProvider(tab.name) {
-                val switch: @Composable () -> Unit = {
-                    Row(Modifier.padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                        listOf(Tab.Tasks to "Tasks", Tab.Habits to "Habits").forEach { (part, name) -> FilterChip(tab == part, { model.tab(part) }, { Text(name) }) }
-                    }
-                }
+                val switch = listOf(Tab.Tasks to "Tasks", Tab.Habits to "Habits").map { (part, name) -> org.curodav.mini.TitleChoice(name, tab == part) { model.tab(part) } }
                 when (tab) {
                     Tab.Agenda -> AgendaTab(state, model, afterToday)
                     Tab.Tasks -> TasksTab(state, model, switch)

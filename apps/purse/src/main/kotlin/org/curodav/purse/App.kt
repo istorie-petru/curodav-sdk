@@ -57,6 +57,8 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
     BackHandler(enabled = shell.screens.isNotEmpty() || shell.tab != Tab.Home) { model.back() }
     val saved = rememberSaveableStateHolder()
     val root = shell.screens.isEmpty()
+    // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
+    val wide = org.curodav.design.curodavWide()
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { CurodavAlertHost(alerts) },
@@ -65,7 +67,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
             Column(if (root) Modifier else Modifier.navigationBarsPadding()) {
                 if ((root || state.offline) && shell.screens.lastOrNull() != Screen.Review) CurodavStatusStrip(state.offline, syncing = state.syncing, waiting = if (state.offline) state.waiting else 0,
                     offlineText = "Offline, showing what this phone saved", onRetry = model::refresh)
-                CurodavBottomBarSlot(root) {
+                if (!wide) CurodavBottomBarSlot(root) {
                     NavigationBar {
                         listOf(Tab.Home to Icons.Filled.Home, Tab.History to Icons.AutoMirrored.Filled.ReceiptLong, Tab.Insights to Icons.Filled.Insights).forEach { (tab, icon) ->
                             NavigationBarItem(shell.tab == tab, { model.tab(tab) }, { Icon(icon, null) }, label = { Text(tab.name) })
@@ -75,6 +77,10 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
             }
         },
     ) { pad ->
+        org.curodav.design.CurodavRailFrame(wide, {
+            val tabs = listOf(Tab.Home to Icons.Filled.Home, Tab.History to Icons.AutoMirrored.Filled.ReceiptLong, Tab.Insights to Icons.Filled.Insights)
+            org.curodav.design.CurodavRail(tabs.map { (tab, icon) -> org.curodav.design.CurodavNavItem(tab.name, icon) }, tabs.indexOfFirst { it.first == shell.tab }) { model.tab(tabs[it].first) }
+        }) {
         CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(shell.tab.ordinal, Tab.entries.size, root) { model.tab(Tab.entries[it]) },
             order = { it.first.ordinal }) { (tab, screens) ->
@@ -93,6 +99,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
                     Screen.About -> AboutScreen(shell, model)
                 }
             }
+        }
         }
     }
 }

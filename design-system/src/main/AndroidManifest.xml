@@ -3,6 +3,12 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application>
+        <!-- The release this app belongs to (filled from release.properties by the root build), read by CurodavRelease. -->
+        <meta-data android:name="org.curodav.release" android:value="${curodavRelease}" />
+        <meta-data android:name="org.curodav.codename" android:value="${curodavCodeName}" />
+        <meta-data android:name="org.curodav.web" android:value="${curodavWeb}" />
+        <meta-data android:name="org.curodav.minserver" android:value="${curodavMinServer}" />
+        <meta-data android:name="org.curodav.released" android:value="${curodavReleased}" />
         <!-- Hands a shared year-in-review picture to the app the user picks. -->
         <provider android:name="org.curodav.design.RecapProvider" android:authorities="${applicationId}.recap" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/curodav_recap_paths" />

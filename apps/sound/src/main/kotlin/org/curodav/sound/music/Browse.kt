@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -272,26 +273,34 @@ fun GroupPage(key: String, state: MusicState, model: MusicViewModel, current: St
     val album = key.startsWith("album:")
     val open = LocalOpen.current
     var adding by remember { mutableStateOf(false) }
+    // The cover and its line, then the play row: above the songs on a phone, beside them on a wide screen.
+    val header: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
+            Art(group?.cover ?: tracks.firstOrNull { it.has_cover }, Modifier.width(176.dp), 700, MaterialTheme.shapes.large)
+            Text(collection?.name ?: group?.title.orEmpty(), Modifier.padding(top = CurodavSpacing.Md), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (album) Text(group?.subtitle.orEmpty(), Modifier.clickable { open("artist:${group?.subtitle}") }, color = MaterialTheme.colorScheme.primary)
+            val minutes = (tracks.sumOf { it.duration } / 60).toInt()
+            Text(listOf(group?.takeIf { album }?.let(Music::year).orEmpty(), if (tracks.size == 1) "1 song" else "${tracks.size} songs", "$minutes min",
+                collection?.let { "counted from ${it.since}" }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        PlayBar(tracks, model, state) {
+            IconButton({ adding = true }, enabled = tracks.isNotEmpty()) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "Add all to a playlist") }
+            if (collection != null) TextButton({ model.create(collection.name, collection.tracks) }) { Text("Save") }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         PageTitle("", back)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PageEnd) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
-                    Art(group?.cover ?: tracks.firstOrNull { it.has_cover }, Modifier.width(176.dp), 700, MaterialTheme.shapes.large)
-                    Text(collection?.name ?: group?.title.orEmpty(), Modifier.padding(top = CurodavSpacing.Md), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (album) Text(group?.subtitle.orEmpty(), Modifier.clickable { open("artist:${group?.subtitle}") }, color = MaterialTheme.colorScheme.primary)
-                    val minutes = (tracks.sumOf { it.duration } / 60).toInt()
-                    Text(listOf(group?.takeIf { album }?.let(Music::year).orEmpty(), if (tracks.size == 1) "1 song" else "${tracks.size} songs", "$minutes min",
-                        collection?.let { "counted from ${it.since}" }.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val split = maxWidth >= 720.dp
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                if (split) Column(Modifier.width(320.dp).fillMaxHeight().padding(top = CurodavSpacing.Lg)) { header() }
+                LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PageEnd) {
+                    if (!split) item { header() }
+                    itemsIndexed(tracks, key = { _, t -> t.path }) { i, t ->
+                        SongRow(t, model, t.path == current, { model.player.play(tracks.map { it.path }, i) }, number = if (album) t.track.takeIf { it > 0 }?.toString() ?: "·" else null)
+                    }
                 }
-                PlayBar(tracks, model, state) {
-                    IconButton({ adding = true }, enabled = tracks.isNotEmpty()) { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, "Add all to a playlist") }
-                    if (collection != null) TextButton({ model.create(collection.name, collection.tracks) }) { Text("Save") }
-                }
-            }
-            itemsIndexed(tracks, key = { _, t -> t.path }) { i, t ->
-                SongRow(t, model, t.path == current, { model.player.play(tracks.map { it.path }, i) }, number = if (album) t.track.takeIf { it > 0 }?.toString() ?: "·" else null)
             }
         }
     }

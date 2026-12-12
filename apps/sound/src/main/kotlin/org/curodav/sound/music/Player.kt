@@ -38,6 +38,11 @@ class PlayerLink(private val context: Context, private val scope: CoroutineScope
     /** Whether a song can play now, and what to do when none of those asked for can. */
     var playable: (String) -> Boolean = { true }
     var refused: () -> Unit = {}
+    /**
+     * Said when a seek is asked of a song that cannot be moved through, which the controller would otherwise drop silently. A
+     * stream that arrives without its length (a server older than the 2026-12-10 fix gzipped songs, and Cloudflare dropped the length) has no seek map.
+     */
+    var unmovable: () -> Unit = {}
 
     /** Runs `use` on the controller, connecting first when needed. */
     private fun with(use: (MediaController) -> Unit) {
@@ -86,7 +91,10 @@ class PlayerLink(private val context: Context, private val scope: CoroutineScope
     fun toggle() = with { c -> if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_IDLE) c.prepare(); c.play() } }
     fun next() = with { it.seekToNext() }
     fun previous() = with { it.seekToPrevious() }
-    fun seek(to: Long) = with { it.seekTo(to); state.update { s -> s.copy(position = to) } }
+    fun seek(to: Long) = with {
+        if (!it.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) return@with unmovable()
+        it.seekTo(to); state.update { s -> s.copy(position = to) }
+    }
     fun jump(index: Int) = with { it.seekTo(index, 0); it.play() }
     fun shuffle() = with { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     fun repeat() = with { it.repeatMode = when (it.repeatMode) { Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL; Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF } }

@@ -3,6 +3,11 @@ package org.curodav.pineart
 import org.curodav.design.CurodavAppIdentity
 import org.curodav.design.CurodavConnectScreen
 import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSettingsPage
+import org.curodav.design.CurodavSettingsSection
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Collections
+import androidx.compose.material.icons.outlined.Widgets
 import org.curodav.design.CurodavSignOut
 import org.curodav.design.CurodavAboutScreen
 import org.curodav.design.curodavSwipeTabs
@@ -237,6 +242,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) { pair(intent); receive(intent); widget(intent) }
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { pineartSignOut(model) })
         setContent {
             val settings by model.settingsStore.flow.collectAsState()
             CurodavTheme(mode = settings.theme, app = org.curodav.design.CurodavApp.Pineart) { PineartTheme(settings.theme) {
@@ -340,6 +346,8 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
         kept = open
     }
     val settings = { model.show(Screen.Settings) }
+    // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
+    val wide = org.curodav.design.curodavWide()
     Scaffold(
         // Without the bar under it, an alert has to stay clear of the gesture area itself.
         snackbarHost = { CurodavAlertHost(alerts, if (state.screens.isEmpty()) Modifier else Modifier.navigationBarsPadding()) },
@@ -347,7 +355,7 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
         bottomBar = {
             Column(if (state.screens.isEmpty() || !pictures.offline) Modifier else Modifier.navigationBarsPadding()) {
                 CurodavStatusStrip(pictures.offline, offlineText = "Offline, showing what this phone saved", onRetry = art::refresh)
-                CurodavBottomBarSlot(state.screens.isEmpty()) {
+                if (!wide) CurodavBottomBarSlot(state.screens.isEmpty()) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                         val icons = mapOf(Tab.Feed to Icons.Filled.GridView, Tab.Boards to Icons.Filled.Dashboard, Tab.Links to Icons.Filled.Link, Tab.Keywords to Icons.Filled.Sell)
                         Tab.entries.forEach { tab ->
@@ -362,6 +370,13 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
             }
         },
     ) { pad ->
+        org.curodav.design.CurodavRailFrame(wide && state.screens.none { it is Screen.Pictures || it is Screen.Crop }, {
+            val icons = mapOf(Tab.Feed to Icons.Filled.GridView, Tab.Boards to Icons.Filled.Dashboard, Tab.Links to Icons.Filled.Link, Tab.Keywords to Icons.Filled.Sell)
+            org.curodav.design.CurodavRail(Tab.entries.map { org.curodav.design.CurodavNavItem(it.name, icons.getValue(it)) }, state.tab.ordinal) { i ->
+                val tab = Tab.entries[i]
+                if (tab == Tab.Feed && state.tab == tab) art.reshuffle() else { model.tab(tab); art.refreshIfOld() }
+            }
+        }) {
         CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]); art.refreshIfOld() },
             order = { it.first.ordinal }) { (tab, screens) ->
@@ -389,8 +404,12 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
                 }
             }
         }
+        }
     }
 }
+
+/** Signing out of Pineart, for Settings and the avatar menu. */
+fun pineartSignOut(model: ShellViewModel) = CurodavSignOut("the server and the token", onSignOut = model::disconnect)
 
 @Composable
 fun SettingsScreen(state: ShellState, model: ShellViewModel, pictures: ArtState, art: ArtViewModel) {
@@ -399,27 +418,30 @@ fun SettingsScreen(state: ShellState, model: ShellViewModel, pictures: ArtState,
     val context = LocalContext.current
     val widgets = remember { android.appwidget.AppWidgetManager.getInstance(context) }
     val unlock = org.curodav.design.rememberCurodavUnlock("Curodav Pineart", "NSFW mode is locked")
-    CurodavSettingsScreen(model::back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } },
-        state.connection?.baseUrl.orEmpty(), { model.show(Screen.About) }, CurodavSignOut("the server and the token", onSignOut = model::disconnect)) {
-        CurodavSectionHeader("Collection")
-        CurodavSwitchRow("NSFW mode", pictures.nsfw, { on -> if (on && pictures.locked) unlock { art.nsfw(true) } else art.nsfw(on) }, "On shows only NSFW; off hides it")
-        CurodavSwitchRow("Lock NSFW mode", pictures.locked, { on -> if (on) art.lock(true) else unlock { art.lock(false) } },
-            "Turning it on asks for the phone's screen lock, and it switches off after a minute away")
-        CurodavValueRow("Statistics", "Gallery Night, your year in pictures") { model.show(Screen.Statistics) }
-        CurodavValueRow("Profile", pictures.art.profile["display_name"].orEmpty().ifBlank { "Name and text; crop a picture for the avatar and banner" }) { profile = true }
-        CurodavValueRow("Categories", pictures.art.categories.joinToString(", ") { it.name }.ifBlank { "None" }) { model.show(Screen.Categories) }
-        CurodavValueRow("Graph rules", if (pictures.art.rules.size == 1) "1 rule" else "${pictures.art.rules.size} rules") { model.show(Screen.Rules) }
-        CurodavValueRow("Cleanup", "Unused keywords and look-alike pictures") { model.show(Screen.Cleanup) }
-        if (widgets.isRequestPinAppWidgetSupported) {
-            CurodavSectionHeader("Home screen")
-            fun pin(receiver: Class<*>) { widgets.requestPinAppWidget(android.content.ComponentName(context, receiver), null, null) }
+    fun pin(receiver: Class<*>) { widgets.requestPinAppWidget(android.content.ComponentName(context, receiver), null, null) }
+    val pages = listOfNotNull(
+        CurodavSettingsPage("Collection", androidx.compose.material.icons.Icons.Outlined.Collections,
+            listOf(if (pictures.nsfw) "NSFW mode" else "", if (pictures.locked) "locked" else "", "${pictures.art.categories.size} categories").filter { it.isNotEmpty() }.joinToString(", ")) {
+            CurodavSwitchRow("NSFW mode", pictures.nsfw, { on -> if (on && pictures.locked) unlock { art.nsfw(true) } else art.nsfw(on) }, "On shows only NSFW; off hides it")
+            CurodavSwitchRow("Lock NSFW mode", pictures.locked, { on -> if (on) art.lock(true) else unlock { art.lock(false) } },
+                "Turning it on asks for the phone's screen lock, and it switches off after a minute away")
+            CurodavValueRow("Categories", pictures.art.categories.joinToString(", ") { it.name }.ifBlank { "None" }) { model.show(Screen.Categories) }
+            CurodavValueRow("Graph rules", if (pictures.art.rules.size == 1) "1 rule" else "${pictures.art.rules.size} rules") { model.show(Screen.Rules) }
+            CurodavValueRow("Cleanup", "Unused keywords and look-alike pictures") { model.show(Screen.Cleanup) }
+        },
+        CurodavSettingsPage("Profile", androidx.compose.material.icons.Icons.Outlined.AccountCircle,
+            pictures.art.profile["display_name"].orEmpty().ifBlank { "Name and text, avatar and banner" }, onOpen = { profile = true }),
+        if (!widgets.isRequestPinAppWidgetSupported) null else CurodavSettingsPage("Widgets", androidx.compose.material.icons.Icons.Outlined.Widgets, "A changing picture, the newest ones") {
             CurodavValueRow("Add a picture widget", "A different picture every half hour; hold it to choose a board") { pin(PictureWidgetReceiver::class.java) }
             CurodavValueRow("Add a newest pictures widget", "Your latest pictures side by side") { pin(MosaicWidgetReceiver::class.java) }
-        }
-        CurodavSectionHeader("Data")
-        CurodavValueRow("Trash", if (pictures.art.trash.size == 1) "1 picture" else "${pictures.art.trash.size} pictures") { model.show(Screen.Trash) }
-        CurodavValueRow("Pineart sync", if (pictures.art.synced.isEmpty()) "Set it up in Curodav on the web, Settings, Library" else "Last read ${pictures.art.synced.take(16).replace('T', ' ')} UTC") { art.refresh() }
-    }
+        },
+    )
+    CurodavSettingsScreen(model::back, pineartApp(), state.connection, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } }, pineartSignOut(model),
+        pages = pages,
+        sync = CurodavSettingsSection(if (pictures.art.synced.isEmpty()) "Not set up" else "Last read ${pictures.art.synced.take(16).replace('T', ' ')} UTC") {
+            CurodavValueRow("Pineart sync", if (pictures.art.synced.isEmpty()) "Set it up in Curodav on the web, Settings, Library" else "Last read ${pictures.art.synced.take(16).replace('T', ' ')} UTC") { art.refresh() }
+            CurodavValueRow("Trash", if (pictures.art.trash.size == 1) "1 picture" else "${pictures.art.trash.size} pictures") { model.show(Screen.Trash) }
+        })
     if (profile) ProfileSheet(pictures, art) { profile = false }
 }
 

@@ -5,9 +5,13 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import kotlinx.serialization.Serializable
 
-/** The user's one profile, owned by the server. `avatar` and `banner` are the pictures' versions, empty when there is none. */
+/**
+ * The user's one profile, owned by the server. `avatar` and `banner` are the pictures' versions, empty when there is none.
+ * `theme` ("nord") and `accent` ("#88c0d0") are the web's look, which the apps follow; empty from a server that does not send them.
+ */
 @Serializable
-data class Profile(val name: String = "", val bio: String = "", val avatar: String = "", val banner: String = "")
+data class Profile(val name: String = "", val bio: String = "", val avatar: String = "", val banner: String = "",
+                   val theme: String = "", val accent: String = "")
 
 suspend fun CurodavClient.profile(): Profile = check(http.get(url("profile")) { authorize(this) }).body()
 

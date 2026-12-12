@@ -3,6 +3,11 @@ package org.curodav.sound
 import org.curodav.design.CurodavAppIdentity
 import org.curodav.design.CurodavConnectScreen
 import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSettingsPage
+import org.curodav.design.CurodavSettingsSection
+import org.curodav.design.CurodavDownloads
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Lyrics
 import org.curodav.design.CurodavSignOut
 import org.curodav.design.CurodavAboutScreen
 import org.curodav.design.curodavSwipeTabs
@@ -229,6 +234,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) pair(intent)
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { soundSignOut(model) })
         setContent {
             val settings by model.settingsStore.flow.collectAsState()
             CurodavTheme(dynamicColor = settings.dynamicColor, mode = settings.theme, app = org.curodav.design.CurodavApp.Sound) {
@@ -288,6 +294,13 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
     LaunchedEffect(state.message) { state.message?.let { alerts.show(it); model.clearMessage() } }
     BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Home) { model.back() }
     val saved = rememberSaveableStateHolder()
+    // Wide screens: a rail instead of the bottom bar, and an album, artist or playlist opens in the right panel.
+    val wide = org.curodav.design.curodavWide()
+    val tabIcons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home), Tab.Search to (Icons.Filled.Search to Icons.Filled.Search),
+        Tab.Playlists to (Icons.AutoMirrored.Filled.QueueMusic to Icons.AutoMirrored.Filled.QueueMusic),
+        Tab.Library to (Icons.Filled.LibraryMusic to Icons.Outlined.LibraryMusic))
+    val panel = state.screens.singleOrNull()?.takeIf { wide && (it is Screen.Songs || it is Screen.Artist || it is Screen.Playlist) }
+    val stack = if (panel != null) emptyList() else state.screens
     CompositionLocalProvider(LocalOpen provides open) {
         Box {
             Scaffold(
@@ -302,7 +315,9 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                         org.curodav.design.CurodavStatusStrip(songs.offline, onRetry = music::refresh,
                             offlineText = if (kept == 0) "Offline, no songs on this phone" else "Offline, $kept ${if (kept == 1) "song" else "songs"} on this phone",
                             offlineAction = if (kept == 0) null else "Play them" to { music.player.play(songs.tracks.filter { music.store.file(it).exists() }.map { it.path }, shuffle = true) })
-                        NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+                        // Settings and Statistics are pages of their own: the tabs step aside there, as in the other apps.
+                        val ownPage = state.screens.lastOrNull().let { it == Screen.Settings || it == Screen.Statistics }
+                        if (!wide && !ownPage) NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
                             val icons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home), Tab.Search to (Icons.Filled.Search to Icons.Filled.Search),
                                 Tab.Playlists to (Icons.AutoMirrored.Filled.QueueMusic to Icons.AutoMirrored.Filled.QueueMusic),
                                 Tab.Library to (Icons.Filled.LibraryMusic to Icons.Outlined.LibraryMusic))
@@ -313,18 +328,31 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                     }
                 },
             ) { pad ->
-                CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
+                org.curodav.design.CurodavRailFrame(wide, {
+                    org.curodav.design.CurodavRail(Tab.entries.map { org.curodav.design.CurodavNavItem(it.name, tabIcons.getValue(it).second, tabIcons.getValue(it).first) },
+                        state.tab.ordinal) { model.tab(Tab.entries[it]) }
+                }) {
+                CurodavScreens(state.tab to stack, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
                     Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
                     order = { it.first.ordinal }) { (tab, screens) ->
                     val screen = screens.lastOrNull()
                     val all: (String) -> Unit = { name -> model.show(if (name == "folders") Screen.Folder("") else Screen.Section(name)) }
                     saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:$screen") {
                         when (screen) {
-                            null -> when (tab) {
-                                Tab.Home -> HomePage(songs, music, { model.tab(Tab.Search) }, { model.show(Screen.Settings) }, all)
-                                Tab.Search -> SearchPage(songs, music, current)
-                                Tab.Playlists -> PlaylistsPage(songs, music)
-                                Tab.Library -> LibraryPage(songs, music, all)
+                            null -> org.curodav.design.CurodavListDetail(panel?.let { p -> {
+                                when (p) {
+                                    is Screen.Songs -> GroupPage(p.key, songs, music, current, model::back)
+                                    is Screen.Artist -> ArtistPage(p.name, songs, music, current, model::back)
+                                    is Screen.Playlist -> PlaylistScreen(p.uid, songs, music, current, model::back)
+                                    else -> {}
+                                }
+                            } }) {
+                                when (tab) {
+                                    Tab.Home -> HomePage(songs, music, { model.tab(Tab.Search) }, { model.show(Screen.Settings) }, all, { model.show(Screen.Statistics) }, soundSignOut(model))
+                                    Tab.Search -> SearchPage(songs, music, current)
+                                    Tab.Playlists -> PlaylistsPage(songs, music)
+                                    Tab.Library -> LibraryPage(songs, music, all)
+                                }
                             }
                             is Screen.Songs -> GroupPage(screen.key, songs, music, current, model::back)
                             is Screen.Artist -> ArtistPage(screen.name, songs, music, current, model::back)
@@ -345,6 +373,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                             Screen.About -> AboutScreen(state, model)
                         }
                     }
+                }
                 }
             }
             AnimatedVisibility(player && current != null, enter = slideInVertically(CurodavMotion.offset) { it }, exit = slideOutVertically(CurodavMotion.offset) { it }) {
@@ -381,27 +410,36 @@ fun StatisticsScreen(songs: MusicState, music: MusicViewModel, model: ShellViewM
     }
 }
 
+/** What signing out costs in Sound, for Settings and the avatar menu. */
+fun soundSignOut(model: ShellViewModel) = CurodavSignOut("the server, the token and the songs kept on it", onSignOut = model::disconnect)
+
 @Composable
 fun SettingsScreen(state: ShellState, model: ShellViewModel, songs: MusicState, music: MusicViewModel) {
     val settings by model.settingsStore.flow.collectAsState()
-    CurodavSettingsScreen(model::back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } },
-        state.connection?.baseUrl.orEmpty(), { model.show(Screen.About) }, CurodavSignOut("the server, the token and the songs kept on it", onSignOut = model::disconnect),
-        dynamicColor = settings.dynamicColor, onDynamicColor = { v -> model.settingsStore.update { it.copy(dynamicColor = v) } }) {
-        CurodavSectionHeader("Listening")
-        CurodavValueRow("Statistics", "Sound Replay, your year in music") { model.show(Screen.Statistics) }
-        CurodavValueRow("Equaliser", "Bands and presets") { model.show(Screen.Equaliser) }
-        CurodavSectionHeader("Playing")
-        CurodavSwitchRow("Even loudness (ReplayGain)", songs.settings.replayGain, music::replayGain, "Turns loud tracks down, when the files carry the value")
-        LaunchedEffect(Unit) { music.readLyricsOnline() }
-        CurodavSwitchRow("Look for lyrics online", songs.online ?: (songs.lyrics?.second?.online == true), { music.lyricsOnline(it) },
-            "The server asks LRCLIB, sending a song's artist, title, album and length.")
-        CurodavSectionHeader("On this phone")
-        CurodavSwitchRow("Keep playlist songs on this phone", songs.settings.keepPlaylists, music::keepPlaylists,
-            "Songs of your playlists download by themselves on Wi-Fi. Turning this off removes nothing.")
-        CurodavValueRow("Download queue", org.curodav.sound.music.queueSummary(songs)) { model.show(Screen.Downloads) }
-        CurodavValueRow("Music on this device", Formatter.formatShortFileSize(LocalContext.current, music.store.downloadedBytes())) {}
-        CurodavValueRow("Refresh the music list", "${songs.tracks.size} songs") { music.refresh() }
-    }
+    LaunchedEffect(Unit) { music.readLyricsOnline() }
+    val online = songs.online ?: (songs.lyrics?.second?.online == true)
+    val pages = listOf(
+        CurodavSettingsPage("Playback", Icons.Outlined.Headphones,
+            listOf(if (songs.settings.replayGain) "Even loudness" else "", if (songs.settings.equalizer) "equaliser on" else "").filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "As the files are" }) {
+            CurodavSwitchRow("Even loudness (ReplayGain)", songs.settings.replayGain, music::replayGain, "Turns loud tracks down, when the files carry the value")
+            CurodavValueRow("Equaliser", if (songs.settings.equalizer) "On" else "Off") { model.show(Screen.Equaliser) }
+        },
+        CurodavSettingsPage("Lyrics", Icons.Outlined.Lyrics, if (online) "Looked for online" else "Only lyrics on the server") {
+            CurodavSwitchRow("Look for lyrics online", online, { music.lyricsOnline(it) },
+                "The server asks LRCLIB, sending a song's artist, title, album and length.")
+        },
+    )
+    CurodavSettingsScreen(model::back, soundApp(), state.connection, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } }, soundSignOut(model),
+        pages = pages, dynamicColor = settings.dynamicColor, onDynamicColor = { v -> model.settingsStore.update { it.copy(dynamicColor = v) } },
+        downloads = CurodavDownloads(listOf("music/files"), org.curodav.sound.music.queueSummary(songs).let { if (it == "Empty") "" else it }) {
+            CurodavSectionHeader("Queue")
+            CurodavValueRow("Download queue", org.curodav.sound.music.queueSummary(songs)) { model.show(Screen.Downloads) }
+            CurodavSwitchRow("Keep playlist songs on this phone", songs.settings.keepPlaylists, music::keepPlaylists,
+                "Songs of your playlists download by themselves on Wi-Fi. Turning this off removes nothing.")
+        },
+        sync = CurodavSettingsSection("${songs.tracks.size} songs on the server") {
+            CurodavValueRow("Refresh the music list", "${songs.tracks.size} songs") { music.refresh() }
+        })
 }
 
 @Composable

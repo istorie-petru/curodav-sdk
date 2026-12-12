@@ -1,6 +1,17 @@
 package org.curodav.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.WindowManager
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -47,14 +58,36 @@ enum class CurodavApp { Mini, Plack, Sound, Pineart, Purse, Feeds, Captures }
 /** `dynamicColor` takes the palette from the phone's wallpaper (Material You, Android 12+); older phones use the Curodav palette. */
 @Composable
 fun CurodavTheme(dynamicColor: Boolean = false, mode: ThemeMode = ThemeMode.System, palette: Palette = Palette.Fidelity, app: CurodavApp? = null, content: @Composable () -> Unit) {
-    val dark = when (mode) { ThemeMode.System -> isSystemInDarkTheme(); ThemeMode.Light -> false; ThemeMode.Dark -> true }
     val context = LocalContext.current
-    val scheme = when {
+    // The shared Appearance settings: the web theme (or the account's), the accent, the text size and screen privacy.
+    val prefs by CurodavSettingsStore.flow(context).collectAsState()
+    LaunchedEffect(Unit) { CurodavSettingsStore.followAccount(context) }
+    val look = prefs.shownLook
+    val dark = look.forcedDark ?: when (mode) { ThemeMode.System -> isSystemInDarkTheme(); ThemeMode.Light -> false; ThemeMode.Dark -> true }
+    val base = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         else -> when (palette) {
             Palette.Fidelity -> AppSchemes[app]?.let { if (dark) it.second else it.first } ?: if (dark) FidelityDark else FidelityLight
             Palette.TonalSpot -> if (dark) TonalSpotDark else TonalSpotLight
         }
     }
-    MaterialTheme(colorScheme = scheme, typography = Type, shapes = Shape, content = content)
+    val accent = if (prefs.accent == "account") hexColor(prefs.accountAccent) else null
+    val scheme = base.withLook(look, dark).let { if (accent != null && !dynamicColor) it.withAccent(accent, dark) else it }
+    val activity = context.findActivity()
+    // Only ever clears the flag it set itself, so an app's own lock (Purse) keeps its screen hidden.
+    DisposableEffect(activity, prefs.secure) {
+        if (prefs.secure) activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { if (prefs.secure) activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * prefs.textScale)) {
+        MaterialTheme(colorScheme = scheme, typography = Type, shapes = Shape, content = content)
+    }
+}
+
+/** The activity behind a Compose context, through any wrappers. */
+fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) { if (c is Activity) return c; c = c.baseContext }
+    return null
 }

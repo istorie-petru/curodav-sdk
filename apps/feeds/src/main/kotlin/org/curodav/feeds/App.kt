@@ -1,6 +1,7 @@
 /** The three tabs, the reader above them, and the lists. */
 package org.curodav.feeds
 
+import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavSearchBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -76,6 +77,8 @@ fun FeedsApp(shell: Shell, model: FeedsViewModel) {
     LaunchedEffect(shell.message) { shell.message?.let { alerts.show(it); model.clearMessage() } }
     val root = shell.screens.isEmpty()
     BackHandler(enabled = !root || shell.tab != Tab.Articles || shell.source.isNotEmpty() || shell.group.isNotEmpty()) { model.back() }
+    // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
+    val wide = org.curodav.design.curodavWide()
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { CurodavAlertHost(alerts) },
@@ -83,7 +86,7 @@ fun FeedsApp(shell: Shell, model: FeedsViewModel) {
             Column(if (root) Modifier else Modifier.navigationBarsPadding()) {
                 if (root && (state.offline || state.syncing || state.needsPairing)) CurodavStatusStrip(state.offline, syncing = state.syncing, waiting = state.waiting,
                     offlineText = "Offline, showing what this phone saved", onRetry = model::refresh)
-                CurodavBottomBarSlot(root) {
+                if (!wide) CurodavBottomBarSlot(root) {
                     NavigationBar {
                         listOf(Triple(Tab.Articles, Icons.AutoMirrored.Filled.Article, "Articles"), Triple(Tab.Feeds, Icons.Filled.RssFeed, "Feeds"), Triple(Tab.Links, Icons.Filled.BookmarkBorder, "Links")).forEach { (tab, icon, name) ->
                             NavigationBarItem(shell.tab == tab, { model.tab(tab) }, { Icon(icon, null) }, label = { Text(name) })
@@ -93,6 +96,10 @@ fun FeedsApp(shell: Shell, model: FeedsViewModel) {
             }
         },
     ) { pad ->
+        org.curodav.design.CurodavRailFrame(wide, {
+            val tabs = listOf(Triple(Tab.Articles, Icons.AutoMirrored.Filled.Article, "Articles"), Triple(Tab.Feeds, Icons.Filled.RssFeed, "Feeds"), Triple(Tab.Links, Icons.Filled.BookmarkBorder, "Links"))
+            org.curodav.design.CurodavRail(tabs.map { (_, icon, name) -> org.curodav.design.CurodavNavItem(name, icon) }, tabs.indexOfFirst { it.first == shell.tab }) { model.tab(tabs[it].first) }
+        }) {
         CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(shell.tab.ordinal, Tab.entries.size, root) { model.tab(Tab.entries[it]) }, order = { it.first.ordinal }) { (tab, screens) ->
             when (val screen = screens.lastOrNull()) {
@@ -106,6 +113,7 @@ fun FeedsApp(shell: Shell, model: FeedsViewModel) {
                 Screen.About -> AboutScreen(shell, model)
             }
         }
+        }
     }
 }
 
@@ -117,7 +125,7 @@ private fun ArticlesTab(shell: Shell, state: FeedsState, model: FeedsViewModel) 
     Scaffold(topBar = {
         CurodavTopBar(title, onBack = if (shell.source.isNotEmpty() || shell.group.isNotEmpty()) model::back else null) {
             IconButton({ model.markAllRead() }) { Icon(Icons.Filled.DoneAll, "Mark all read") }
-            IconButton({ model.push(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") }
+            org.curodav.design.CurodavHeaderEnd()
         }
     }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
@@ -158,7 +166,7 @@ private fun FeedsTab(state: FeedsState, working: Boolean, model: FeedsViewModel)
     var editing by remember { mutableStateOf<FeedSource?>(null) }
     Scaffold(topBar = { CurodavTopBar("Feeds") {
         IconButton({ editing = FeedSource("") }) { Icon(Icons.Filled.Add, "Follow a feed") }
-        IconButton({ model.push(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") }
+        org.curodav.design.CurodavHeaderEnd()
     } }, contentWindowInsets = WindowInsets(0)) { pad ->
         if (groups.isEmpty()) CurodavEmpty("No feeds yet. Tap + to follow a site, or add them in the Feeds folder on the web.", Modifier.padding(pad).fillMaxSize())
         else LazyColumn(Modifier.padding(pad).fillMaxSize()) {
@@ -198,7 +206,7 @@ private fun LinksTab(state: FeedsState, working: Boolean, model: FeedsViewModel)
     var editing by remember { mutableStateOf<SavedLink?>(null) }
     Scaffold(topBar = { CurodavTopBar("Links") {
         IconButton({ editing = SavedLink("") }) { Icon(Icons.Filled.Add, "Save a link") }
-        IconButton({ model.push(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") }
+        org.curodav.design.CurodavHeaderEnd()
     } }, contentWindowInsets = WindowInsets(0)) { pad ->
         if (state.kept.links.isEmpty()) CurodavEmpty("No saved links. Tap + to save one, or share a page from the browser to Curodav Feeds.", Modifier.padding(pad).fillMaxSize())
         else LazyColumn(Modifier.padding(pad).fillMaxSize()) {

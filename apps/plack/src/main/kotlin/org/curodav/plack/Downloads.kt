@@ -24,7 +24,8 @@ import org.curodav.sdk.downloadBook
 fun bookTarget(context: Context, uid: String, file: BookFile): Pair<File, String> {
     val format = if (file.format in listOf("CBR", "CB7")) "CBZ" else file.format
     val name = (uid + "-" + file.edition).filter { it.isLetterOrDigit() || it == '-' }
-    return File(File(context.filesDir, "books"), "$name.${format.lowercase()}") to format
+    // Books live in the place chosen under Settings, Downloads and storage (phone or SD card).
+    return File(org.curodav.design.CurodavStorage.dir(context, "books"), "$name.${format.lowercase()}") to format
 }
 
 fun citationTarget(context: Context, uid: String, edition: String) =
@@ -39,7 +40,8 @@ object Downloads {
     fun queue(context: Context, uid: String, file: BookFile, title: String = "") {
         val key = downloadKey(uid, file)
         val work = OneTimeWorkRequestBuilder<DownloadWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(
+                if (org.curodav.design.CurodavSettingsStore.get(context).wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build())
             .setInputData(workDataOf("uid" to uid, "edition" to file.edition, "format" to file.format, "title" to title))
             .addTag(DOWNLOADS).addTag("key:$key").build()
         WorkManager.getInstance(context).enqueueUniqueWork(key, ExistingWorkPolicy.KEEP, work)
@@ -57,6 +59,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val client = CurodavClient(connection)
         return try {
             val target = bookTarget(applicationContext, uid, file).first
+            // Keeps the free room asked for under Settings, Downloads and storage.
+            if (!target.exists() && !org.curodav.design.CurodavStorage.hasRoom(applicationContext, 0L)) return Result.failure().also { told(uid, false) }
             if (!target.exists()) client.downloadBook(uid, file, target)
             runCatching { client.citation(uid, file.edition) }.onSuccess {
                 citationTarget(applicationContext, uid, file.edition).apply { parentFile?.mkdirs() }.writeText(Json.encodeToString(Citation.serializer(), it))

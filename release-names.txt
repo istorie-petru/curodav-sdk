@@ -1,0 +1,55 @@
+# Code names, one per release, in order: modern Romanian, Hellenistic and Roman cities, A to Z, in rounds.
+# Round 1 (releases 1 to 26)
+Apulum
+Brașov
+Callatis
+Delphi
+Ephesus
+Focșani
+Galați
+Histria
+Iași
+Jerash
+Knidos
+Lugdunum
+Miletus
+Napoca
+Oradea
+Pergamon
+Quiza
+Ravenna
+Sibiu
+Tomis
+Ulpia Traiana
+Viminacium
+Wels
+Xanthos
+York
+Zeugma
+# Round 2 (releases 27 to 52)
+Alexandria
+Berytus
+Craiova
+Drobeta
+Edessa
+Făgăraș
+Giurgiu
+Halicarnassus
+Ilion
+Joppa
+Kyrene
+Lugoj
+Mediaș
+Nicopolis
+Olbia
+Pompeii
+Quadrata
+Rhodos
+Suceava
+Timișoara
+Urziceni
+Vindobona
+Wroxeter
+Xanten
+Yavne
+Zalău

@@ -38,6 +38,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavConfirmDialog
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavSectionHeader
@@ -67,7 +68,7 @@ fun HomeTab(state: PurseState, model: PurseViewModel) {
                     Text(shown.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     IconButton({ month = shown.minusMonths(1).toString() }, enabled = oldest.isEmpty() || month > oldest) { Icon(Icons.Filled.ChevronLeft, "Month before") }
                     IconButton({ month = shown.plusMonths(1).toString() }, enabled = shown < YearMonth.now()) { Icon(Icons.Filled.ChevronRight, "Month after") }
-                    IconButton({ model.show(Screen.Settings) }) { Icon(Icons.Filled.Settings, "Settings") }
+                    org.curodav.design.CurodavHeaderEnd()
                 }
             }
             items(currencies, key = { "m-$it" }) { currency ->

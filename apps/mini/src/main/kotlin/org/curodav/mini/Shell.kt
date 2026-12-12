@@ -109,13 +109,18 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     val offline = taskState.offline || noteState.offline || fileState.offline
     val waiting = if (!offline) 0 else taskState.pending.size + remember(snapshot) { snapshot.unsent().size + snapshot.edits.size }
     var atRoot by remember { mutableStateOf(true) } // the bar knows whether its part shows a first screen
+    // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
+    val wide = org.curodav.design.curodavWide()
+    val places = listOf(Place.Today to (Icons.Filled.Today to Icons.Outlined.Today), Place.Tasks to (Icons.Filled.CheckCircle to Icons.Outlined.CheckCircle),
+        Place.Notes to (Icons.Filled.Description to Icons.Outlined.Description), Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder),
+        Place.More to (Icons.Filled.Menu to Icons.Filled.Menu))
     val bar: @Composable (Boolean, Boolean, Boolean) -> Unit = { root, partOffline, syncing ->
         SideEffect { atRoot = root }
         val away = partOffline || waiting > 0
         Column(if (root || !away) Modifier else Modifier.navigationBarsPadding()) {
             CurodavStatusStrip(partOffline, syncing = syncing, waiting = waiting, offlineText = "Offline, showing what this phone saved",
                 onRetry = { tasks.refresh(); notes.refresh(); files.refresh() })
-            CurodavBottomBarSlot(root) {
+            if (!wide) CurodavBottomBarSlot(root) {
                 NavigationBar {
                     listOf(Place.Today to (Icons.Filled.Today to Icons.Outlined.Today), Place.Tasks to (Icons.Filled.CheckCircle to Icons.Outlined.CheckCircle),
                         Place.Notes to (Icons.Filled.Description to Icons.Outlined.Description), Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder),
@@ -129,6 +134,9 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
 
     var review by rememberSaveable { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
+    org.curodav.design.CurodavRailFrame(wide, {
+        org.curodav.design.CurodavRail(places.map { (place, icons) -> org.curodav.design.CurodavNavItem(place.name, icons.second, icons.first) }, state.place.ordinal) { go(Place.entries[it]) }
+    }) {
     Box(Modifier.fillMaxSize().curodavSwipeTabs(state.place.ordinal, Place.entries.size, atRoot) { go(Place.entries[it]) }) {
     saved.SaveableStateProvider(state.place.name) {
         when (state.place) {
@@ -150,6 +158,7 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
             }
             Place.More -> MoreApp(state, mini, tasks, notes, files, contacts, bar) { review = true }
         }
+    }
     }
     }
 

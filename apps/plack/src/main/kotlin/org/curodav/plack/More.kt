@@ -4,6 +4,11 @@ import org.curodav.design.CurodavChoices
 import org.curodav.design.CurodavAppIdentity
 import org.curodav.design.CurodavAppMark
 import org.curodav.design.CurodavSettingsScreen
+import org.curodav.design.CurodavSettingsPage
+import org.curodav.design.CurodavSettingsSection
+import org.curodav.design.CurodavDownloads
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import org.curodav.design.CurodavSignOut
 import org.curodav.design.CurodavSignOutDialog
 import org.curodav.design.CurodavAboutScreen
@@ -110,7 +115,7 @@ fun MoreTab(state: MediaState, model: MediaViewModel) {
                 leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, null) }, modifier = Modifier.clickable { confirm = true })
         }
     }
-    if (confirm) CurodavSignOutDialog(CurodavSignOut("the server and the token; books kept on the device stay until you remove them", onSignOut = model::disconnect)) { confirm = false }
+    if (confirm) CurodavSignOutDialog(plackSignOut(model)) { confirm = false }
 }
 
 @Composable
@@ -151,17 +156,45 @@ fun DownloadsScreen(state: MediaState, model: MediaViewModel) {
     }
 }
 
+/** What signing out costs in Plack, for Settings and the avatar menu. */
+fun plackSignOut(model: MediaViewModel) = CurodavSignOut("the server and the token; books kept on the device stay until you remove them", onSignOut = model::disconnect)
+
 @Composable
 fun SettingsScreen(state: MediaState, model: MediaViewModel) {
     val settings by model.settingsStore.flow.collectAsState()
-    CurodavSettingsScreen(model::back, { CurodavProfileRow(state.connection) { state.connection?.person() } }, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } },
-        state.connection?.baseUrl.orEmpty(), { model.show(Screen.About) }, null, dynamicColor = settings.dynamicColor,
-        onDynamicColor = { v -> model.settingsStore.update { it.copy(dynamicColor = v) } }, edgeToEdge = false) {
-        CurodavSectionHeader("Reading")
-        CurodavValueRow("Statistics", "Your reading, and Plack Marginalia") { model.show(Screen.Statistics) }
-        Text("Text, page and comic settings are inside the readers: tap the middle of a page.", Modifier.padding(horizontal = CurodavSpacing.Lg),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    val book = rememberBookPrefs()
+    val comic = rememberComicPrefs()
+    val b = book.value
+    val c = comic.value
+    val kept = remember(state.downloads, state.items) { model.downloaded() }
+    val pages = listOf(
+        CurodavSettingsPage("Books", Icons.AutoMirrored.Outlined.MenuBook, listOf(if (b.paged) "Pages" else "Scrolling", if (b.justify) "justified" else "", "${b.size} pt")
+            .filter { it.isNotEmpty() }.joinToString(", ")) {
+            Text("The same as in the reader's own settings: tap the middle of a page.", Modifier.padding(horizontal = CurodavSpacing.Lg),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            CurodavSwitchRow("Turn pages", b.paged, { book.value = b.copy(paged = it) }, "Off: the book scrolls")
+            CurodavSwitchRow("Justify text", b.justify, { book.value = b.copy(justify = it) })
+            CurodavSwitchRow("Hyphenate", b.hyphenate, { book.value = b.copy(hyphenate = it) })
+            CurodavSwitchRow("Volume keys turn pages", b.volumeKeys, { book.value = b.copy(volumeKeys = it) })
+            CurodavSwitchRow("Keep the screen on", b.keepOn, { book.value = b.copy(keepOn = it) })
+        },
+        CurodavSettingsPage("Comics and PDF", Icons.Outlined.AutoStories, listOf(if (c.pageNumber) "Page number" else "", if (c.crop) "borders cut" else "")
+            .filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "As the pages are" }) {
+            CurodavSwitchRow("Page number", c.pageNumber, { comic.value = c.copy(pageNumber = it) })
+            CurodavSwitchRow("Cut borders", c.crop, { comic.value = c.copy(crop = it) })
+            CurodavSwitchRow("Volume keys turn pages", c.volumeKeys, { comic.value = c.copy(volumeKeys = it) })
+            CurodavSwitchRow("Keep the screen on", c.keepOn, { comic.value = c.copy(keepOn = it) })
+        },
+    )
+    CurodavSettingsScreen(model::back, plackApp(), state.connection, settings.theme, { v -> model.settingsStore.update { it.copy(theme = v) } }, plackSignOut(model),
+        pages = pages, dynamicColor = settings.dynamicColor, onDynamicColor = { v -> model.settingsStore.update { it.copy(dynamicColor = v) } },
+        downloads = CurodavDownloads(listOf("books"), if (kept.isEmpty()) "" else "${kept.size} books") {
+            CurodavSectionHeader("On this phone")
+            CurodavValueRow("Books on this phone", if (kept.isEmpty()) "None" else "${kept.size}, remove them one by one") { model.show(Screen.Downloads) }
+        },
+        sync = CurodavSettingsSection("${state.items.size} entries") {
+            CurodavValueRow("Refresh the library", "${state.items.size} entries") { model.refresh() }
+        }, edgeToEdge = false)
 }
 
 @Composable

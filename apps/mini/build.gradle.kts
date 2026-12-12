@@ -13,8 +13,6 @@ android {
         applicationId = "org.curodav.mini"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10300
-        versionName = "1.3.0"
     }
     buildFeatures { compose = true; buildConfig = true }
     // Release signing comes from keystore.properties (never committed): storeFile, storePassword, keyAlias, keyPassword.

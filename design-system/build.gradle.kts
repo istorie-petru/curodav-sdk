@@ -17,6 +17,8 @@ dependencies {
     api(libs.compose.material3)
     api(libs.compose.icons.extended)
     implementation(libs.activity.compose)
+    // The bell (Bell.kt) reads the server's notifications through the SDK, the same in every app.
+    implementation(project(":core:sdk"))
     implementation(libs.zxing.embedded)
     // Installs the Compose libraries' own start-up profiles, so a release build is compiled ahead of time on first run.
     implementation(libs.profileinstaller)

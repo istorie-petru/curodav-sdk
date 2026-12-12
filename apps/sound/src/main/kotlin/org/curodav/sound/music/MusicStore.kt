@@ -27,6 +27,9 @@ data class PlayerSettings(
 /** What music the phone keeps: the track index, the playlists, downloaded files, unsent plays and the player's settings. */
 class MusicStore private constructor(context: Context) {
     private val folder = File(context.filesDir, "music")
+    private val app = context.applicationContext
+    /** Downloaded songs live in the place chosen under Settings, Downloads and storage (phone or SD card). */
+    private fun songsDir() = File(org.curodav.design.CurodavStorage.place(app).root, "music/files").apply { mkdirs() }
     private val json = Json { ignoreUnknownKeys = true }
     private val sending = Mutex()
 
@@ -56,7 +59,7 @@ class MusicStore private constructor(context: Context) {
 
     private fun fileFor(path: String): File {
         val name = MessageDigest.getInstance("SHA-1").digest(path.toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(folder, "files/$name.${path.substringAfterLast('.', "audio").lowercase().filter { it.isLetterOrDigit() }}")
+        return File(songsDir(), "$name.${path.substringAfterLast('.', "audio").lowercase().filter { it.isLetterOrDigit() }}")
     }
 
     /** Songs renamed or moved on the server (old path to present path): their downloads and the resumed queue follow. */
@@ -71,7 +74,7 @@ class MusicStore private constructor(context: Context) {
         if (queue.any { it in moved }) change { it.copy(queue = queue.map { path -> moved[path] ?: path }) }
     }
 
-    fun downloadedBytes() = File(folder, "files").listFiles().orEmpty().sumOf { it.length() }
+    fun downloadedBytes() = songsDir().listFiles().orEmpty().sumOf { it.length() }
 
     @Synchronized fun addPlay(play: Play) = write("plays.json", ListSerializer(Play.serializer()), unsent() + play)
     @Synchronized private fun unsent() = read("plays.json", ListSerializer(Play.serializer()), emptyList())

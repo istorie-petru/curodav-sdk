@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -161,7 +163,8 @@ private fun PictureBody(picture: Picture, state: ArtState, related: List<Picture
         item(span = StaggeredGridItemSpan.FullLine) {
             Column {
                 val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.66f, 2.4f)
-                Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(24.dp)).background(colourOf(picture.color, MaterialTheme.colorScheme.surfaceContainerHigh)).clickable(onClick = zoom)) {
+                // On a wide screen a landscape picture would run below the screen: its height is held to most of the screen.
+                Box(Modifier.fillMaxWidth().wrapContentWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.8f).dp).aspectRatio(ratio, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(24.dp)).background(colourOf(picture.color, MaterialTheme.colorScheme.surfaceContainerHigh)).clickable(onClick = zoom)) {
                     if (covers != null) AsyncImage(covers.client.pictureUrl(picture, 1600), picture.title.ifBlank { "Picture" }, covers.loader, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 if (picture.title.isNotBlank()) Text(picture.title, Modifier.padding(start = CurodavSpacing.Sm, end = CurodavSpacing.Sm, top = CurodavSpacing.Md), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

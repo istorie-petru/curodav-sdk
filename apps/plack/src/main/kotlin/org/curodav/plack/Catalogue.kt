@@ -6,7 +6,7 @@ import org.curodav.sdk.MediaItem
 object Catalogue {
     private val screen = setOf("film", "tv", "anime")
 
-    enum class Wall(val label: String) { All("All"), Books("Books"), Movies("Movies") }
+    enum class Wall(val label: String) { All("All"), Books("Books"), Movies("Films and series") }
 
     enum class Sort(val label: String) { Added("Recently added"), Title("Title"), Author("Author"), Year("Year"), Read("Recently read") }
 

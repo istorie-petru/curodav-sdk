@@ -79,7 +79,7 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
     val narrow = Catalogue.Narrow(tag, author, series)
     Column(Modifier.fillMaxSize()) {
             if (searching) SearchRow(query, { query = it }, "Search the library") { searching = false; query = "" }
-            else TopRow(walls.mapIndexed { i, wall -> i to wall.label }, pager.currentPage, { i -> scope.launch { pager.animateScrollToPage(i) } }) {
+            else TopRow("Library", walls.mapIndexed { i, wall -> i to wall.label }, pager.currentPage, { i -> scope.launch { pager.animateScrollToPage(i) } }) {
                 IconButton(onClick = { searching = true }) { Icon(Icons.Filled.Search, "Search") }
                 IconButton(onClick = { filters = true }) { Icon(Icons.Filled.FilterList, "Sort and filter", tint = if (status != null || narrow.any) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
                 IconButton(onClick = { model.show(Screen.Add) }) { Icon(Icons.Filled.Add, "Add to the library") }
@@ -103,7 +103,7 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
                             query.isNotBlank() || status != null || narrow.any -> "Nothing matches"
                             else -> "Nothing here yet"
                         }, Modifier.fillMaxWidth())
-                    } else item(span = { GridItemSpan(maxLineSpan) }) { Text("${shown.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    } else item(span = { GridItemSpan(maxLineSpan) }) { Text(if (shown.size == 1) "1 entry" else "${shown.size} entries", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(shown, key = { it.uid }) { Cover(it) { model.show(Screen.Item(it.uid)) } }
                 }
                 }

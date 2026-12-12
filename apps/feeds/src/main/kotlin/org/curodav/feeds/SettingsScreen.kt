@@ -39,6 +39,13 @@ import org.curodav.design.CurodavTopBar
 import org.curodav.design.CurodavValueRow
 import org.curodav.design.ThemeMode
 import org.curodav.sdk.person
+import org.curodav.design.CurodavSettingsPage
+import org.curodav.design.CurodavSettingsSection
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Schedule
+
+/** Signing out of Feeds, for Settings and the avatar menu. */
+fun feedsSignOut(waiting: Int, model: FeedsViewModel) = CurodavSignOut("the server, the token and its copy of your articles", waiting, model::disconnect)
 
 @Composable
 fun SettingsScreen(shell: Shell, model: FeedsViewModel) {
@@ -48,15 +55,19 @@ fun SettingsScreen(shell: Shell, model: FeedsViewModel) {
     var time by remember { mutableStateOf<String?>(null) }
     var count by remember { mutableStateOf(false) }
     val clock = DateTimeFormatter.ofPattern("HH:mm")
-    CurodavSettingsScreen(model::back, { CurodavProfileRow(shell.connection) { shell.connection?.person() } }, settings.theme, { v -> model.settings.update { it.copy(theme = v) } },
-        shell.connection?.baseUrl.orEmpty(), { model.push(Screen.About) }, CurodavSignOut("the server, the token and its copy of your articles", state.waiting, model::disconnect)) {
-        CurodavSectionHeader("Digest")
+    val pages = listOf(CurodavSettingsPage("Digest", Icons.Outlined.Schedule,
+        if (plan.on) "${plan.morning.format(clock)} and ${plan.evening.format(clock)}, ${plan.count} articles" else "Off") {
         CurodavSwitchRow("Quiet digest", plan.on, { on -> model.settings.update { it.copy(plan = it.plan.copy(on = on)) } },
             "One notification in the morning and one in the evening. Only high-importance feeds; medium ones when there are none; low never")
         CurodavValueRow("Morning", plan.morning.format(clock)) { time = "morning" }
         CurodavValueRow("Evening", plan.evening.format(clock)) { time = "evening" }
         CurodavValueRow("Articles in a digest", "${plan.count}") { count = true }
-    }
+    })
+    CurodavSettingsScreen(model::back, feedsApp(), shell.connection, settings.theme, { v -> model.settings.update { it.copy(theme = v) } }, feedsSignOut(state.waiting, model),
+        pages = pages,
+        sync = CurodavSettingsSection(if (state.waiting == 0) "Everything is on the server" else "${state.waiting} marks waiting") {
+            CurodavValueRow("Read and star marks waiting", if (state.waiting == 0) "None" else "${state.waiting} not yet on the server") {}
+        })
     if (count) CurodavChoiceDialog("Articles in a digest", (1..5).map { it to "$it" }, plan.count, { v -> model.settings.update { it.copy(plan = it.plan.copy(count = v)) } }, { count = false })
     time?.let { which ->
         CurodavTimeDialog(if (which == "morning") plan.morning else plan.evening, { t -> model.settings.update { it.copy(plan = if (which == "morning") it.plan.copy(morning = t) else it.plan.copy(evening = t)) } }, { time = null })

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -43,19 +44,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.curodav.design.CurodavBell
 import org.curodav.sdk.MediaItem
 
 /** The side margin of every page. */
 val Side = 20.dp
 
-/** Filters on the left, what else can be done on the right, in the one row at the top of a page. */
+/** The page's name with what can be done at the end, and the filters on their own line below, so none is cut off. */
 @Composable
-fun <T> TopRow(choices: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp, bottom = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = Side, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+fun <T> TopRow(title: String, choices: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 4.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Side, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+            actions()
+            org.curodav.design.CurodavHeaderEnd()
+        }
+        if (choices.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             choices.forEach { (key, name) -> FilterChip(key == chosen, { choose(key) }, { Text(name) }, shape = CircleShape) }
         }
-        actions()
     }
 }
 

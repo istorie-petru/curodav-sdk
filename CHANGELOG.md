@@ -2,7 +2,24 @@
 
 All notable changes to this project are documented here, one entry per tagged release.
 
-## [1.3.0]
+Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
+
+## [6.5.5.0] Focșani
+
+Goes with Curodav server 5.5.0. The account look and the server version on About need a server with dev 84ab12f or newer; older servers keep the phone's own look.
+
+Every app:
+
+- One version for all seven apps, with a city name, shown on About with the web version it goes with and the oldest server it works with. About checks GitHub once a day and shows "Update available" with a link to the APK; nothing installs by itself.
+- Settings is a hub of pages: the app's own pages, then Appearance, Notifications, Downloads and storage, Sync and data, Privacy and lock, Server and account, About.
+- Appearance: the apps follow the theme (Fidelity, Nord, Gruvbox, Red Pine, Black, White), mode and accent of your Curodav account, and the phone can choose its own. Text size and the phone's wallpaper colours too.
+- Notifications: Sound, Silent or Off for each kind of notification, and quiet hours that turn every sound off.
+- Downloads and storage: books, songs and other downloads go to the phone or to the SD card (no permission asked), with the space used and left, moving everything when the place changes, downloads on Wi-Fi only, space always left free, and emptying the cache.
+- The picture in the header opens a small menu: Settings, Statistics, Sign out.
+- Privacy: hide the app's screen in recent apps.
+- Wide screens (tablets, unfolded phones): a rail instead of the bottom bar. In Plack an item opens in a panel on the right of its list, in Sound an album, artist or playlist does.
+
+## [5.5.5.0] Ephesus (was 1.3.0)
 
 Goes with Curodav server 5.5.0. Captures, Mini's two-way calendar, Plack's films and the notes as files need a 5.5.0 server.
 
@@ -56,14 +73,14 @@ Curodav Pineart:
 
 - Asks before deleting a link. Shares the page title and settings screen with the other apps.
 
-## [1.2.0]
+## [4.5.4.0] Delphi (was 1.2.0)
 
 - Curodav Feeds, a new app for reading: your followed sites grouped by keyword, unread, starred and all articles, search, a whole-article mode, and links saved from the browser's share menu. One quiet digest in the morning and one in the evening with the articles of the feeds you marked important. Sources and links are managed in Curodav on the web, in the Feeds folder of the explorer. Needs a server version that has Feeds.
 - Mini: a Contacts section under More, searchable and editable offline. Two switches in Settings write a read-only copy of your contacts and events into Android, in a Curodav account and calendar of their own. A phone paired before this version must be paired again to get the contacts permission.
 - Every app shows your Curodav name and picture in its settings; Pineart also shows and edits the banner and bio. Needs a server 5.3.2 or newer.
 - APKs with this version: Curodav Mini and Curodav Feeds; the other apps are unchanged since 1.1.1.
 
-## [1.1.1]
+## [3.5.3.1] Callatis (was 1.1.1)
 
 - Pairing: a connection link now asks before connecting and is refused while the app is already connected.
 - Every app: the December year-in-review card is gone from the home screens; the review stays under Settings, Statistics.
@@ -71,7 +88,7 @@ Curodav Pineart:
 - Every app: swipe sideways between the pages of the bottom bar.
 - Pineart: opening another picture no longer shows the one before it; a board or keyword search and a selection are kept while you look around.
 
-## [1.1.0]
+## [2.5.3.0] Brașov (was 1.1.0)
 
 - Plack: a series page with every volume, the numbers missing between them, continue reading and download the next three; comic pages named in capital letters open.
 - Curodav Purse, a new app for money: expenses, income and transfers added on a keypad (offline too), account balances, scheduled payments with a reminder, history with search, spending by tag, widgets, a year in review and a screen lock. Needs a server 5.3.0 or newer with Finance switched on.
@@ -83,7 +100,7 @@ Curodav Pineart:
 - Pineart: NSFW mode behind the phone's screen lock, and pages that explain themselves when empty.
 - Pineart: two home screen widgets, one picture that changes (from everything or one board) and a mosaic of the newest ones. Neither shows sensitive pictures.
 
-## [1.0.0]
+## [1.5.1.6] Apulum (was 1.0.0)
 
 The first public release of the Curodav Android apps. They need Curodav server 5.1.6 or newer.
 

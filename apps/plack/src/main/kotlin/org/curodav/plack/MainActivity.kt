@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) { pair(intent); widget(intent) }
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { plackSignOut(model) })
         setContent {
             val saved = rememberSaveableStateHolder()
             val settings by model.settingsStore.flow.collectAsState()

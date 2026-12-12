@@ -84,6 +84,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         watchDownloads()
         player.playable = { path -> !_state.value.offline || _state.value.tracks.firstOrNull { it.path == path }?.let { store.file(it).exists() } == true }
         player.refused = { say("Not on this phone. Connect to play it.") }
+        player.unmovable = { say("This song can't be moved through while it streams. Keep it on this phone, or update the server.") }
         unwatch = org.curodav.design.watchNetwork(app) { online ->
             viewModelScope.launch {
                 if (online == network) return@launch
@@ -262,7 +263,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val state = _state.value
             val wanted = Music.named(state.tracks, state.playlists.items.flatMap { it.tracks }.distinct()).filter { !store.file(it).exists() }
-            if (wanted.isNotEmpty()) Downloads.queueTracks(getApplication(), wanted, wifiOnly = true)
+            if (wanted.isNotEmpty()) Downloads.queueTracks(getApplication(), wanted, wifi = true)
         }
     }
 

@@ -119,8 +119,8 @@ fun TaskRow(t: TaskItem, model: TasksViewModel, showDate: Boolean = true, traili
                 val dated = if (overdue) "$due, overdue" else due
                 if (dated.isNotBlank()) part(dated, if (overdue) MaterialTheme.colorScheme.error else quiet, { dating = true })
                 else if (editable && showDate) part("+ date", quiet, { dating = true })
+                // Only what is filled shows; a tag is added from the task itself.
                 if (t.tags.isNotEmpty()) part(t.tags.joinToString(" ") { "#$it" }, quiet, { tagging = true })
-                else if (editable) part("+ tag", quiet, { tagging = true })
                 if (t.recurring) part("repeats", quiet, null)
             }
             if (dating) CurodavDateDialog(Dates.date(t.due_at) ?: today, { model.setDue(t, it) }, { dating = false })

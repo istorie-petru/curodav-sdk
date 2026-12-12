@@ -53,6 +53,14 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
     BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Home) { model.back() }
     // Each tab keeps its scroll place while another screen is shown.
     val saved = rememberSaveableStateHolder()
+    // Wide screens: a rail instead of the bottom bar, and an item opens in the right panel beside its list.
+    val wide = org.curodav.design.curodavWide()
+    val icons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home),
+        Tab.Library to (Icons.AutoMirrored.Filled.LibraryBooks to Icons.AutoMirrored.Outlined.LibraryBooks),
+        Tab.Tracking to (Icons.Filled.Checklist to Icons.Outlined.Checklist),
+        Tab.More to (Icons.Filled.Menu to Icons.Filled.Menu))
+    val panel = if (wide && state.screens.isNotEmpty() && state.screens.all { it is Screen.Item }) state.screens.last() as Screen.Item else null
+    val stack = if (panel != null) emptyList() else state.screens
     Scaffold(
         snackbarHost = { CurodavAlertHost(alerts) },
         contentWindowInsets = WindowInsets(0),
@@ -61,11 +69,7 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
             Box(if (state.screens.isEmpty() || !state.offline) Modifier else Modifier.navigationBarsPadding()) {
                 CurodavStatusStrip(state.offline, syncing = state.loading, onRetry = model::refresh)
             }
-            CurodavBottomBarSlot(state.screens.isEmpty()) { NavigationBar {
-                val icons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home),
-                    Tab.Library to (Icons.AutoMirrored.Filled.LibraryBooks to Icons.AutoMirrored.Outlined.LibraryBooks),
-                    Tab.Tracking to (Icons.Filled.Checklist to Icons.Outlined.Checklist),
-                    Tab.More to (Icons.Filled.Menu to Icons.Filled.Menu))
+            CurodavBottomBarSlot(state.screens.isEmpty() && !wide) { NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(state.tab == tab, { model.tab(tab) }, { Icon(icons.getValue(tab).let { if (state.tab == tab) it.first else it.second }, null) }, label = { Text(tab.name) })
                 }
@@ -73,16 +77,21 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
             }
         },
     ) { pad ->
-        CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
+        org.curodav.design.CurodavRailFrame(wide, {
+            org.curodav.design.CurodavRail(Tab.entries.map { org.curodav.design.CurodavNavItem(it.name, icons.getValue(it).second, icons.getValue(it).first) }, state.tab.ordinal) { model.tab(Tab.entries[it]) }
+        }) {
+        CurodavScreens(state.tab to stack, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
             Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
             order = { it.first.ordinal }) { (tab, screens) ->
             when (val screen = screens.lastOrNull()) {
-                null -> saved.SaveableStateProvider(tab.name) {
-                    when (tab) {
-                        Tab.Home -> HomeTab(state, model)
-                        Tab.Library -> LibraryTab(state, model)
-                        Tab.Tracking -> TrackingTab(state, model)
-                        Tab.More -> MoreTab(state, model)
+                null -> org.curodav.design.CurodavListDetail(panel?.let { p -> { ItemScreen(p.uid, state, model) } }) {
+                    saved.SaveableStateProvider(tab.name) {
+                        when (tab) {
+                            Tab.Home -> HomeTab(state, model)
+                            Tab.Library -> LibraryTab(state, model)
+                            Tab.Tracking -> TrackingTab(state, model)
+                            Tab.More -> MoreTab(state, model)
+                        }
                     }
                 }
                 is Screen.Item -> ItemScreen(screen.uid, state, model)
@@ -94,6 +103,7 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
                 Screen.Settings -> SettingsScreen(state, model)
                 Screen.About -> AboutScreen(state, model)
             }
+        }
         }
     }
 }

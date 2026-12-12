@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import java.time.LocalDate
+import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.curodavPress
 import org.curodav.sdk.Track
@@ -63,7 +64,8 @@ private data class Shortcut(val name: String, val open: String, val tracks: List
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @UnstableApi
 @Composable
-fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, settings: () -> Unit, all: (String) -> Unit) {
+fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, settings: () -> Unit, all: (String) -> Unit,
+             statistics: (() -> Unit)? = null, signOut: org.curodav.design.CurodavSignOut? = null) {
     val open = LocalOpen.current
     val covers = LocalCovers.current
     val day = remember { LocalDate.now().toEpochDay() }
@@ -101,7 +103,8 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
                 Icon(Icons.Filled.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Artists, albums, songs", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = settings, Modifier.padding(start = 6.dp)) { Icon(Icons.Outlined.Settings, "Settings") }
+            Spacer(Modifier.width(6.dp))
+            org.curodav.design.CurodavHeaderEnd()
         }
         PullToRefreshBox(state.refreshing, model::refresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {

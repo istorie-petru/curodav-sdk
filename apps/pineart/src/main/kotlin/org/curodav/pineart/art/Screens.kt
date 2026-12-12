@@ -1,5 +1,6 @@
 package org.curodav.pineart.art
 
+import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavSheet
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Person
@@ -119,7 +120,7 @@ fun FeedPage(state: ArtState, model: ArtViewModel, add: () -> Unit, settings: ()
         // The one line at the top: search with its filters, then adding and settings. It stays while the wall scrolls.
         else SearchBar(state.search, state.art, if (state.nsfw) "Search NSFW" else "Search", model::search, Modifier.statusBarsPadding().padding(top = CurodavSpacing.Sm)) {
             IconButton(add) { Icon(Icons.Filled.Add, "Add pictures") }
-            IconButton(settings) { Icon(Icons.Filled.Settings, "Settings") }
+            org.curodav.design.CurodavHeaderEnd()
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Wall(found, open, selected = selected, select = { selected = if (it in selected) selected - it else selected + it },

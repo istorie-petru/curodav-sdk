@@ -49,7 +49,7 @@ fun TrackingTab(state: MediaState, model: MediaViewModel) {
     }
     Column(Modifier.fillMaxSize()) {
         if (searching) SearchRow(query, { query = it }, "Search what you track") { leave() }
-        else TopRow(listOf("" to "All", "current" to "In progress", "planned" to "Planned", "finished" to "Finished", "paused" to "On hold", "dropped" to "Dropped"), only, { only = it }) {
+        else TopRow("Tracking", listOf("" to "All", "current" to "In progress", "planned" to "Planned", "finished" to "Finished", "paused" to "On hold", "dropped" to "Dropped"), only, { only = it }) {
             IconButton({ searching = true }) { Icon(Icons.Filled.Search, "Search") }
             IconButton({ model.show(Screen.Add) }) { Icon(Icons.Filled.Add, "Add to the library") }
         }

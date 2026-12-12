@@ -169,6 +169,7 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
     val (shelf, onShelf) = kindColors(Kind.Other)
     val loose = MaterialTheme.colorScheme.surfaceContainerHighest
     val onLoose = MaterialTheme.colorScheme.onSurfaceVariant
+    val columns = if (org.curodav.design.curodavWide()) 4 else 2  // tiles stay small on a wide screen
     Scaffold(
         topBar = { HeaderRow("Notes", filters = chips) }) { pad ->
         PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
@@ -195,9 +196,10 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
                     }
                 }
             }
-            if (Weeks.ending(LocalDate.now())) item {
-                val week = Weeks.key(LocalDate.now())
-                val written = snapshot.notes.values.any { it.meta.journal_week == week && !Blocks.isEmpty(it.blocks) }
+            // The week's nudge shows only until that week's note is begun; after that the Journal chip holds it.
+            val week = Weeks.key(LocalDate.now())
+            val written = snapshot.notes.values.any { it.meta.journal_week == week && !Blocks.isEmpty(it.blocks) }
+            if (Weeks.ending(LocalDate.now()) && !written) item {
                 OutlinedCard(onClick = { model.openWeek() }, modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg)) {
                     Row(Modifier.padding(CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.CalendarMonth, null, tint = MaterialTheme.colorScheme.primary)
@@ -211,12 +213,16 @@ fun ExploreTab(state: UiState, snapshot: Snapshot, library: NotebookLibrary, mod
                 items(pinned, key = { "p" + it.uid }) { Box(Modifier.animateItem()) { NoteRow(it, snapshot, model) } }
             }
             item { SpacesHeader(showInFiles) }
-            val tiles = snapshot.index.spaces.map { s -> Tile(s.name, count(notes.count { it.meta.space == s.name }), Icons.Filled.Folder, s.color?.let { TagColors.of(it).copy(alpha = 0.22f) } ?: folder, s.color?.let { TagColors.of(it) } ?: onFolder) { model.show(Screen.Folder(s.name)) } } +
+            // A space that holds notes but is missing from the server's list still gets its tile, so no note is out of reach.
+            val named = snapshot.index.spaces.map { it.name.lowercase() }.toSet()
+            val unlisted = notes.map { it.meta.space }.filter { it.isNotEmpty() && it.lowercase() !in named }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+            val tiles = snapshot.index.spaces.map { s -> Tile(s.name, count(notes.count { it.meta.space.equals(s.name, ignoreCase = true) }), Icons.Filled.Folder, s.color?.let { TagColors.of(it).copy(alpha = 0.22f) } ?: folder, s.color?.let { TagColors.of(it) } ?: onFolder) { model.show(Screen.Folder(s.name)) } } +
+                unlisted.map { name -> Tile(name, count(notes.count { it.meta.space.equals(name, ignoreCase = true) }), Icons.Filled.Folder, folder, onFolder) { model.show(Screen.Folder(name)) } } +
                 Tile("Unfiled", count(notes.count { it.meta.space.isEmpty() }), Icons.Filled.FolderOff, loose, onLoose) { model.show(Screen.Folder("")) }
-            tileRows(tiles, "s")
+            tileRows(tiles, "s", columns)
             item { CurodavSectionHeader("Library") }
             tileRows(listOf(Triple("Notes", count(notes.size), Icons.Filled.Description), Triple("Citations", "${library.sources.size} sources", Icons.Filled.MenuBook), Triple("Entries", "${library.entries.size} entries", Icons.Filled.Sell))
-                .mapIndexed { i, (name, detail, icon) -> Tile(name, detail, icon, shelf, onShelf) { model.tab(listOf(Tab.Notes, Tab.Citations, Tab.Entries)[i]) } }, "l")
+                .mapIndexed { i, (name, detail, icon) -> Tile(name, detail, icon, shelf, onShelf) { model.tab(listOf(Tab.Notes, Tab.Citations, Tab.Entries)[i]) } }, "l", columns)
             item { CurodavSectionHeader("Recent") }
             if (notes.isEmpty() && !state.syncing) item { CurodavEmpty("No notes yet", Modifier.fillMaxWidth()) }
             items(notes.take(12), key = { "r" + it.uid }) { NoteRow(it, snapshot, model) }
@@ -230,11 +236,11 @@ private fun count(n: Int) = if (n == 1) "1 note" else "$n notes"
 /** A tile of a two-column grid inside a list: the same tiles as the first page of Files. */
 private class Tile(val name: String, val detail: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val container: Color, val tint: Color, val onClick: () -> Unit)
 
-private fun androidx.compose.foundation.lazy.LazyListScope.tileRows(tiles: List<Tile>, key: String) {
-    items(tiles.chunked(2), key = { key + it.first().name }) { pair ->
+private fun androidx.compose.foundation.lazy.LazyListScope.tileRows(tiles: List<Tile>, key: String, columns: Int = 2) {
+    items(tiles.chunked(columns), key = { key + it.first().name }) { pair ->
         Row(Modifier.padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Lg, bottom = CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
             pair.forEach { t -> Box(Modifier.weight(1f)) { FolderTile(t.name, t.detail, t.icon, t.container, t.tint, t.onClick) } }
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
+            repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -243,11 +249,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.tileRows(tiles: List<
 @Composable
 private fun SpacesHeader(showInFiles: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
-            CurodavSectionHeader("Spaces")
-            Text("Each note is a Markdown file in ${Paths.ROOT}, in its space's folder and its tag's folder", Modifier.padding(horizontal = CurodavSpacing.Lg),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Box(Modifier.weight(1f)) { CurodavSectionHeader("Spaces") }
         IconButton({ showInFiles(Paths.ROOT) }) { Icon(Icons.Filled.FolderOpen, "Show in Files") }
     }
     androidx.compose.foundation.layout.Spacer(Modifier.size(CurodavSpacing.Sm))
@@ -267,7 +269,7 @@ fun LibraryTab(part: Int, snapshot: Snapshot, library: NotebookLibrary, model: N
     val words = Search.words(query)
     val narrowed = when (part) { 1 -> type.isNotEmpty() || author.isNotEmpty() || year.isNotEmpty(); 2 -> kind.isNotEmpty() || subject.isNotEmpty(); else -> false }
     Scaffold(
-        topBar = { HeaderRow("Notes", { if (part > 0) IconButton(onClick = { filtering = true }) { Icon(Icons.Filled.FilterList, "Filter", tint = if (narrowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } }, chips) },
+        topBar = { HeaderRow("Notes", { if (part > 0) IconButton(onClick = { filtering = true }) { Icon(Icons.Filled.FilterList, "Filter", tint = if (narrowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } }, filters = chips) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = {
                 when (part) { 0 -> model.creating(tag = model.settings.flow.value.defaultTag); 1 -> model.show(Screen.SourceEdit("")); else -> model.show(Screen.EntryEdit("")) }
@@ -282,7 +284,7 @@ fun LibraryTab(part: Int, snapshot: Snapshot, library: NotebookLibrary, model: N
                     LazyColumn(Modifier.fillMaxSize()) {
                         if (words.isEmpty()) {
                             items(snapshot.index.spaces, key = { it.name }) { s ->
-                                CurodavListRow(s.name, Icons.Filled.Folder, subtitle = "${notes.count { it.meta.space == s.name }} notes", onClick = { model.show(Screen.Folder(s.name)) },
+                                CurodavListRow(s.name, Icons.Filled.Folder, subtitle = "${notes.count { it.meta.space.equals(s.name, ignoreCase = true) }} notes", onClick = { model.show(Screen.Folder(s.name)) },
                                     leading = { TonalIcon(Icons.Filled.Folder, container = TagColors.of(s.color).copy(alpha = 0.18f)) })
                             }
                             item { CurodavListRow("Unfiled", Icons.Filled.FolderOff, subtitle = "${notes.count { it.meta.space.isEmpty() }} notes", onClick = { model.show(Screen.Folder("")) }) }
@@ -350,7 +352,7 @@ fun FolderScreen(folder: Screen.Folder, snapshot: Snapshot, model: NotesViewMode
     var type by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf("changed") }
     var options by remember { mutableStateOf(false) }
-    val all = remember(snapshot.notes, folder) { snapshot.ordinary().filter { it.meta.space == folder.space && (folder.tag.isEmpty() || folder.tag in it.meta.tags) } }
+    val all = remember(snapshot.notes, folder) { snapshot.ordinary().filter { it.meta.space.equals(folder.space, ignoreCase = true) && (folder.tag.isEmpty() || folder.tag in it.meta.tags) } }
     val shown = all.filter { type.isEmpty() || it.meta.note_type == type }.sortedWith(
         compareByDescending<Note> { it.meta.pinned }.then(when (sort) { "title" -> compareBy { Search.fold(it.meta.title) }; "made" -> compareByDescending { it.meta.created_at }; else -> compareByDescending { it.meta.updated_at } }))
     val tags = if (folder.tag.isEmpty()) snapshot.index.spaces.firstOrNull { it.name == folder.space }?.tags.orEmpty() else emptyList()

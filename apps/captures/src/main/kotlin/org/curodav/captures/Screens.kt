@@ -72,6 +72,7 @@ import org.curodav.captures.cloud.CloudState
 import org.curodav.captures.cloud.CloudViewModel
 import org.curodav.captures.cloud.Source
 import org.curodav.captures.data.Logic
+import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavAction
 import org.curodav.design.CurodavChoiceDialog
 import org.curodav.design.CurodavConfirmDialog
@@ -182,7 +183,7 @@ fun PhotosTab(state: CloudState, model: CloudViewModel, columns: Int, onColumns:
                 Text("Captures", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 IconButton(upload) { Icon(Icons.Filled.CloudUpload, "Upload from this phone") }
                 IconButton({ onColumns(Logic.nextDensity(columns)) }) { Icon(Icons.Filled.GridView, "Pictures per row: $columns") }
-                IconButton(settings) { Icon(Icons.Filled.MoreVert, "Settings") }
+                org.curodav.design.CurodavHeaderEnd()
             }
             CurodavSearchBar(state.query, model::query, "Search places, dates, albums, cameras", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Xs),
                 onSearch = model::searchText)
@@ -258,7 +259,7 @@ fun AlbumsTab(state: CloudState, model: CloudViewModel, open: (String) -> Unit, 
     var auto by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf<CaptureAlbum?>(null) }
     val albums = remember(state.albums) { state.albums.sortedByDescending { it.pinned } }
-    Scaffold(topBar = { Column(Modifier.statusBarsPadding()) { CurodavPageTitle("Albums") { IconButton(settings) { Icon(Icons.Filled.MoreVert, "Settings") } } } },
+    Scaffold(topBar = { Column(Modifier.statusBarsPadding()) { CurodavPageTitle("Albums") { org.curodav.design.CurodavHeaderEnd() } } },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { making = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New album") }) },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { pad ->
         if (albums.isEmpty()) CurodavEmpty("No albums yet. Make one here: one you fill yourself, or an auto album that gathers by rules.", Modifier.padding(pad).fillMaxSize())

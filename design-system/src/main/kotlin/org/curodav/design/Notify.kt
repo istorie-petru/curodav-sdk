@@ -20,11 +20,37 @@ data class CurodavChannel(val id: String, val name: String, val description: Str
 object CurodavNotify {
     const val BRAND = 0xFF006B33.toInt()
 
+    /** Makes the channels, each with a quiet twin ("<id>.quiet") used for Silent and during quiet hours, and lists them on the Notifications page. */
     fun channels(context: Context, channels: List<CurodavChannel>) {
         val manager = context.getSystemService(NotificationManager::class.java)
         channels.forEach { c ->
             manager.createNotificationChannel(NotificationChannel(c.id, c.name, if (c.important) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = c.description })
+            manager.createNotificationChannel(NotificationChannel(quiet(c.id), "${c.name}, silent", NotificationManager.IMPORTANCE_LOW)
+                .apply { description = "${c.description}. Used when it is set to Silent, and in quiet hours." })
+        }
+        CurodavSettingsStore.rememberChannels(context, channels)
+    }
+
+    fun quiet(channel: String) = "$channel.quiet"
+
+    /**
+     * The notification as the person's rules want it: null when its kind is Off, moved to the quiet twin channel when it is
+     * Silent or the quiet hours are on, as it is otherwise.
+     */
+    fun ruled(context: Context, notification: Notification): Notification? {
+        val channel = notification.channelId ?: return notification
+        if (channel.endsWith(".quiet")) return notification
+        val prefs = CurodavSettingsStore.get(context)
+        val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        return when {
+            prefs.rule(channel) == NotifyRule.Off -> null
+            prefs.rule(channel) == NotifyRule.Silent || prefs.quietAt(now) -> {
+                val manager = context.getSystemService(NotificationManager::class.java)
+                if (manager.getNotificationChannel(quiet(channel)) == null) notification
+                else Notification.Builder.recoverBuilder(context, notification).setChannelId(quiet(channel)).build()
+            }
+            else -> notification
         }
     }
 
@@ -40,8 +66,9 @@ object CurodavNotify {
     /** Shows one notification and keeps the app's notifications bundled once there are several. */
     fun show(context: Context, id: Int, notification: Notification, group: String, icon: Int, appName: String) {
         if (!allowed(context)) return
+        val shown = ruled(context, notification) ?: return
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.notify(id, notification)
+        manager.notify(id, shown)
         val ours = manager.activeNotifications.count { it.notification.group == group && it.id != group.hashCode() }
         if (ours > 1) manager.notify(group.hashCode(), Notification.Builder(context, notification.channelId).setSmallIcon(icon).setColor(color(context))
             .setGroup(group).setGroupSummary(true).setSubText(appName).setAutoCancel(true).build())
