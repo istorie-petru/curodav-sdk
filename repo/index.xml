@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fdroid>
+	<repo icon="icon.png" name="Curodav" pubkey="308204e4308202cca003020102020900996af6d9a25c7e0e300d06092a864886f70d01010c0500301f311d301b060355040313144375726f64617620462d44726f6964207265706f3020170d3236313231363132343830325a180f32313236313132323132343830325a301f311d301b060355040313144375726f64617620462d44726f6964207265706f30820222300d06092a864886f70d01010105000382020f003082020a0282020100d93fd629a7fe3edf0a798d98ac0025a6564eed0aef537a7f5c1c5c5f3feea29239c5c9e20232b2dace49e935bc4d3c38e8a365e246359e6a4e9a25bbb4925d01ca3363e3031153e93f4dbf551d1e9768401be0b0ed5ac468ca5056102705a32b295e9120d56536d670442bc87dd0ba391f967f4ece111f1e166b95c524ec57ef2b063092075df860fb643e8c1a58fe38fad97f4a683294e51c9ae4bb111c98f89cdaef6a3efb10b3168a98ebb022c3f2521204db733431b4bdf5a08c35e257397edf3c41a68a411e676607290fa981a2cec515c958243e2882fdf74ca095b0631f5c7e0a213d9dfe69a5b97a7bd9456d4004bb12070108ff6a26e795dfe4ab3e4f8a5a43b0d4bff4d3b52e8abe1fd1bb5381e8437b2d3cbd7a8d9c6cb38892c507e4a57b2a5fdd5704fd052894729e135ed30de82ba6975742018076868ba5ce7d5636298a59f521452b75dd673d7b8c5fe2db48637767d4b3f2e6b44eb9dcf56a87ee117ee477c1b8ccea6d3440e81b4cccc0e4fd3d043ed1ac0cc63e197c43d45e3f5c26b08ad7b001b182a4b35a5eb0af44c5cadb1d3b9cbf964fc351b5ac7c946c5e34e2b8365bd5e25ed4be18ed8edb6b7844a10517bae15da4694adc00217e953f6dcaf3b32d8ea2439d58b3d29df6fa7f9b380372ce3f239a23b9017cfc4a1c607454360867497d8f56d5bc900a89ca6740647ace5a36bd91a74e900b0203010001a321301f301d0603551d0e04160414d9291cd727334addd3c463467e77744dbfdc4f00300d06092a864886f70d01010c0500038202010086358e6700ee06c41bf6487f0b97c8af25980617e07f9a3594eeb28c2f2b6e66c64dd1a5070c27be50917ecc2de3af8a1f7c33732d10f77c88dceacb26c65656d2543f73b2111de68ce7b2872168bf237f8289f8f83bcc0c7d86ac7d57284e2fe8fc1fc65a3941d10a94d076c9d7c2ec6b033383e0e430c7f1404749625c8d545da7aadff2e67503a1ea4dcbd4d48d7dbce099c6cf0bb1bc5311fb238f9e32f614a1ff559e5bf4f2ef020ced72890fa8ee6de3cad5a19bb03700cbcde29c6bec816878673fd1fecf4aaedc2ff353ff17bcc847abebc733cf0f47973ca2067c3f83dea6b800de4f8871f4bcb6a5697e4a13aecf854ae5456a815c86f92f4874bf8de8fa14bc8de22c3a6c8ef3c61a23cdc811c5cb7f7c2d8e906016b57bacf17fcd6dc9f5b1f246c0c495635896bbfd7966b738690d61e1ad37e4aa7c25c914183e974b9474f199cf543287a7d49bc335d9e91b47889d1e3763862ef6ef3a49f03ca05c025c8e5060e01d899c178a83b0d72afa29dadea6fba7f452ce220f4cf8971a272b92ed599c5d481a6076e296570fc94a2669a3601e1bc2123f00c084a1b0c5a12e04ad9a6f2e24919bd52b97792dac19150a780dfa1c88ab4cea75f756bbbb5ebd6615485e497e7f3f64c21f07e1aa6be06a844ee22279640905b3d9864dead244e5319e3d88a48a2a795661dcd967f1bae110d68dc9610228e7d53bb4" timestamp="1797431578" url="https://istorie-petru.github.io/curodav-sdk/repo" version="20002">
+		<description>Every Curodav Android app, from their GitHub releases. They need your own Curodav server.</description>
+	</repo>
+	<application id="org.curodav.captures">
+		<id>org.curodav.captures</id>
+		<added>2026-12-16</added>
+		<lastupdated>2026-12-16</lastupdated>
+		<name>Curodav Captures</name>
+		<summary>Back up and browse the photos and videos you take, on your Curodav server</summary>
+		<desc>The pictures and videos you take, backed up to your Curodav server: a timeline by day, the phone's own pictures kept apart, albums, resumable backup over Wi-Fi, and removing phone copies the server already holds (only through Android's own trash).
+
+Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections &gt; Connect all.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Multimedia</categories>
+		<category>Multimedia</category>
+		<web>https://istorie-petru.github.io/curodav-site</web>
+		<source>https://github.com/istorie-petru/curodav-sdk</source>
+		<tracker>https://github.com/istorie-petru/curodav-sdk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>8050605</marketvercode>
+		<package>
+			<version>8.5.6.5</version>
+			<versioncode>8050605</versioncode>
+			<apkname>curodav-captures-8.5.6.5.apk</apkname>
+			<hash type="sha256">06fcceafd3f0f5901b458139812d06458952a5ddeb55bcffb2db8a1d9ae2500e</hash>
+			<size>4221376</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_MEDIA_LOCATION,ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_DATA_SYNC,INTERNET,POST_NOTIFICATIONS,READ_EXTERNAL_STORAGE,READ_MEDIA_IMAGES,READ_MEDIA_VIDEO,RECEIVE_BOOT_COMPLETED,REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,WAKE_LOCK,org.curodav.captures.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curodav.permission.PAIR</permissions>
+			<uses-permission maxSdkVersion="32" name="android.permission.READ_EXTERNAL_STORAGE"/>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>7.5.6.4</version>
+			<versioncode>7050604</versioncode>
+			<apkname>curodav-captures-7.5.6.4.apk</apkname>
+			<hash type="sha256">97eb68022cc348c1bbf7959bd836fd1629bda692ba28e5f807516a1ae814488d</hash>
+			<size>4220964</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_MEDIA_LOCATION,ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_DATA_SYNC,INTERNET,POST_NOTIFICATIONS,READ_EXTERNAL_STORAGE,READ_MEDIA_IMAGES,READ_MEDIA_VIDEO,RECEIVE_BOOT_COMPLETED,REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,WAKE_LOCK,org.curodav.captures.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curodav.permission.PAIR</permissions>
+			<uses-permission maxSdkVersion="32" name="android.permission.READ_EXTERNAL_STORAGE"/>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curodav.feeds">
+		<id>org.curodav.feeds</id>
+		<added>2026-12-16</added>
+		<lastupdated>2026-12-16</lastupdated>
+		<name>Curodav Feeds</name>
+		<summary>Read the articles and links from your Curodav feeds</summary>
+		<desc>Reads the RSS sources and saved links of your Curodav: full articles, read and star marks, quiet daily digests, and pages shared from the browser saved as links.
+
+Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections &gt; Connect all.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Internet</categories>
+		<category>Internet</category>
+		<web>https://istorie-petru.github.io/curodav-site</web>
+		<source>https://github.com/istorie-petru/curodav-sdk</source>
+		<tracker>https://github.com/istorie-petru/curodav-sdk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>8050605</marketvercode>
+		<package>
+			<version>8.5.6.5</version>
+			<versioncode>8050605</versioncode>
+			<apkname>curodav-feeds-8.5.6.5.apk</apkname>
+			<hash type="sha256">8d225c115b5b2befcab7be2a4e5892163aa04985f3058956fa14c72b0f4fdf68</hash>
+			<size>2883654</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curodav.permission.PAIR</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>7.5.6.4</version>
+			<versioncode>7050604</versioncode>
+			<apkname>curodav-feeds-7.5.6.4.apk</apkname>
+			<hash type="sha256">a53aab95da5014501c7f241680265a86f9c44f21c53cd2cad0c8275dfe0d97a2</hash>
+			<size>2883262</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curodav.permission.PAIR</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curodav.mini">
+		<id>org.curodav.mini</id>
+		<added>2026-12-16</added>
+		<lastupdated>2026-12-16</lastupdated>
+		<name>Curodav Mini</name>
+		<summary>Files, notes, tasks, calendar and habits from your Curodav server</summary>
+		<desc>Today, Tasks, Notes and Files of your Curodav: tasks and habits with reminders, a calm Markdown note editor, your files, a calendar that can sync with Android's own, and home screen widgets.
+
+Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections &gt; Connect all.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Time</categories>
+		<category>Time</category>
+		<web>https://istorie-petru.github.io/curodav-site</web>
+		<source>https://github.com/istorie-petru/curodav-sdk</source>
+		<tracker>https://github.com/istorie-petru/curodav-sdk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>8050605</marketvercode>
+		<package>
+			<version>8.5.6.5</version>
+			<versioncode>8050605</versioncode>
+			<apkname>curodav-mini-8.5.6.5.apk</apkname>
+			<hash type="sha256">37dff464654817f2c93919e5da8436051298deb6766cf4b6bc78555aa246b8fe</hash>
+			<size>3947519</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,AUTHENTICATE_ACCOUNTS,CAMERA,FOREGROUND_SERVICE,GET_ACCOUNTS,INTERNET,POST_NOTIFICATIONS,READ_CALENDAR,READ_CONTACTS,READ_SYNC_SETTINGS,RECEIVE_BOOT_COMPLETED,SCHEDULE_EXACT_ALARM,USE_EXACT_ALARM,WAKE_LOCK,WRITE_CALENDAR,WRITE_CONTACTS,WRITE_SYNC_SETTINGS,org.curodav.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curodav.permission.PAIR</permissions>
+			<uses-permission maxSdkVersion="22" name="android.permission.AUTHENTICATE_ACCOUNTS"/>
+			<uses-permission maxSdkVersion="32" name="android.permission.SCHEDULE_EXACT_ALARM"/>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>7.5.6.4</version>
+			<versioncode>7050604</versioncode>
+			<apkname>curodav-mini-7.5.6.4.apk</apkname>
+			<hash type="sha256">f214b86da68908514a34207147d9ac698af14f2f96039d4d9a9dc11052be6410</hash>
+			<size>3947107</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,AUTHENTICATE_ACCOUNTS,CAMERA,FOREGROUND_SERVICE,GET_ACCOUNTS,INTERNET,POST_NOTIFICATIONS,READ_CALENDAR,READ_CONTACTS,READ_SYNC_SETTINGS,RECEIVE_BOOT_COMPLETED,SCHEDULE_EXACT_ALARM,USE_EXACT_ALARM,WAKE_LOCK,WRITE_CALENDAR,WRITE_CONTACTS,WRITE_SYNC_SETTINGS,org.curodav.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,org.curodav.permission.PAIR</permissions>
+			<uses-permission maxSdkVersion="22" name="android.permission.AUTHENTICATE_ACCOUNTS"/>
+			<uses-permission maxSdkVersion="32" name="android.permission.SCHEDULE_EXACT_ALARM"/>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curodav.pineart">
+		<id>org.curodav.pineart</id>
+		<added>2026-12-16</added>
+		<lastupdated>2026-12-16</lastupdated>
+		<name>Curodav Pineart</name>
+		<summary>Pictures with boards, links and keywords from your Curodav server</summary>
+		<desc>Browse and collect pictures: boards, links, keywords and a keyword graph, with a strict separate mode for sensitive pictures that are never written to the phone.
+
+Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections &gt; Connect all.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Graphics</categories>
+		<category>Graphics</category>
+		<web>https://istorie-petru.github.io/curodav-site</web>
+		<source>https://github.com/istorie-petru/curodav-sdk</source>
+		<tracker>https://github.com/istorie-petru/curodav-sdk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>8050605</marketvercode>
+		<package>
+			<version>8.5.6.5</version>
+			<versioncode>8050605</versioncode>
+			<apkname>curodav-pineart-8.5.6.5.apk</apkname>
+			<hash type="sha256">ae08a3d0e1ffaaa51983dd5695054af0da0c4c72267d839fec7b7d4df251018a</hash>
+			<size>3147578</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>7.5.6.4</version>
+			<versioncode>7050604</versioncode>
+			<apkname>curodav-pineart-7.5.6.4.apk</apkname>
+			<hash type="sha256">a2c471effa3bf147b691ccd47582efb2657f6b0da028cd9e69548fa2a5432342</hash>
+			<size>3147166</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curodav.plack">
+		<id>org.curodav.plack</id>
+		<added>2026-12-16</added>
+		<lastupdated>2026-12-16</lastupdated>
+		<name>Curodav Plack</name>
+		<summary>Books, films and series: a reader and a tracker for your Curodav library</summary>
+		<desc>Read the books in your Curodav library (EPUB, MOBI, AZW3, FB2, PDF and comics), play its films and series, track what you read and watch, and add new titles.
+
+Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections &gt; Connect all.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Reading</categories>
+		<category>Reading</category>
+		<web>https://istorie-petru.github.io/curodav-site</web>
+		<source>https://github.com/istorie-petru/curodav-sdk</source>
+		<tracker>https://github.com/istorie-petru/curodav-sdk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>8050605</marketvercode>
+		<package>
+			<version>8.5.6.5</version>
+			<versioncode>8050605</versioncode>
+			<apkname>curodav-plack-8.5.6.5.apk</apkname>
+			<hash type="sha256">11803f4ab7f607f57f6d4dfcc30f33a207669745b954e36099852aec21791824</hash>
+			<size>4135064</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>7.5.6.4</version>
+			<versioncode>7050604</versioncode>
+			<apkname>curodav-plack-7.5.6.4.apk</apkname>
+			<hash type="sha256">bbcad395838d81d8972f5f67903f35eddc5a5b81e643ef11ff14c23cd0432ac4</hash>
+			<size>4134660</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curodav.purse">
+		<id>org.curodav.purse</id>
+		<added>2026-12-16</added>
+		<lastupdated>2026-12-16</lastupdated>
+		<name>Curodav Purse</name>
+		<summary>Money: add an expense in seconds, even offline</summary>
+		<desc>Your Curodav finances on the phone: add an expense in seconds, even offline, with accounts, tags, insights and widgets.
+
+Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections &gt; Connect all.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Money</categories>
+		<category>Money</category>
+		<web>https://istorie-petru.github.io/curodav-site</web>
+		<source>https://github.com/istorie-petru/curodav-sdk</source>
+		<tracker>https://github.com/istorie-petru/curodav-sdk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>8050605</marketvercode>
+		<package>
+			<version>8.5.6.5</version>
+			<versioncode>8050605</versioncode>
+			<apkname>curodav-purse-8.5.6.5.apk</apkname>
+			<hash type="sha256">1c323d0c6b70376186ecf4787a8371204f758729343f61d86b190cc7a6254064</hash>
+			<size>3074139</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>7.5.6.4</version>
+			<versioncode>7050604</versioncode>
+			<apkname>curodav-purse-7.5.6.4.apk</apkname>
+			<hash type="sha256">9df76b0496c6da12ef677e51e128e883eb16c8ec7a61fd648187c0ad87f26134</hash>
+			<size>3073727</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+	<application id="org.curodav.sound">
+		<id>org.curodav.sound</id>
+		<added>2026-12-16</added>
+		<lastupdated>2026-12-16</lastupdated>
+		<name>Curodav Sound</name>
+		<summary>Music player for the songs on your Curodav server</summary>
+		<desc>Plays the music on your Curodav server: playlists, synced lyrics, daily mixes, artists' pictures, an equaliser, a sleep timer, downloads for offline listening and a widget.
+
+Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings &gt; Connections &gt; Connect all.
+</desc>
+		<license>AGPL-3.0-only</license>
+		<categories>Multimedia</categories>
+		<category>Multimedia</category>
+		<web>https://istorie-petru.github.io/curodav-site</web>
+		<source>https://github.com/istorie-petru/curodav-sdk</source>
+		<tracker>https://github.com/istorie-petru/curodav-sdk/issues</tracker>
+		<changelog>https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md</changelog>
+		<author>István</author>
+		<marketversion></marketversion>
+		<marketvercode>8050605</marketvercode>
+		<package>
+			<version>8.5.6.5</version>
+			<versioncode>8050605</versioncode>
+			<apkname>curodav-sound-8.5.6.5.apk</apkname>
+			<hash type="sha256">665766e7e54f5cb17e08ee5b45e8b4d21433e808db8255832c5f7530cf92a2be</hash>
+			<size>4076706</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+		<package>
+			<version>7.5.6.4</version>
+			<versioncode>7050604</versioncode>
+			<apkname>curodav-sound-7.5.6.4.apk</apkname>
+			<hash type="sha256">98a4fbcda0e080a940c8702ab9234cc43b8e84b1b96fc8254b3948bbb1e9f8d1</hash>
+			<size>4076298</size>
+			<sdkver>26</sdkver>
+			<targetSdkVersion>35</targetSdkVersion>
+			<added>2026-12-16</added>
+			<sig>cc29b3fd01289fe056c226ef34218893</sig>
+			<permissions>ACCESS_NETWORK_STATE,CAMERA,FOREGROUND_SERVICE,FOREGROUND_SERVICE_MEDIA_PLAYBACK,INTERNET,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED,WAKE_LOCK,org.curodav.permission.PAIR,org.curodav.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</permissions>
+			<nativecode>arm64-v8a,armeabi-v7a,x86,x86_64</nativecode>
+		</package>
+	</application>
+</fdroid>

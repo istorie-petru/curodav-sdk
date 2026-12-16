@@ -1,0 +1,1177 @@
+{
+  "repo": {
+    "name": {
+      "en-US": "Curodav"
+    },
+    "description": {
+      "en-US": "Every Curodav Android app, from their GitHub releases. They need your own Curodav server."
+    },
+    "icon": {
+      "en-US": {
+        "name": "/icons/icon.png",
+        "sha256": "bb15f7afc689d9b78b269f8007fdddbe66005bb62332281db7d3727a4f68d155",
+        "size": 29875
+      }
+    },
+    "address": "https://istorie-petru.github.io/curodav-sdk/repo",
+    "timestamp": 1797431578000,
+    "categories": {
+      "Graphics": {
+        "name": {
+          "en-US": "Graphics"
+        }
+      },
+      "Internet": {
+        "name": {
+          "en-US": "Internet"
+        }
+      },
+      "Money": {
+        "name": {
+          "en-US": "Money"
+        }
+      },
+      "Multimedia": {
+        "name": {
+          "en-US": "Multimedia"
+        }
+      },
+      "Reading": {
+        "name": {
+          "en-US": "Reading"
+        }
+      },
+      "Time": {
+        "name": {
+          "en-US": "Time"
+        }
+      }
+    }
+  },
+  "packages": {
+    "org.curodav.captures": {
+      "metadata": {
+        "added": 1797431574000,
+        "categories": [
+          "Multimedia"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodav-sdk/issues",
+        "lastUpdated": 1797431575000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodav-sdk",
+        "webSite": "https://istorie-petru.github.io/curodav-site",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curodav Captures"
+        },
+        "summary": {
+          "en-US": "Back up and browse the photos and videos you take, on your Curodav server"
+        },
+        "description": {
+          "en-US": "The pictures and videos you take, backed up to your Curodav server: a timeline by day, the phone's own pictures kept apart, albums, resumable backup over Wi-Fi, and removing phone copies the server already holds (only through Android's own trash).\n\nNeeds your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curodav.captures/en-US/icon_ILMBV7lIxZStjwqyHIB_G0igG0PXcseuLOiFwy-o8_g=.png",
+            "sha256": "20b30157b948c594ad8f0ab21c807f1b48a01b43d772c7ae2ce885c32fa8f3f8",
+            "size": 12216
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "06fcceafd3f0f5901b458139812d06458952a5ddeb55bcffb2db8a1d9ae2500e": {
+          "added": 1797431575000,
+          "file": {
+            "name": "/curodav-captures-8.5.6.5.apk",
+            "sha256": "06fcceafd3f0f5901b458139812d06458952a5ddeb55bcffb2db8a1d9ae2500e",
+            "size": 4221376
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "8.5.6.5",
+            "versionCode": 8050605,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.READ_MEDIA_IMAGES"
+              },
+              {
+                "name": "android.permission.READ_MEDIA_VIDEO"
+              },
+              {
+                "name": "android.permission.READ_EXTERNAL_STORAGE",
+                "maxSdkVersion": 32
+              },
+              {
+                "name": "android.permission.ACCESS_MEDIA_LOCATION"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curodav.captures.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "97eb68022cc348c1bbf7959bd836fd1629bda692ba28e5f807516a1ae814488d": {
+          "added": 1797431574000,
+          "file": {
+            "name": "/curodav-captures-7.5.6.4.apk",
+            "sha256": "97eb68022cc348c1bbf7959bd836fd1629bda692ba28e5f807516a1ae814488d",
+            "size": 4220964
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "7.5.6.4",
+            "versionCode": 7050604,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.READ_MEDIA_IMAGES"
+              },
+              {
+                "name": "android.permission.READ_MEDIA_VIDEO"
+              },
+              {
+                "name": "android.permission.READ_EXTERNAL_STORAGE",
+                "maxSdkVersion": 32
+              },
+              {
+                "name": "android.permission.ACCESS_MEDIA_LOCATION"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curodav.captures.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curodav.feeds": {
+      "metadata": {
+        "added": 1797431575000,
+        "categories": [
+          "Internet"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodav-sdk/issues",
+        "lastUpdated": 1797431575000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodav-sdk",
+        "webSite": "https://istorie-petru.github.io/curodav-site",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curodav Feeds"
+        },
+        "summary": {
+          "en-US": "Read the articles and links from your Curodav feeds"
+        },
+        "description": {
+          "en-US": "Reads the RSS sources and saved links of your Curodav: full articles, read and star marks, quiet daily digests, and pages shared from the browser saved as links.\n\nNeeds your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curodav.feeds/en-US/icon_LOMPCIIWVPnDjFHRZDJkHjpX61LKulzOQ92WzdSGMKU=.png",
+            "sha256": "2ce30f08821654f9c38c51d16432641e3a57eb52caba5cce43dd96cdd48630a5",
+            "size": 15399
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "8d225c115b5b2befcab7be2a4e5892163aa04985f3058956fa14c72b0f4fdf68": {
+          "added": 1797431575000,
+          "file": {
+            "name": "/curodav-feeds-8.5.6.5.apk",
+            "sha256": "8d225c115b5b2befcab7be2a4e5892163aa04985f3058956fa14c72b0f4fdf68",
+            "size": 2883654
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "8.5.6.5",
+            "versionCode": 8050605,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "a53aab95da5014501c7f241680265a86f9c44f21c53cd2cad0c8275dfe0d97a2": {
+          "added": 1797431575000,
+          "file": {
+            "name": "/curodav-feeds-7.5.6.4.apk",
+            "sha256": "a53aab95da5014501c7f241680265a86f9c44f21c53cd2cad0c8275dfe0d97a2",
+            "size": 2883262
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "7.5.6.4",
+            "versionCode": 7050604,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.feeds.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curodav.mini": {
+      "metadata": {
+        "added": 1797431575000,
+        "categories": [
+          "Time"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodav-sdk/issues",
+        "lastUpdated": 1797431576000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodav-sdk",
+        "webSite": "https://istorie-petru.github.io/curodav-site",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curodav Mini"
+        },
+        "summary": {
+          "en-US": "Files, notes, tasks, calendar and habits from your Curodav server"
+        },
+        "description": {
+          "en-US": "Today, Tasks, Notes and Files of your Curodav: tasks and habits with reminders, a calm Markdown note editor, your files, a calendar that can sync with Android's own, and home screen widgets.\n\nNeeds your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curodav.mini/en-US/icon_n0yRRlmr86vGTcJ8RB26cecaYVeEEVNs4yJAa8LVSlI=.png",
+            "sha256": "9f4c914659abf3abc64dc27c441dba71e71a61578411536ce322406bc2d54a52",
+            "size": 22794
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "37dff464654817f2c93919e5da8436051298deb6766cf4b6bc78555aa246b8fe": {
+          "added": 1797431576000,
+          "file": {
+            "name": "/curodav-mini-8.5.6.5.apk",
+            "sha256": "37dff464654817f2c93919e5da8436051298deb6766cf4b6bc78555aa246b8fe",
+            "size": 3947519
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "8.5.6.5",
+            "versionCode": 8050605,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.USE_EXACT_ALARM"
+              },
+              {
+                "name": "android.permission.SCHEDULE_EXACT_ALARM",
+                "maxSdkVersion": 32
+              },
+              {
+                "name": "android.permission.READ_CONTACTS"
+              },
+              {
+                "name": "android.permission.WRITE_CONTACTS"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
+              },
+              {
+                "name": "android.permission.WRITE_CALENDAR"
+              },
+              {
+                "name": "android.permission.GET_ACCOUNTS"
+              },
+              {
+                "name": "android.permission.READ_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.WRITE_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.AUTHENTICATE_ACCOUNTS",
+                "maxSdkVersion": 22
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "f214b86da68908514a34207147d9ac698af14f2f96039d4d9a9dc11052be6410": {
+          "added": 1797431575000,
+          "file": {
+            "name": "/curodav-mini-7.5.6.4.apk",
+            "sha256": "f214b86da68908514a34207147d9ac698af14f2f96039d4d9a9dc11052be6410",
+            "size": 3947107
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "7.5.6.4",
+            "versionCode": 7050604,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.USE_EXACT_ALARM"
+              },
+              {
+                "name": "android.permission.SCHEDULE_EXACT_ALARM",
+                "maxSdkVersion": 32
+              },
+              {
+                "name": "android.permission.READ_CONTACTS"
+              },
+              {
+                "name": "android.permission.WRITE_CONTACTS"
+              },
+              {
+                "name": "android.permission.READ_CALENDAR"
+              },
+              {
+                "name": "android.permission.WRITE_CALENDAR"
+              },
+              {
+                "name": "android.permission.GET_ACCOUNTS"
+              },
+              {
+                "name": "android.permission.READ_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.WRITE_SYNC_SETTINGS"
+              },
+              {
+                "name": "android.permission.AUTHENTICATE_ACCOUNTS",
+                "maxSdkVersion": 22
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.mini.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curodav.pineart": {
+      "metadata": {
+        "added": 1797431576000,
+        "categories": [
+          "Graphics"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodav-sdk/issues",
+        "lastUpdated": 1797431576000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodav-sdk",
+        "webSite": "https://istorie-petru.github.io/curodav-site",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curodav Pineart"
+        },
+        "summary": {
+          "en-US": "Pictures with boards, links and keywords from your Curodav server"
+        },
+        "description": {
+          "en-US": "Browse and collect pictures: boards, links, keywords and a keyword graph, with a strict separate mode for sensitive pictures that are never written to the phone.\n\nNeeds your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curodav.pineart/en-US/icon_4IOMaM6ERNp27ZHcC2XBAHrkFPO0VA7zyaBD2__iOvQ=.png",
+            "sha256": "e0838c68ce8444da76ed91dc0b65c1007ae414f3b4540ef3c9a043dbffe23af4",
+            "size": 14814
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "ae08a3d0e1ffaaa51983dd5695054af0da0c4c72267d839fec7b7d4df251018a": {
+          "added": 1797431576000,
+          "file": {
+            "name": "/curodav-pineart-8.5.6.5.apk",
+            "sha256": "ae08a3d0e1ffaaa51983dd5695054af0da0c4c72267d839fec7b7d4df251018a",
+            "size": 3147578
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "8.5.6.5",
+            "versionCode": 8050605,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "a2c471effa3bf147b691ccd47582efb2657f6b0da028cd9e69548fa2a5432342": {
+          "added": 1797431576000,
+          "file": {
+            "name": "/curodav-pineart-7.5.6.4.apk",
+            "sha256": "a2c471effa3bf147b691ccd47582efb2657f6b0da028cd9e69548fa2a5432342",
+            "size": 3147166
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "7.5.6.4",
+            "versionCode": 7050604,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.pineart.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curodav.plack": {
+      "metadata": {
+        "added": 1797431576000,
+        "categories": [
+          "Reading"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodav-sdk/issues",
+        "lastUpdated": 1797431577000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodav-sdk",
+        "webSite": "https://istorie-petru.github.io/curodav-site",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curodav Plack"
+        },
+        "summary": {
+          "en-US": "Books, films and series: a reader and a tracker for your Curodav library"
+        },
+        "description": {
+          "en-US": "Read the books in your Curodav library (EPUB, MOBI, AZW3, FB2, PDF and comics), play its films and series, track what you read and watch, and add new titles.\n\nNeeds your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curodav.plack/en-US/icon_Rpj66m_erw56f9bsXY59bB6ptyWIXJNDSdOdi0q6vm4=.png",
+            "sha256": "4698faea6fdeaf0e7a7fd6ec5d8e7d6c1ea9b725885c934349d39d8b4ababe6e",
+            "size": 11744
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "11803f4ab7f607f57f6d4dfcc30f33a207669745b954e36099852aec21791824": {
+          "added": 1797431577000,
+          "file": {
+            "name": "/curodav-plack-8.5.6.5.apk",
+            "sha256": "11803f4ab7f607f57f6d4dfcc30f33a207669745b954e36099852aec21791824",
+            "size": 4135064
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "8.5.6.5",
+            "versionCode": 8050605,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "bbcad395838d81d8972f5f67903f35eddc5a5b81e643ef11ff14c23cd0432ac4": {
+          "added": 1797431576000,
+          "file": {
+            "name": "/curodav-plack-7.5.6.4.apk",
+            "sha256": "bbcad395838d81d8972f5f67903f35eddc5a5b81e643ef11ff14c23cd0432ac4",
+            "size": 4134660
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "7.5.6.4",
+            "versionCode": 7050604,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.plack.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curodav.purse": {
+      "metadata": {
+        "added": 1797431577000,
+        "categories": [
+          "Money"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodav-sdk/issues",
+        "lastUpdated": 1797431577000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodav-sdk",
+        "webSite": "https://istorie-petru.github.io/curodav-site",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curodav Purse"
+        },
+        "summary": {
+          "en-US": "Money: add an expense in seconds, even offline"
+        },
+        "description": {
+          "en-US": "Your Curodav finances on the phone: add an expense in seconds, even offline, with accounts, tags, insights and widgets.\n\nNeeds your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curodav.purse/en-US/icon_-sJYGIFXBsCvLO-Vnt-8B6X2XqzlApIJb3x-WrLKeto=.png",
+            "sha256": "fac25818815706c0af2cef959edfbc07a5f65eace50292096f7c7e5ab2ca7ada",
+            "size": 9782
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "1c323d0c6b70376186ecf4787a8371204f758729343f61d86b190cc7a6254064": {
+          "added": 1797431577000,
+          "file": {
+            "name": "/curodav-purse-8.5.6.5.apk",
+            "sha256": "1c323d0c6b70376186ecf4787a8371204f758729343f61d86b190cc7a6254064",
+            "size": 3074139
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "8.5.6.5",
+            "versionCode": 8050605,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "9df76b0496c6da12ef677e51e128e883eb16c8ec7a61fd648187c0ad87f26134": {
+          "added": 1797431577000,
+          "file": {
+            "name": "/curodav-purse-7.5.6.4.apk",
+            "sha256": "9df76b0496c6da12ef677e51e128e883eb16c8ec7a61fd648187c0ad87f26134",
+            "size": 3073727
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "7.5.6.4",
+            "versionCode": 7050604,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "org.curodav.purse.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "org.curodav.sound": {
+      "metadata": {
+        "added": 1797431577000,
+        "categories": [
+          "Multimedia"
+        ],
+        "changelog": "https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md",
+        "issueTracker": "https://github.com/istorie-petru/curodav-sdk/issues",
+        "lastUpdated": 1797431577000,
+        "license": "AGPL-3.0-only",
+        "sourceCode": "https://github.com/istorie-petru/curodav-sdk",
+        "webSite": "https://istorie-petru.github.io/curodav-site",
+        "authorName": "István",
+        "name": {
+          "en-US": "Curodav Sound"
+        },
+        "summary": {
+          "en-US": "Music player for the songs on your Curodav server"
+        },
+        "description": {
+          "en-US": "Plays the music on your Curodav server: playlists, synced lyrics, daily mixes, artists' pictures, an equaliser, a sleep timer, downloads for offline listening and a widget.\n\nNeeds your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.\n"
+        },
+        "icon": {
+          "en-US": {
+            "name": "/org.curodav.sound/en-US/icon_V3mWr69ssJZMP2URh3LSeUeCdl84agao7DrNYwTTrgQ=.png",
+            "sha256": "577996afaf6cb0964c3f65118772d2794782765f386a06a8ec3acd6304d3ae04",
+            "size": 13367
+          }
+        },
+        "preferredSigner": "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+      },
+      "versions": {
+        "665766e7e54f5cb17e08ee5b45e8b4d21433e808db8255832c5f7530cf92a2be": {
+          "added": 1797431577000,
+          "file": {
+            "name": "/curodav-sound-8.5.6.5.apk",
+            "sha256": "665766e7e54f5cb17e08ee5b45e8b4d21433e808db8255832c5f7530cf92a2be",
+            "size": 4076706
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "8.5.6.5",
+            "versionCode": 8050605,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curodav.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        },
+        "98a4fbcda0e080a940c8702ab9234cc43b8e84b1b96fc8254b3948bbb1e9f8d1": {
+          "added": 1797431577000,
+          "file": {
+            "name": "/curodav-sound-7.5.6.4.apk",
+            "sha256": "98a4fbcda0e080a940c8702ab9234cc43b8e84b1b96fc8254b3948bbb1e9f8d1",
+            "size": 4076298
+          },
+          "manifest": {
+            "nativecode": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "versionName": "7.5.6.4",
+            "versionCode": 7050604,
+            "usesSdk": {
+              "minSdkVersion": 26,
+              "targetSdkVersion": 35
+            },
+            "signer": {
+              "sha256": [
+                "15cef18992fe735d4e9202c064896473c5183e6b3e37f2e3224e39cd85215eb2"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.INTERNET"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE"
+              },
+              {
+                "name": "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+              },
+              {
+                "name": "android.permission.WAKE_LOCK"
+              },
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.ACCESS_NETWORK_STATE"
+              },
+              {
+                "name": "org.curodav.permission.PAIR"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "org.curodav.sound.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              },
+              {
+                "name": "android.permission.CAMERA"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
