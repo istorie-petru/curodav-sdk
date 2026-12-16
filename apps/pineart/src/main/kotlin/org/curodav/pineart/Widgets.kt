@@ -89,7 +89,7 @@ suspend fun widgetArt(context: Context): ArtCollection? {
     if (System.currentTimeMillis() - cache.lastModified() > STALE) {
         val client = CurodavClient(connection)
         try {
-            withTimeoutOrNull(8_000) { client.art() }?.let { cache.writeText(json.encodeToString(ArtCollection.serializer(), it)) }
+            withTimeoutOrNull(8_000) { client.art(sensitive = false) }?.let { cache.writeText(json.encodeToString(ArtCollection.serializer(), Logic.keepable(it))) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
         } finally { client.close() }

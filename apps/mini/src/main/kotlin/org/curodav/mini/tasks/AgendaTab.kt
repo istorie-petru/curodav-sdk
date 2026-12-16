@@ -2,7 +2,6 @@ package org.curodav.mini.tasks
 
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.unit.dp
-import org.curodav.mini.HeaderRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -23,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DateRange
@@ -145,7 +145,7 @@ private fun LazyListScope.dayContent(day: LocalDate, events: List<EventItem>, ta
 
 @OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.() -> Unit) {
+fun AgendaTab(state: UiState, model: TasksViewModel) {
     org.curodav.design.AskForNotifications()
     val settings by model.settings.flow.collectAsState()
     var view by rememberSaveable { mutableStateOf(settings.defaultView) }
@@ -164,45 +164,54 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
         else -> day.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
     }
     LaunchedEffect(day, view) { model.look(day) }
+    val overdueAll = if (day == today) Agenda.overdue(state.tasks, today) else emptyList()
+    var showRest by rememberSaveable { mutableStateOf(false) }
     Scaffold(topBar = {
-        HeaderRow(title, {
-            if (day != today) IconButton({ go(today) }) { Icon(Icons.Filled.Today, "Go to today") }
-            IconButton({ picking = true }) { Icon(Icons.Filled.DateRange, "Go to a date") }
+        // The page's search is the way to a day; the date chip changes the view and comes back to today.
+        org.curodav.design.CurodavHeader("Go to a date", { picking = true }, actions = {
+            IconButton({ model.add() }) { Icon(Icons.Filled.Add, "New task or event") }
         }) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AgendaView.entries.forEach { v -> FilterChip(view == v, { view = v }, { Text(v.label) }) }
-            }
+            org.curodav.design.CurodavMenuChip(if (view == AgendaView.Schedule && day == today) "Today" else title,
+                listOf("Today" to { go(today) }, "Pick a date" to { picking = true }) + AgendaView.entries.map { v -> v.label to { view = v } },
+                selected = true, checked = { it == view.label })
+            if (overdueAll.isNotEmpty() && view == AgendaView.Schedule)
+                org.curodav.design.CurodavChip("${overdueAll.size} overdue", showOverdue) { showOverdue = !showOverdue }
         }
-    }, floatingActionButton = { NewButton(model) }) { pad ->
+    }) { pad ->
         PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             val events = state.events
             val tasks = state.tasks
             when (view) {
                 AgendaView.Schedule -> {
+                    // One day at a time: the day itself, then a line for what comes after, opened on request.
                     val days = remember(events, tasks, day) { Agenda.days(events, tasks, day, view.days) }
-                    val overdue = if (day == today) Agenda.overdue(tasks, today) else emptyList()
-                    // The overdue block arrives above Today; without this the list would stay where it was and hide it.
-                    LaunchedEffect(overdue.isNotEmpty()) { if (list.firstVisibleItemIndex <= 1 && list.firstVisibleItemScrollOffset == 0) list.scrollToItem(0) }
+                    val first = days.firstOrNull { it.date == day }
+                    val later = days.filter { it.date > day }
+                    val now = java.time.LocalTime.now()
+                    val next = if (day == today) Agenda.eventsOn(events, today).firstOrNull { !it.all_day && (Dates.time(it.start_at) ?: now) > now } else null
                     LazyColumn(Modifier.fillMaxSize(), state = list) {
-                        if (overdue.isNotEmpty()) {
-                            item(key = "overdue") {
-                                Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm)) {
-                                    Row(Modifier.clickable { showOverdue = !showOverdue }.padding(CurodavSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
-                                        Text("${overdue.size} overdue task${if (overdue.size > 1) "s" else ""}", Modifier.weight(1f))
-                                        Icon(if (showOverdue) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (showOverdue) "Hide" else "Show")
-                                    }
-                                }
-                            }
-                            if (showOverdue) items(overdue, key = { "o-${it.uid}" }) { Box(Modifier.animateItem()) { Swipeable(it, model) { TaskRow(it, model) } } }
+                        if (showOverdue && overdueAll.isNotEmpty()) {
+                            item(key = "overdue-head") { DayHeading("Overdue", MaterialTheme.colorScheme.error) }
+                            items(overdueAll, key = { "o-${it.uid}" }) { Box(Modifier.animateItem()) { Swipeable(it, model) { TaskRow(it, model) } } }
                         }
-                        days.forEach { d ->
+                        if (next != null) item(key = "next") { NextUp(next, today, model) }
+                        val habits = day == today && state.data.habits.any { !it.paused_today && !it.is_avoid && (it.due_today || it.done_today) }
+                        item(key = "d-head") { DayHeading(if (day == today) (if (next != null) "Later today" else "Today") else Dates.day(day), MaterialTheme.colorScheme.primary) }
+                        if (first == null || (first.events.isEmpty() && first.tasks.isEmpty() && !habits)) item(key = "n-day") { CurodavEmpty("Nothing planned", Modifier.fillMaxWidth()) }
+                        else dayContent(day, first.events.filter { it.uid != next?.uid }, first.tasks, state, model)
+                        if (later.isNotEmpty() && !showRest) item(key = "rest") {
+                            val n = later.first()
+                            val what = listOfNotNull(n.events.size.takeIf { it > 0 }?.let { if (it == 1) "1 event" else "$it events" },
+                                n.tasks.size.takeIf { it > 0 }?.let { if (it == 1) "1 task" else "$it tasks" }).joinToString(", ")
+                            Row(Modifier.fillMaxWidth().clickable { showRest = true }.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
+                                Text("${Dates.day(n.date)}: $what", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Show", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        if (showRest) later.forEach { d ->
                             stickyHeader(key = "d-${d.date}") { Surface(Modifier.fillMaxWidth()) { CurodavSectionHeader(Dates.day(d.date)) } }
-                            val habits = d.date == today && state.data.habits.any { !it.paused_today && !it.is_avoid && (it.due_today || it.done_today) }
-                            if (d.events.isEmpty() && d.tasks.isEmpty() && !habits) item(key = "n-${d.date}") { CurodavEmpty("Nothing planned", Modifier.fillMaxWidth()) }
                             dayContent(d.date, d.events, d.tasks, state, model)
-                            if (d.date == today) afterToday()
                         }
                         item { androidx.compose.foundation.layout.Spacer(Modifier.size(CurodavSpacing.Xl * 4)) }
                     }
@@ -251,6 +260,27 @@ fun AgendaTab(state: UiState, model: TasksViewModel, afterToday: LazyListScope.(
     }
     if (picking) CurodavDateDialog(day, ::go) { picking = false }
 }
+
+/** The next timed event of today, on a card of its own at the top. */
+@Composable
+private fun NextUp(e: EventItem, today: LocalDate, model: TasksViewModel) {
+    val start = Dates.time(e.start_at)
+    val minutes = start?.let { java.time.Duration.between(java.time.LocalTime.now(), it).toMinutes() } ?: 0
+    val soon = when { minutes < 1 -> "Next, now"; minutes < 60 -> "Next, in $minutes min"; else -> "Next, at ${Dates.clock(start!!)}" }
+    Surface(onClick = { model.show(Screen.Event(e.uid)) }, modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
+        shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(CurodavSpacing.Lg), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(soon.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(e.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(listOf(times(e, today), e.location).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun DayHeading(text: String, color: androidx.compose.ui.graphics.Color) =
+    Text(text, Modifier.padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Lg, top = CurodavSpacing.Md, bottom = CurodavSpacing.Xs),
+        style = MaterialTheme.typography.titleSmall, color = color)
 
 @Composable
 private fun Arrows(label: String, previous: () -> Unit, next: () -> Unit) {

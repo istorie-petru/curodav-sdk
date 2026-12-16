@@ -1,6 +1,5 @@
 package org.curodav.plack
 
-import org.curodav.design.curodavSwipeTabs
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -50,15 +49,14 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
     org.curodav.design.AskForNotifications()
     val alerts = rememberCurodavAlerts()
     LaunchedEffect(state.message) { state.message?.let { alerts.show(it); model.clearMessage() } }
-    BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Home) { model.back() }
+    org.curodav.design.CurodavBackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Home) { model.back() }
     // Each tab keeps its scroll place while another screen is shown.
     val saved = rememberSaveableStateHolder()
     // Wide screens: a rail instead of the bottom bar, and an item opens in the right panel beside its list.
     val wide = org.curodav.design.curodavWide()
     val icons = mapOf(Tab.Home to (Icons.Filled.Home to Icons.Outlined.Home),
         Tab.Library to (Icons.AutoMirrored.Filled.LibraryBooks to Icons.AutoMirrored.Outlined.LibraryBooks),
-        Tab.Tracking to (Icons.Filled.Checklist to Icons.Outlined.Checklist),
-        Tab.More to (Icons.Filled.Menu to Icons.Filled.Menu))
+        Tab.Tracking to (Icons.Filled.Checklist to Icons.Outlined.Checklist))
     val panel = if (wide && state.screens.isNotEmpty() && state.screens.all { it is Screen.Item }) state.screens.last() as Screen.Item else null
     val stack = if (panel != null) emptyList() else state.screens
     Scaffold(
@@ -81,7 +79,7 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
             org.curodav.design.CurodavRail(Tab.entries.map { org.curodav.design.CurodavNavItem(it.name, icons.getValue(it).second, icons.getValue(it).first) }, state.tab.ordinal) { model.tab(Tab.entries[it]) }
         }) {
         CurodavScreens(state.tab to stack, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
-            Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
+            Modifier.padding(pad).fillMaxSize(),
             order = { it.first.ordinal }) { (tab, screens) ->
             when (val screen = screens.lastOrNull()) {
                 null -> org.curodav.design.CurodavListDetail(panel?.let { p -> { ItemScreen(p.uid, state, model) } }) {
@@ -90,7 +88,6 @@ fun MediaApp(state: MediaState, model: MediaViewModel) {
                             Tab.Home -> HomeTab(state, model)
                             Tab.Library -> LibraryTab(state, model)
                             Tab.Tracking -> TrackingTab(state, model)
-                            Tab.More -> MoreTab(state, model)
                         }
                     }
                 }

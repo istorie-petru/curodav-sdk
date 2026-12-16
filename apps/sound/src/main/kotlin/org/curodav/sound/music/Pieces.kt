@@ -43,6 +43,7 @@ import coil3.compose.AsyncImage
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.curodavPress
 import org.curodav.sdk.Track
+import org.curodav.sdk.artistPictureUrl
 import org.curodav.sdk.trackCoverUrl
 import org.curodav.sound.LocalCovers
 
@@ -52,14 +53,28 @@ val LocalOpen = staticCompositionLocalOf<(String) -> Unit> { {} }
 /** The room left under the last row of a page, so nothing sits against the bars. */
 val PageEnd = PaddingValues(bottom = CurodavSpacing.Xl * 2)
 
+/** Artists with a picture of their own (set on the web), each with the picture's time. */
+val LocalArtistPictures = staticCompositionLocalOf<Map<String, Long>> { emptyMap() }
+
+/** The address of an artist's own picture, when they have one; else their circles show a cover of theirs. */
+@Composable
+fun artistPicture(name: String): String? {
+    val pictures = LocalArtistPictures.current
+    val client = LocalCovers.current?.client ?: return null
+    val found = pictures[name]?.let { name to it } ?: pictures.entries.firstOrNull { it.key.equals(name, true) }?.toPair() ?: return null
+    return client.artistPictureUrl(found.first, found.second)
+}
+
 /** A track's cover, or a note on a tonal square. */
 @Composable
 fun Art(track: Track?, modifier: Modifier = Modifier, size: Int = 300, shape: Shape = MaterialTheme.shapes.medium, picture: String? = null) {
     val covers = LocalCovers.current
     Box(modifier.aspectRatio(1f).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         Icon(Icons.Filled.MusicNote, null, tint = MaterialTheme.colorScheme.primary)
-        val url = picture ?: track?.takeIf { it.has_cover }?.let { covers?.client?.trackCoverUrl(it, size) }
+        // The track's cover lies under a picture of its own, so a picture the server cannot give still leaves the cover.
+        val url = track?.takeIf { it.has_cover }?.let { covers?.client?.trackCoverUrl(it, size) }
         if (url != null && covers != null) AsyncImage(url, null, covers.loader, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (picture != null && covers != null) AsyncImage(picture, null, covers.loader, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 
@@ -94,7 +109,8 @@ fun Line(title: String, subtitle: String, onClick: () -> Unit, lead: @Composable
 @Composable
 fun Tile(group: Music.Group, modifier: Modifier = Modifier, round: Boolean = false, subtitle: String = group.subtitle, onClick: () -> Unit) {
     Column(modifier.curodavPress(onClick = onClick), horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {
-        Art(group.cover, Modifier.fillMaxWidth(), 400, if (round) CircleShape else MaterialTheme.shapes.medium)
+        Art(group.cover, Modifier.fillMaxWidth(), 400, if (round) CircleShape else MaterialTheme.shapes.medium,
+            if (round && group.key.startsWith("artist:")) artistPicture(group.title) else null)
         Text(group.title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textAlign = if (round) TextAlign.Center else TextAlign.Start)
         if (!round && subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

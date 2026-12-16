@@ -94,29 +94,6 @@ private fun time(seconds: Int) = when {
     else -> "${seconds / 3600} h ${seconds % 3600 / 60} min"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MoreTab(state: MediaState, model: MediaViewModel) {
-    var confirm by remember { mutableStateOf(false) }
-    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                CurodavAppMark(plackApp())
-                Text("Curodav Plack", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
-                Text("Your books and films from Curodav, on your phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            listOf(Triple("Downloads", Icons.Filled.DownloadDone, Screen.Downloads),
-                Triple("Settings", Icons.Filled.Settings, Screen.Settings), Triple("About", Icons.Filled.Info, Screen.About)).forEach { (name, icon, screen) ->
-                ListItem(headlineContent = { Text(name) }, leadingContent = { Icon(icon, null) }, modifier = Modifier.clickable { model.show(screen) })
-            }
-            ListItem(headlineContent = { Text("Refresh the library") }, supportingContent = { Text("${state.items.size} entries") },
-                leadingContent = { Icon(Icons.Filled.Refresh, null) }, modifier = Modifier.clickable { model.refresh() })
-            ListItem(headlineContent = { Text("Sign out") }, supportingContent = { Text(state.connection?.baseUrl.orEmpty()) },
-                leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, null) }, modifier = Modifier.clickable { confirm = true })
-        }
-    }
-    if (confirm) CurodavSignOutDialog(plackSignOut(model)) { confirm = false }
-}
 
 @Composable
 fun StatisticsScreen(state: MediaState, model: MediaViewModel) {

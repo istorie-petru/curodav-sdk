@@ -64,6 +64,18 @@ fun ReaderWindow(chrome: Boolean, keepOn: Boolean, brightness: Float, lightPage:
         insets.isAppearanceLightNavigationBars = false
         if (chrome) insets.show(WindowInsetsCompat.Type.systemBars()) else insets.hide(WindowInsetsCompat.Type.systemBars())
         view.keepScreenOn = keepOn
+        // While reading, the side edges turn pages instead of going back: a middle band of both edges
+        // (Android allows 200dp per edge) is kept from the system's back gesture. Back stays on the top bar
+        // and on the edges above and below the band.
+        val exclude = Runnable {
+            val d = view.resources.displayMetrics.density
+            val band = (200 * d).toInt().coerceAtMost(view.height)
+            val top = (view.height - band) / 2
+            val edge = (40 * d).toInt()
+            view.systemGestureExclusionRects = if (chrome || view.width == 0) emptyList()
+                else listOf(android.graphics.Rect(0, top, edge, top + band), android.graphics.Rect(view.width - edge, top, view.width, top + band))
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 29) view.post(exclude)
         window.attributes = window.attributes.apply { screenBrightness = if (brightness < 0) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else brightness.coerceIn(0.02f, 1f) }
         onDispose {}
     }
@@ -76,6 +88,7 @@ fun ReaderWindow(chrome: Boolean, keepOn: Boolean, brightness: Float, lightPage:
             insets.isAppearanceLightStatusBars = light
             insets.isAppearanceLightNavigationBars = light
             view.keepScreenOn = false
+            if (android.os.Build.VERSION.SDK_INT >= 29) view.systemGestureExclusionRects = emptyList()
             activity.window.attributes = activity.window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
         }
     }

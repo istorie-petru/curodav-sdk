@@ -1,7 +1,6 @@
 package org.curodav.mini.files
 
 import org.curodav.design.CurodavSearchBar
-import org.curodav.mini.HeaderRow
 import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -97,8 +96,7 @@ import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavTopBar
 import org.curodav.design.TonalIcon
 import org.curodav.design.kindColors
-import org.curodav.mini.FolderTile
-import org.curodav.mini.SearchAddRow
+import org.curodav.mini.ItemTile
 import org.curodav.sdk.FileItem
 import org.curodav.sdk.TrashItem
 
@@ -131,39 +129,31 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
         if (state.query.trim().length >= 2) { kotlinx.coroutines.delay(400); model.searchServer(state.query) }
     }
     val found = state.results.takeIf { state.query.isNotBlank() }
-    Scaffold(topBar = { HeaderRow("Files") { Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } } }, contentWindowInsets = WindowInsets(0)) { pad ->
+    Scaffold(topBar = {
+        org.curodav.design.CurodavHeader(state.query, model::search, "Search all files", onSubmit = { model.searchServer(state.query) }, actions = {
+            IconButton({ picker.launch("*/*") }) { Icon(Icons.Filled.Add, "Add files") }
+        }, chips = chips)
+    }, contentWindowInsets = WindowInsets(0)) { pad ->
         PullToRefreshBox(isRefreshing = false, onRefresh = model::refresh, modifier = Modifier.padding(pad).fillMaxSize()) {
-            LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(bottom = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md),
-                verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                item(span = { GridItemSpan(2) }) {
-                    SearchAddRow(state.query, model::search, "Search all files", "Add files", { picker.launch("*/*") }, onSearch = { model.searchServer(state.query) })
-                }
+            // Lists on cards, the same as Settings and the account card's pages: a row each, no wall of tiles.
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = CurodavSpacing.Xl)) {
                 if (found != null || state.query.isNotBlank()) {
-                    if (found.isNullOrEmpty()) item(span = { GridItemSpan(2) }) { CurodavEmpty(if (found == null) "Searching" else "Nothing matches", Modifier.fillMaxWidth()) }
-                    else gridItems(found, key = { "f" + it.path }, span = { GridItemSpan(2) }) { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
-                    return@LazyVerticalGrid
+                    if (found.isNullOrEmpty()) item { CurodavEmpty(if (found == null) "Searching" else "Nothing matches", Modifier.fillMaxWidth()) }
+                    else items(found, key = { "f" + it.path }) { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
+                    return@LazyColumn
                 }
-                if (state.collections.isNotEmpty()) {
-                    item(span = { GridItemSpan(2) }) { CurodavSectionHeader("Collections") }
-                    gridItemsIndexed(state.collections, key = { _, f -> f.path }) { i, f -> AreaTile(f, i % 2 == 0, model) }
+                if (state.collections.isNotEmpty()) item(key = "collections") {
+                    org.curodav.design.CurodavGroup("Collections") { state.collections.forEach { f -> AreaRow(f, model) } }
                 }
-                item(span = { GridItemSpan(2) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { CurodavSectionHeader("Folders") }
-                        TextButton(onClick = { model.openRoot() }, Modifier.padding(end = CurodavSpacing.Sm)) { Text("All files") }
-                    }
+                if (state.spaces.isNotEmpty()) item(key = "folders") {
+                    org.curodav.design.CurodavGroup("Your folders") { state.spaces.forEach { f -> AreaRow(f, model) } }
                 }
-                gridItemsIndexed(state.spaces, key = { _, f -> f.path }) { i, f -> AreaTile(f, i % 2 == 0, model) }
-                item(span = { GridItemSpan(2) }) {
-                    Card(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        Column(Modifier.padding(vertical = CurodavSpacing.Sm)) {
-                            Row(Modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Recent", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { model.showScreen(Screen.Recent) }) { Text("See all") }
-                            }
-                            if (state.recent.isEmpty()) Text(if (state.offline) "Recent files show when the server is reached" else "Nothing has changed lately", Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            state.recent.take(6).forEach { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
-                        }
+                item(key = "recent") {
+                    org.curodav.design.CurodavGroup("Recent") {
+                        if (state.recent.isEmpty()) Text(if (state.offline) "Recent files show when the server is reached" else "Nothing has changed lately",
+                            Modifier.padding(CurodavSpacing.Lg), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        state.recent.take(5).forEach { f -> FileRow(f, state.marks(f), model, settings, onMenu, showFolder = true) { openItem(model, it, note) } }
+                        if (state.recent.size > 5) TextButton(onClick = { model.showScreen(Screen.Recent) }, Modifier.padding(start = CurodavSpacing.Sm)) { Text("See all") }
                     }
                 }
             }
@@ -171,9 +161,9 @@ internal fun ExploreScreen(state: FilesState, settings: AppSettings, model: File
     }
 }
 
-/** A collection, a folder of Home or a device's folder, as a tile; the outer side keeps the page's margin. */
+/** A collection, a folder of Home or a device's folder, as one row of a card. */
 @Composable
-private fun AreaTile(f: FileItem, left: Boolean, model: FilesViewModel) {
+private fun AreaRow(f: FileItem, model: FilesViewModel) {
     val (container, tint) = kindColors(areaKind(f.name))
     val where = when {
         f.path.startsWith("Collections/") -> if (f.name == "Notes") "Spaces and tags" else "Collection"
@@ -182,7 +172,7 @@ private fun AreaTile(f: FileItem, left: Boolean, model: FilesViewModel) {
         f.path == "Home" -> "Your own files"
         else -> "Home"
     }
-    Box(Modifier.padding(start = if (left) CurodavSpacing.Lg else 0.dp, end = if (left) 0.dp else CurodavSpacing.Lg)) { FolderTile(f.name, where, areaIcon(f.name), container, tint) { model.openFolder(f.path) } }
+    org.curodav.design.CurodavRow(null, f.name, where, leading = { ItemTile(areaIcon(f.name), container, tint, size = 36.dp) }) { model.openFolder(f.path) }
 }
 
 // ---------------------------------------------------------------- Files
@@ -224,7 +214,7 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
                 })
                 if (state.searching) CurodavSearchBar(state.query, model::search, "Find by name, Search key for the whole server", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
                     onSearch = { if (state.query.trim().length >= 2) model.searchServer(state.query) })
-                else if (!selecting) { if (state.path.isEmpty()) Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } else CurodavBreadcrumbs(crumbs) { model.open(it) } }
+                else if (!selecting) { if (state.path.isEmpty()) org.curodav.design.CurodavChipRow { chips() } else CurodavBreadcrumbs(crumbs) { model.open(it) } }
             }
         },
         floatingActionButton = { if (state.canAdd && !selecting && !state.searching) ExtendedFloatingActionButton(onClick = { addSheet = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New") }) },
@@ -270,7 +260,9 @@ internal fun SavedScreen(state: FilesState, settings: AppSettings, model: FilesV
     val note = LocalNoteOpener.current
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var confirm by remember { mutableStateOf(false) }
-    Scaffold(topBar = { HeaderRow("Files") { Box(Modifier.padding(horizontal = CurodavSpacing.Lg)) { chips() } } }, contentWindowInsets = WindowInsets(0)) { pad ->
+    Scaffold(topBar = {
+        org.curodav.design.CurodavHeader("Search all files", { model.selectTab(Tab.Explore) }, chips = chips)
+    }, contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             if (state.saved.isEmpty()) CurodavEmpty("Files you save on this device appear here and open without the server. Long-press files in Files, then tap the pin.")
             else LazyColumn {

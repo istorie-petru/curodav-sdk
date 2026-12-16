@@ -45,6 +45,8 @@ import org.curodav.sdk.trackIndex
 data class MusicState(
     val tracks: List<Track> = emptyList(),
     val playlists: Playlists = Playlists(),
+    /** Artists with a picture of their own (set on the web), each with the picture's time. */
+    val artistPictures: Map<String, Long> = emptyMap(),
     val settings: PlayerSettings = PlayerSettings(),
     /** Downloads under way: how many tracks are left. */
     val downloading: Int = 0,
@@ -72,7 +74,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     val store = MusicStore.get(app)
     private var client: CurodavClient? = null
     private var address: String? = null
-    private val _state = MutableStateFlow(MusicState(store.tracks, store.playlists, store.settings()))
+    private val _state = MutableStateFlow(MusicState(store.tracks, store.playlists, store.artistPictures, store.settings()))
     val state = _state.asStateFlow()
     val player = PlayerLink(app, viewModelScope)
 
@@ -124,9 +126,9 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 val index = c.trackIndex()
                 val tracks = index.items
                 val playlists = c.playlists()
-                withContext(Dispatchers.IO) { store.follow(index.moved); store.keepTracks(tracks); store.keepPlaylists(playlists) }
+                withContext(Dispatchers.IO) { store.follow(index.moved); store.keepTracks(tracks); store.keepPlaylists(playlists); store.keepArtistPictures(index.artist_pictures) }
                 readAt = System.currentTimeMillis()
-                _state.update { it.copy(tracks = tracks, playlists = playlists, offline = false, refreshing = false) }
+                _state.update { it.copy(tracks = tracks, playlists = playlists, artistPictures = index.artist_pictures, offline = false, refreshing = false) }
                 keepPlaylistSongs()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e

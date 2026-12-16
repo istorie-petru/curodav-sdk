@@ -27,6 +27,7 @@ import org.curodav.design.WrapRow
 import org.curodav.design.Wrapped
 import org.curodav.sdk.ListeningStats
 import org.curodav.sdk.Track
+import org.curodav.sdk.artistPictureUrl
 import org.curodav.sdk.trackCoverUrl
 import org.curodav.sound.Covers
 import org.curodav.sound.LocalCovers
@@ -44,7 +45,7 @@ fun SoundReview(state: MusicState, model: MusicViewModel, close: () -> Unit) {
     // The pair says whether the figures are in; an empty period has no keepsake.
     val made by produceState<Pair<Boolean, Wrapped?>>(false to null, stats, state.tracks, period) {
         value = false to null
-        if (stats != null) value = true to soundWrapped(context, covers, stats, state.tracks, if (period == "year") "${today.year}" else month)
+        if (stats != null) value = true to soundWrapped(context, covers, stats, state.tracks, state.artistPictures, if (period == "year") "${today.year}" else month)
     }
     CurodavWrappedScreen("Sound Replay", listOf("year" to "${today.year}", "month" to month), period, { period = it }, made.second, made.first, close,
         problem = if (state.offline && stats == null) "Your Replay needs a connection to the server." else null)
@@ -55,11 +56,15 @@ private fun count(value: Int, one: String) = if (value == 1) "1 $one" else "${n(
 
 private suspend fun cover(context: Context, covers: Covers?, track: Track?): Bitmap? {
     if (covers == null || track == null || !track.has_cover) return null
-    val request = ImageRequest.Builder(context).data(covers.client.trackCoverUrl(track, 700)).size(700, 700).allowHardware(false).build()
+    return picture(context, covers, covers.client.trackCoverUrl(track, 700))
+}
+
+private suspend fun picture(context: Context, covers: Covers, url: String): Bitmap? {
+    val request = ImageRequest.Builder(context).data(url).size(700, 700).allowHardware(false).build()
     return runCatching { (covers.loader.execute(request) as? SuccessResult)?.image?.toBitmap() }.getOrNull()
 }
 
-private suspend fun soundWrapped(context: Context, covers: Covers?, stats: ListeningStats, tracks: List<Track>, period: String): Wrapped? {
+private suspend fun soundWrapped(context: Context, covers: Covers?, stats: ListeningStats, tracks: List<Track>, pictures: Map<String, Long>, period: String): Wrapped? {
     if (stats.plays == 0) return null
     val byPath = tracks.associateBy { it.path }
     val minutes = stats.seconds / 60
@@ -68,7 +73,9 @@ private suspend fun soundWrapped(context: Context, covers: Covers?, stats: Liste
     fun title(path: String, name: String) = name.ifBlank { path.substringAfterLast('/') }
     val genre = stats.songs.mapNotNull { s -> byPath[s.path]?.genre?.takeIf { it.isNotBlank() }?.let { it to s.plays } }
         .groupBy({ it.first }, { it.second }).maxByOrNull { it.value.sum() }?.key
-    val artistCover = cover(context, covers, artist?.let { a -> tracks.firstOrNull { Music.owner(it).equals(a.artist, true) && it.has_cover } })
+    // The headliner's own picture (set on the web) first, else a cover of theirs.
+    val own = artist?.let { a -> pictures.entries.firstOrNull { it.key.equals(a.artist, true) } }
+    val artistCover = own?.let { (name, at) -> covers?.let { picture(context, it, it.client.artistPictureUrl(name, at)) } } ?: cover(context, covers, artist?.let { a -> tracks.firstOrNull { Music.owner(it).equals(a.artist, true) && it.has_cover } })
     val songCover = cover(context, covers, song?.let { byPath[it.path] })
     val perDay = minutes / stats.days.coerceAtLeast(1)
     val (persona, why) = when {

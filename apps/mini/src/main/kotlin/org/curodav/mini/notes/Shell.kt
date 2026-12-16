@@ -106,7 +106,7 @@ fun NotesApp(state: UiState, model: NotesViewModel, bar: @Composable (root: Bool
     val library = remember(snapshot.library, snapshot.edits) { org.curodav.mini.notes.data.NoteStore.overlay(snapshot) }
     val alerts = rememberCurodavAlerts()
     LaunchedEffect(state.message) { state.message?.let { model.clearMessage(); alerts.show(it) } }
-    BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Explore) { model.back() }
+    org.curodav.design.CurodavBackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Explore) { model.back() }
     val saved = rememberSaveableStateHolder()
     val screen = state.screens.lastOrNull()
     Scaffold(
@@ -118,14 +118,19 @@ fun NotesApp(state: UiState, model: NotesViewModel, bar: @Composable (root: Bool
             val screen = screens.lastOrNull()
             if (screen == null) saved.SaveableStateProvider(tab.name) {
                 val chips: @Composable () -> Unit = {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                        listOf(Tab.Explore to "All", Tab.Journal to "Journal", Tab.Citations to "Citations", Tab.Entries to "Entries").forEach { (part, name) ->
-                            FilterChip(tab == part || part == Tab.Explore && tab == Tab.Notes, { model.tab(part) }, { Text(name) })
-                        }
+                    listOf(Tab.Explore to "All", Tab.Journal to "Journal", Tab.Citations to "Citations", Tab.Entries to "Entries").forEach { (part, name) ->
+                        org.curodav.design.CurodavChip(name, tab == part || part == Tab.Explore && tab == Tab.Notes) { model.tab(part) }
                     }
+                    // Spaces are a menu now, not a wall of tiles; a space missing from the server's list still shows.
+                    val spaces = remember(snapshot.index.spaces, snapshot.notes) {
+                        val named = snapshot.index.spaces.map { it.name }
+                        named + snapshot.ordinary().map { it.meta.space }.filter { s -> s.isNotEmpty() && named.none { it.equals(s, ignoreCase = true) } }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+                    }
+                    org.curodav.design.CurodavMenuChip("Space", spaces.map { name -> name to { model.show(Screen.Folder(name)) } } +
+                        listOf("Unfiled" to { model.show(Screen.Folder("")) }, "Show in Files" to { showInFiles(org.curodav.mini.notes.data.Paths.ROOT) }))
                 }
                 when (tab) {
-                    Tab.Explore -> ExploreTab(state, snapshot, library, model, chips, showInFiles)
+                    Tab.Explore -> ExploreTab(state, snapshot, model, chips)
                     Tab.Journal -> JournalTab(snapshot, model, chips)
                     Tab.Notes -> LibraryTab(0, snapshot, library, model, chips)
                     Tab.Citations -> LibraryTab(1, snapshot, library, model, chips)

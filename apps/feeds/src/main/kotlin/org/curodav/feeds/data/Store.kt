@@ -87,7 +87,8 @@ class FeedsStore private constructor(context: Context) {
             send(client)
             val sources = client.feedSources()
             val items = client.feedItems()
-            val links = client.savedLinks()
+            // NSFW links belong to Pineart's NSFW mode only; the server leaves them out too, this covers an older server.
+            val links = client.savedLinks().filterNot { l -> l.keywords.any { it.equals("NSFW", ignoreCase = true) } }
             // A change made while reading stays waiting and shows over what was read.
             writing.withLock { keep { it.copy(sources = sources, items = items, links = links, read = System.currentTimeMillis()) } }
             _state.update { it.copy(syncing = false, offline = false, needsPairing = false) }

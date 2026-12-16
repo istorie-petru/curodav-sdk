@@ -99,67 +99,26 @@ fun MoreApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     LaunchedEffect(contactState.message) { contactState.message?.let { contacts.clearMessage(); alerts.show(CurodavAlert(it, AlertKind.Info)) } }
     LaunchedEffect(state.message) { state.message?.let { mini.clearMessage(); alerts.show(it) } }
     LaunchedEffect(fileState.message) { fileState.message?.let { files.clearMessage(); alerts.show(CurodavAlert(it, AlertKind.Info)) } }
-    BackHandler(enabled = state.page != null && state.page != MorePage.Contacts) { mini.open(null) }
-    val back = { mini.open(null) }
+    // The account card's pages open over a tab: back returns to it. Contacts handles its own back.
+    org.curodav.design.CurodavBackHandler(enabled = state.page != null && state.page != MorePage.Contacts) { mini.closePage() }
+    val back = { mini.closePage() }
+    LaunchedEffect(state.page) { if (state.page == null) mini.closePage() }
     Scaffold(
         snackbarHost = { CurodavAlertHost(alerts) }, contentWindowInsets = WindowInsets(0),
         bottomBar = { bar(state.page == null, taskState.offline || noteState.offline, taskState.syncing || noteState.syncing) },
     ) { pad ->
         androidx.compose.foundation.layout.Box(Modifier.padding(pad).fillMaxSize()) {
             when (state.page) {
-                null -> MoreList(state, mini, tasks, notes, files, contacts, review)
+                null -> Unit
                 MorePage.Contacts -> ContactsScreen(contacts, back)
                 MorePage.Trash -> TrashScreen(fileState, files, back)
                 MorePage.Changes -> ChangesScreen(mini, tasks, notes, files, contacts, back)
                 MorePage.Settings -> SettingsScreen(state, mini, tasks, notes, files, contacts, back)
-                MorePage.Statistics -> org.curodav.design.CurodavStatisticsPage("Your Mini Rundown ${java.time.LocalDate.now().year}", { mini.open(MorePage.Settings) }, review)
+                MorePage.Statistics -> org.curodav.design.CurodavStatisticsPage("Your Mini Rundown ${java.time.LocalDate.now().year}", { mini.closePage() }, review)
                 MorePage.About -> AboutScreen(state, back)
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MoreList(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes: NotesViewModel, files: FilesViewModel, contacts: ContactsViewModel, review: () -> Unit) {
-    val contactState by contacts.state.collectAsState()
-    val context = LocalContext.current
-    val taskState by tasks.state.collectAsState()
-    val snapshot by notes.store.snapshot.collectAsState()
-    var confirm by remember { mutableStateOf(false) }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val fileState by files.state.collectAsState()
-    val waiting = taskState.pending.map { it.title.ifBlank { "A task" } } + fileState.queued.map { it.title } + snapshot.unsent().map { it.meta.title.ifBlank { "Untitled" } } + snapshot.edits.map { "a change to ${it.kind}" } + contactState.data.ops.map { it.title.ifBlank { "A contact" } }
-    val read = taskState.server.read
-    Scaffold(contentWindowInsets = WindowInsets(0)) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(CurodavSpacing.Xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                CurodavAppMark(miniApp())
-                Text("Curodav Mini", Modifier.padding(top = CurodavSpacing.Lg), style = MaterialTheme.typography.headlineMedium)
-                if (read > 0) Text("Calendar read ${Instant.ofEpochMilli(read).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM, HH:mm"))}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            @Composable
-            fun row(title: String, text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, open: () -> Unit) =
-                ListItem(headlineContent = { Text(title) }, supportingContent = { Text(text) }, leadingContent = { Icon(icon, null) }, modifier = Modifier.clickable(onClick = open))
-            row("Contacts", "${contactState.list.size} people", Icons.Filled.Person) { mini.open(MorePage.Contacts) }
-            row("Trash", "Deleted files", Icons.Filled.DeleteOutline) { files.loadTrash(); mini.open(MorePage.Trash) }
-            row("Changes waiting", if (waiting.isEmpty()) "None" else "${waiting.size} not yet on the server", Icons.Filled.Sync) { mini.open(MorePage.Changes) }
-            row("Note templates", "Start a note from one", Icons.Filled.ContentCopy) { mini.go(Place.Notes); notes.show(NoteScreen.Templates) }
-            row("Notifications", "Events, tasks, habits, journal", Icons.Filled.Notifications) {
-                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-            }
-            row("Settings", "Theme, calendar, notes, files", Icons.Filled.Settings) { mini.open(MorePage.Settings) }
-            row("About", "Version, licence", Icons.Filled.Info) { mini.open(MorePage.About) }
-            row("Sign out", state.connection?.baseUrl.orEmpty(), Icons.AutoMirrored.Filled.Logout) { confirm = true }
-        }
-    }
-    if (confirm) CurodavConfirmDialog("Sign out?", if (waiting.isEmpty()) "This phone forgets the server, the token and its copy of your data."
-        else "Not yet on the server, and lost if you sign out now:\n\n${waiting.take(10).joinToString("\n")}\n\nConnect to the server first to send them.",
-        if (waiting.isEmpty()) "Sign out" else "Sign out and lose them", danger = true, onConfirm = {
-            confirm = false
-            tasks.disconnect(); contacts.disconnect(); files.removeAllSaved(); files.disconnect(); notes.disconnect(); mini.disconnected()
-        }, onDismiss = { confirm = false })
 }
 
 /** Everything made or changed on this phone that the server does not have yet. */

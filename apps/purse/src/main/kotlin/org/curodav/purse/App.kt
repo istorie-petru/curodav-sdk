@@ -1,7 +1,6 @@
 /** The three tabs, the screens above them, and the pieces they share. */
 package org.curodav.purse
 
-import org.curodav.design.curodavSwipeTabs
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +53,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
     val state by model.state.collectAsState()
     val alerts = rememberCurodavAlerts()
     LaunchedEffect(shell.message) { shell.message?.let { alerts.show(it); model.clearMessage() } }
-    BackHandler(enabled = shell.screens.isNotEmpty() || shell.tab != Tab.Home) { model.back() }
+    org.curodav.design.CurodavBackHandler(enabled = shell.screens.isNotEmpty() || shell.tab != Tab.Home) { model.back() }
     val saved = rememberSaveableStateHolder()
     val root = shell.screens.isEmpty()
     // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
@@ -82,7 +81,7 @@ fun PurseApp(shell: Shell, model: PurseViewModel) {
             org.curodav.design.CurodavRail(tabs.map { (tab, icon) -> org.curodav.design.CurodavNavItem(tab.name, icon) }, tabs.indexOfFirst { it.first == shell.tab }) { model.tab(tabs[it].first) }
         }) {
         CurodavScreens(shell.tab to shell.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
-            Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(shell.tab.ordinal, Tab.entries.size, root) { model.tab(Tab.entries[it]) },
+            Modifier.padding(pad).fillMaxSize(),
             order = { it.first.ordinal }) { (tab, screens) ->
             val screen = screens.lastOrNull()
             saved.SaveableStateProvider(if (screen == null) tab.name else screenKey(screens)) {

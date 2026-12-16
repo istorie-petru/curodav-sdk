@@ -47,6 +47,8 @@ data class MiniState(
     val connection: Connection? = null,
     val place: Place = Place.Today,
     val page: MorePage? = null,
+    /** Where a page opened from the account card returns to. */
+    val from: Place = Place.Today,
     val connecting: Boolean = false,
     val message: String? = null,
     val incoming: Incoming? = null,
@@ -85,6 +87,9 @@ class MiniViewModel(app: Application) : AndroidViewModel(app) {
     fun disconnected() { connections.clear(); _state.value = MiniState() }
     fun go(place: Place) = _state.update { it.copy(place = place, page = null) }
     fun open(page: MorePage?) = _state.update { it.copy(page = page) }
+    /** A page of the account card (Contacts, Trash, Settings…): it opens over the current tab and back returns there. */
+    fun page(page: MorePage) = _state.update { it.copy(from = if (it.place == Place.More) it.from else it.place, place = Place.More, page = page) }
+    fun closePage() = _state.update { it.copy(place = it.from, page = null) }
     fun say(message: String) = _state.update { it.copy(message = message) }
     fun clearMessage() = _state.update { it.copy(message = null) }
     fun receive(incoming: Incoming?) = _state.update { it.copy(incoming = incoming) }

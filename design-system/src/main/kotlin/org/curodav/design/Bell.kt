@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,9 +17,7 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -50,7 +47,6 @@ import org.curodav.sdk.Bell
 import org.curodav.sdk.BellItem
 import org.curodav.sdk.BellProcess
 import org.curodav.sdk.Connection
-import org.curodav.sdk.ConnectionStore
 import org.curodav.sdk.CurodavClient
 import org.curodav.sdk.bell
 import org.curodav.sdk.bellClearFinished
@@ -62,44 +58,37 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** The server's notifications and running jobs, the same list as the web's bell: a count on the bell, a dot while a job runs,
- *  and a sheet with the Notifications and Processes tabs. It asks the server once a minute while the app is in front, every
- *  5 s while the sheet shows a running job. Put it in the app's main header, beside Settings. */
-@Composable
-fun CurodavBell() {
-    val context = LocalContext.current
-    CurodavBell(remember(context) { ConnectionStore(context).load() })
+/** The server's notifications and running jobs, the same list as the web's bell. Since the one-header rework it has no button of
+ *  its own: the avatar carries its dot and the account card its newest item, and [show] opens the sheet with the Notifications
+ *  and Processes tabs. It asks the server once a minute while the app is in front, every 5 s while the sheet shows a running job. */
+class CurodavBellState internal constructor(internal val connection: Connection?) {
+    internal var bell by mutableStateOf<Bell?>(null)
+    internal var open by mutableStateOf(false)
+    val unread: Int get() = bell?.summary?.unread ?: 0
+    val running: Boolean get() = (bell?.summary?.running ?: 0) > 0
+    val newest: BellItem? get() = bell?.items?.firstOrNull { it.read_at == null } ?: bell?.items?.firstOrNull()
+    fun show() { open = true }
 }
 
 @Composable
-fun CurodavBell(connection: Connection?) {
-    if (connection == null) return
-    var bell by remember(connection) { mutableStateOf<Bell?>(null) }
-    var open by remember { mutableStateOf(false) }
+fun rememberCurodavBell(connection: Connection?): CurodavBellState {
+    val state = remember(connection) { CurodavBellState(connection) }
+    if (connection == null) return state
     val scope = rememberCoroutineScope()
     val owner = LocalLifecycleOwner.current
-    suspend fun load() { fetch(connection)?.let { bell = it } }
-    LaunchedEffect(connection, open) {
+    suspend fun load() { fetch(connection)?.let { state.bell = it } }
+    LaunchedEffect(connection, state.open) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 load()
-                delay(if (open && (bell?.summary?.running ?: 0) > 0) 5_000 else 60_000)
+                delay(if (state.open && state.running) 5_000 else 60_000)
             }
         }
     }
-    val unread = bell?.summary?.unread ?: 0
-    val running = (bell?.summary?.running ?: 0) > 0
-    // The badge sits on the button, not inside it: an IconButton clips its content to a circle, which cut the badge's corner.
-    BadgedBox(badge = {
-        val inward = Modifier.offset(x = (-12).dp, y = 10.dp)
-        if (unread > 0) Badge(inward) { Text(if (unread > 99) "99+" else unread.toString()) }
-        else if (running) Badge(inward)
-    }) {
-        IconButton({ open = true }) { Icon(Icons.Outlined.Notifications, if (unread > 0) "Notifications, $unread unread" else "Notifications") }
-    }
-    if (open) BellSheet(connection, bell, onDismiss = { open = false }) { act ->
+    if (state.open) BellSheet(connection, state.bell, onDismiss = { state.open = false }) { act ->
         scope.launch { act(connection); load() }
     }
+    return state
 }
 
 private suspend fun fetch(connection: Connection): Bell? = withClient(connection) { bell() }

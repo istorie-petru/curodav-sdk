@@ -69,7 +69,7 @@ sealed interface Screen {
     data object About : Screen
 }
 
-enum class Tab { Home, Library, Tracking, More }
+enum class Tab { Home, Library, Tracking }
 
 data class MediaState(
     val connection: Connection? = null,

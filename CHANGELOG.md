@@ -4,6 +4,40 @@ All notable changes to this project are documented here, one entry per tagged re
 
 Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
 
+## [7.5.6.4] Galați
+
+Goes with Curodav server 5.6.4. Crash reports, artists' pictures and the mixes' covers in Sound need a 5.6.4 server; on an older server the apps work without them.
+
+Every app:
+
+- One header on every main page: the search pill, the page's actions and your picture. The picture opens a card with notifications, the app's places, the app switcher, Settings and sign out. No More tab any more.
+- Back follows Android's predictive back instead of swiping between tabs.
+- Every app keeps its crashes and freezes and sends them to the server log (Settings > Logs on the web).
+
+Curodav Mini:
+
+- The bar is Today, Tasks, Notes, Files. Calmer Today, Tasks, Notes and Files.
+- A calm Markdown note editor: a back and ⋯ header, space and tag pills, six keys above the keyboard, an Insert sheet with Markdown hints, and Preview in the menu.
+
+Curodav Plack:
+
+- No more freezes: the download place is found once, not for every book.
+- The bar is Home, Library, Tracking. The side edges of the reader turn pages.
+
+Curodav Sound:
+
+- No more freezes: the download place is found once, not for every song. The song you ask for starts even when some are missing.
+- Covers made on the web: artists' own pictures on Home, Artists, Search, the artist page and Replay, and the mixes' covers.
+
+Curodav Pineart:
+
+- Follows the Curodav look.
+- NSFW mode is strict: NSFW pictures are fetched only in NSFW mode and never written to the phone, naming an NSFW keyword no longer shows its pictures, and the keyword picker offers an NSFW keyword only when typed in full.
+
+Curodav Feeds:
+
+- NSFW links never show, even from an older server. They stay in Pineart's NSFW mode.
+
 ## [6.5.5.0] Focșani
 
 Goes with Curodav server 5.5.0. The account look and the server version on About need a server with dev 84ab12f or newer; older servers keep the phone's own look.

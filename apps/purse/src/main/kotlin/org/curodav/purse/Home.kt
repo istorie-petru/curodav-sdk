@@ -38,7 +38,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavConfirmDialog
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.CurodavSectionHeader

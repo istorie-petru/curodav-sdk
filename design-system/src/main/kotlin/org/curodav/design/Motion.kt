@@ -1,10 +1,16 @@
 package org.curodav.design
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
@@ -74,7 +80,19 @@ object CurodavMotion {
 @Composable
 fun <T> CurodavScreens(target: T, depth: (T) -> Int, key: (T) -> Any?, modifier: Modifier = Modifier, order: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
     val slide = with(LocalDensity.current) { CurodavMotion.Slide.roundToPx() }
-    AnimatedContent(target, modifier, transitionSpec = {
+    val nested = LocalInScreens.current
+    val lean = with(LocalDensity.current) { 16.dp.toPx() }
+    val shrink = if (nested) Modifier else Modifier.graphicsLayer {
+        val p = CurodavBack.progress
+        if (p > 0f) {
+            val s = 1f - 0.08f * p
+            scaleX = s; scaleY = s
+            translationX = (if (CurodavBack.fromLeft) 1f else -1f) * lean * p
+            shape = RoundedCornerShape(28.dp * p); clip = true
+        }
+    }
+    CompositionLocalProvider(LocalInScreens provides true) {
+    AnimatedContent(target, modifier.then(shrink), transitionSpec = {
         val step = (depth(targetState) - depth(initialState)).takeIf { it != 0 } ?: (order(targetState) - order(initialState))
         when {
             step > 0 -> axis(slide)
@@ -82,27 +100,42 @@ fun <T> CurodavScreens(target: T, depth: (T) -> Int, key: (T) -> Any?, modifier:
             else -> fadeIn(CurodavMotion.tab()) togetherWith fadeOut(CurodavMotion.exit())
         }
     }, contentKey = key, label = "screens") { content(it) }
+    }
 }
 
+/** How far the back gesture has been pulled (0 to 1) and from which side, shared by the handler and the screens it shrinks. */
+internal object CurodavBack {
+    var progress by mutableFloatStateOf(0f)
+    var fromLeft by mutableStateOf(true)
+}
+
+/** Screens inside screens (Settings inside an app) do not shrink a second time. */
+private val LocalInScreens = compositionLocalOf { false }
+
 /**
- * A sideways swipe goes to the neighbouring page of the bottom bar. What scrolls or swipes sideways itself (a row of
- * covers, a pager, a swipe action) takes the finger first, so only a swipe nothing else wanted changes the page.
+ * Back that follows the finger (Android's predictive back): while the edge is pulled the screen shrinks a little and leans
+ * away from that edge, letting go goes back, and pulling back cancels. Use it wherever back leaves a screen; a plain
+ * BackHandler stays for closing a sheet, a menu or the reader's bars.
  */
-fun Modifier.curodavSwipeTabs(index: Int, count: Int, enabled: Boolean = true, onSelect: (Int) -> Unit): Modifier = composed {
-    val select by rememberUpdatedState(onSelect)
-    val far = with(LocalDensity.current) { 72.dp.toPx() }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    if (!enabled) Modifier else pointerInput(index, count, rtl) {
-        var moved = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { moved = 0f },
-            onDragEnd = {
-                val step = if (moved <= -far) 1 else if (moved >= far) -1 else 0
-                val next = index + if (rtl) -step else step
-                if (step != 0 && next in 0 until count) select(next)
-            },
-        ) { change, amount -> change.consume(); moved += amount }
+@Composable
+fun CurodavBackHandler(enabled: Boolean = true, onBack: () -> Unit) {
+    val back by rememberUpdatedState(onBack)
+    PredictiveBackHandler(enabled) { events ->
+        try {
+            events.collect { e -> CurodavBack.fromLeft = e.swipeEdge == BackEventCompat.EDGE_LEFT; CurodavBack.progress = e.progress }
+            back()
+            settle()
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            withContext(NonCancellable) { settle() }
+            throw c
+        }
     }
+}
+
+private suspend fun settle() {
+    val from = CurodavBack.progress
+    if (from == 0f) return
+    animate(from, 0f, animationSpec = tween(CurodavMotion.Long, easing = CurodavMotion.Emphasized)) { v, _ -> CurodavBack.progress = v }
 }
 
 private fun axis(by: Int): ContentTransform =

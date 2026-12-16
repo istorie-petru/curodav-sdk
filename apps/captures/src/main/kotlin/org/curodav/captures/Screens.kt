@@ -72,7 +72,6 @@ import org.curodav.captures.cloud.CloudState
 import org.curodav.captures.cloud.CloudViewModel
 import org.curodav.captures.cloud.Source
 import org.curodav.captures.data.Logic
-import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavAction
 import org.curodav.design.CurodavChoiceDialog
 import org.curodav.design.CurodavConfirmDialog
@@ -178,15 +177,11 @@ fun PhotosTab(state: CloudState, model: CloudViewModel, columns: Int, onColumns:
     }
     Column(Modifier.fillMaxSize()) {
         if (chosen.isNotEmpty()) ChoiceBar(chosen, { chosen = emptyList() }, model, addToAlbum, source)
-        else Column(Modifier.statusBarsPadding()) {
-            Row(Modifier.padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Xs, top = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
-                Text("Captures", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        else Column {
+            org.curodav.design.CurodavHeader(state.query, model::query, "Search places, dates, albums", onSubmit = model::searchText, actions = {
                 IconButton(upload) { Icon(Icons.Filled.CloudUpload, "Upload from this phone") }
                 IconButton({ onColumns(Logic.nextDensity(columns)) }) { Icon(Icons.Filled.GridView, "Pictures per row: $columns") }
-                org.curodav.design.CurodavHeaderEnd()
-            }
-            CurodavSearchBar(state.query, model::query, "Search places, dates, albums, cameras", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Xs),
-                onSearch = model::searchText)
+            })
             Chips(state, model)
         }
         Box(Modifier.weight(1f)) {
@@ -258,8 +253,9 @@ fun AlbumsTab(state: CloudState, model: CloudViewModel, open: (String) -> Unit, 
     var making by remember { mutableStateOf(false) }
     var auto by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf<CaptureAlbum?>(null) }
-    val albums = remember(state.albums) { state.albums.sortedByDescending { it.pinned } }
-    Scaffold(topBar = { Column(Modifier.statusBarsPadding()) { CurodavPageTitle("Albums") { org.curodav.design.CurodavHeaderEnd() } } },
+    var query by rememberSaveable { mutableStateOf("") }
+    val albums = remember(state.albums, query) { state.albums.filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }.sortedByDescending { it.pinned } }
+    Scaffold(topBar = { org.curodav.design.CurodavHeader(query, { query = it }, "Search albums") },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { making = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New album") }) },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { pad ->
         if (albums.isEmpty()) CurodavEmpty("No albums yet. Make one here: one you fill yourself, or an auto album that gathers by rules.", Modifier.padding(pad).fillMaxSize())

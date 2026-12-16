@@ -44,25 +44,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.curodav.design.CurodavBell
 import org.curodav.sdk.MediaItem
 
 /** The side margin of every page. */
 val Side = 20.dp
 
-/** The page's name with what can be done at the end, and the filters on their own line below, so none is cut off. */
+/** The shared Curodav header: the page's search pill, its few actions and the avatar, with the filters as chips below. */
 @Composable
-fun <T> TopRow(title: String, choices: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 4.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Side, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-            actions()
-            org.curodav.design.CurodavHeaderEnd()
-        }
-        if (choices.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            choices.forEach { (key, name) -> FilterChip(key == chosen, { choose(key) }, { Text(name) }, shape = CircleShape) }
-        }
-    }
+fun <T> TopRow(hint: String, choices: List<Pair<T, String>>, chosen: T, choose: (T) -> Unit, search: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    org.curodav.design.CurodavHeader(hint, search, actions = actions, chips = if (choices.size > 1) ({
+        choices.forEach { (key, name) -> org.curodav.design.CurodavChip(name, key == chosen) { choose(key) } }
+    }) else null)
 }
 
 /** The search field that takes the place of the top row while searching. */

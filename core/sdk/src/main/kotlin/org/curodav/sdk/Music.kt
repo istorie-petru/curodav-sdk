@@ -36,7 +36,11 @@ data class Track(
 )
 
 @Serializable
-data class TrackList(val items: List<Track> = emptyList(), val scannable: Boolean = false, val moved: Map<String, String> = emptyMap())
+data class TrackList(
+    val items: List<Track> = emptyList(), val scannable: Boolean = false, val moved: Map<String, String> = emptyMap(),
+    /** Artists with a picture of their own (artist.jpg in their folder, set on the web), each with the picture's time. */
+    val artist_pictures: Map<String, Long> = emptyMap(),
+)
 
 /** What a smart playlist picks by; empty fields do not narrow. */
 @Serializable
@@ -79,6 +83,10 @@ suspend fun CurodavClient.trackIndex(): TrackList = check(http.get(music("tracks
 fun CurodavClient.streamUrl(track: Track) = url("media/music/tracks/${track.id}/stream") + "?v=${track.version}"
 
 fun CurodavClient.trackCoverUrl(track: Track, size: Int = 400) = url("media/music/tracks/${track.id}/cover") + "?size=$size&v=${track.version}"
+
+/** An artist's own picture; `version` is the time from [TrackList.artist_pictures], so a changed picture is fetched again. */
+fun CurodavClient.artistPictureUrl(name: String, version: Long) =
+    url("media/music/artists/picture") + "?name=" + java.net.URLEncoder.encode(name, "UTF-8") + "&v=$version"
 
 fun CurodavClient.playlistPictureUrl(playlist: Playlist) = url("media/music/playlists/${playlist.uid}/picture") + "?v=${playlist.picture}"
 

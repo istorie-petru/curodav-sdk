@@ -1,9 +1,6 @@
 package org.curodav.mini.notes
 
 import androidx.compose.runtime.collectAsState
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.DataArray
 import androidx.compose.material.icons.filled.Title
 import android.content.Intent
@@ -12,61 +9,64 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.curodav.design.CurodavPill
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
-import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatItalic
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Superscript
-import androidx.compose.material.icons.filled.TextFormat
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -92,7 +92,8 @@ import org.curodav.sdk.NotebookLibrary
 
 /** The sheet open over a note. */
 sealed interface Panel {
-    data object Add : Panel
+    /** The Insert sheet; `list` adds Indent and Outdent when the caret is in a list. */
+    data class Add(val list: Boolean = false) : Panel
     data object Style : Panel
     data object LinkKind : Panel
     data object Link : Panel
@@ -223,18 +224,15 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
 
     val week = note.meta.journal_week
     Scaffold(topBar = {
-        CurodavTopBar(if (week.isNotEmpty()) "Week ${Weeks.number(week)}, ${Weeks.year(week)}" else org.curodav.mini.notes.data.Paths.label(org.curodav.mini.notes.data.Paths.folder(note.meta)).orEmpty(), onBack = { leave(model::back) }) {
-            // Writing is the Markdown text; Read shows the note as it will look.
-            if (readOnly == null) IconButton(onClick = { reading = !reading; focus.clearFocus(); shown.view?.call("read($reading)") }) {
-                Icon(if (reading) Icons.Filled.Edit else Icons.Filled.Visibility, if (reading) "Write" else "Read")
-            }
-            IconButton(onClick = { model.pin(note.uid, !note.meta.pinned) }) {
-                Icon(if (note.meta.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin, if (note.meta.pinned) "Unpin" else "Pin", tint = if (note.meta.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        // Only back and ⋯: the note's own title is the page's heading, and everything else waits in the menu.
+        CurodavTopBar(if (week.isNotEmpty()) "Week ${Weeks.number(week)}, ${Weeks.year(week)}" else "", onBack = { leave(model::back) }) {
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                 DropdownMenu(menu, { menu = false }) {
                     @Composable fun item(label: String, action: () -> Unit) = DropdownMenuItem({ Text(label) }, { menu = false; action() })
+                    item(if (note.meta.pinned) "Unpin" else "Pin") { model.pin(note.uid, !note.meta.pinned) }
+                    // The Markdown is always the page; Preview shows the note as it will look, read only.
+                    if (readOnly == null) item(if (reading) "Back to writing" else "Preview") { reading = !reading; focus.clearFocus(); shown.view?.call("read($reading)") }
                     item("Outline") {
                         shown.view?.evaluateJavascript("window.CurodavMobile && CurodavMobile.outline()") { answer ->
                             val list = runCatching { Json.parseToJsonElement((Json.parseToJsonElement(answer) as JsonPrimitive).content).jsonArray.filterIsInstance<JsonObject>() }.getOrDefault(emptyList())
@@ -242,8 +240,8 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
                         }
                     }
                     item("Bibliography") { panel = Panel.Bibliography }
+                    if (week.isEmpty()) item("Space, tag and type") { panel = Panel.Filing }
                     item("Properties") { panel = Panel.Properties }
-                    if (week.isEmpty()) item("Tags and type") { panel = Panel.Filing }
                     item("Share as Markdown") {
                         leave {
                             val now = model.store.note(note.uid) ?: return@leave
@@ -258,7 +256,15 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
             }
         }
     }) { pad ->
-        Column(Modifier.padding(top = pad.calculateTopPadding()).fillMaxSize().imePadding()) {
+        // The keyboard (or the gesture bar) needs room only past what already sits below this screen, such as the offline strip:
+        // plain imePadding counted that twice and left a gap between the keys and the keyboard.
+        val density = LocalDensity.current
+        var below by remember { mutableIntStateOf(0) }
+        val inset = maxOf(WindowInsets.ime.getBottom(density), WindowInsets.navigationBars.getBottom(density))
+        Column(Modifier.padding(top = pad.calculateTopPadding()).fillMaxSize()
+            .onGloballyPositioned { below = (it.findRootCoordinates().size.height - it.positionInRoot().y - it.size.height).toInt().coerceAtLeast(0) }
+            .padding(bottom = with(density) { (inset - below).coerceAtLeast(0).toDp() })
+            .consumeWindowInsets(WindowInsets.ime.union(WindowInsets.navigationBars))) {
             readOnly?.let {
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
                     Text("Read only on the phone: this note holds $it, which the editor here cannot keep unchanged.", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), style = MaterialTheme.typography.bodySmall)
@@ -268,13 +274,17 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
                 Text("Not sent: ${note.problem}", Modifier.padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm), style = MaterialTheme.typography.bodySmall)
             }
             if (week.isEmpty()) BasicTextField(title, { title = it.replace("\n", " "); model.rename(note.uid, title.ifBlank { "Untitled" }) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
-                textStyle = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onBackground), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                decorationBox = { field -> Box { if (title.isEmpty()) Text("Untitled", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.outline); field() } })
-            // Where the server keeps this note: its file, named by the title, in the folder of its space and tag.
-            Text(remember(note.meta) { org.curodav.mini.notes.data.Paths.path(note.meta).removePrefix("Collections/") }, Modifier.fillMaxWidth()
-                .clickable(enabled = week.isEmpty()) { panel = Panel.Filing }.padding(horizontal = CurodavSpacing.Lg).padding(bottom = CurodavSpacing.Xs),
-                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Xl).padding(top = CurodavSpacing.Xs),
+                textStyle = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorationBox = { field -> Box { if (title.isEmpty()) Text("Untitled", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.outline); field() } })
+            // The space and tags as quiet pills; a tap files the note elsewhere.
+            if (week.isEmpty()) {
+                val pills = remember(note.meta.space, note.meta.tags) { listOf(note.meta.space).filter { it.isNotBlank() } + note.meta.tags }
+                Row(Modifier.fillMaxWidth().clickable { panel = Panel.Filing }.padding(horizontal = CurodavSpacing.Xl, vertical = CurodavSpacing.Sm).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
+                    if (pills.isEmpty()) CurodavPill("Unfiled") else pills.forEach { CurodavPill(it) }
+                }
+            }
             AndroidView(factory = { ctx ->
                 EditorView(ctx, object : EditorEvents {
                     override fun ready() = handler.events.ready()
@@ -283,7 +293,7 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
                     override fun asked(what: String, data: JsonObject) = handler.events.asked(what, data)
                 }, model::picture).also { shown.view = it }
             }, onRelease = { it.destroy(); shown.view = null }, modifier = Modifier.weight(1f).fillMaxWidth())
-            if (editor.focused && readOnly == null && !reading) Toolbar(editor, { name, argument -> shown.view?.command(name, argument) }, { panel = it }, ::choosePicture)
+            if (editor.focused && readOnly == null && !reading) Toolbar(editor, { name, argument -> shown.view?.command(name, argument) }) { panel = it }
         }
     }
     panel?.let { open ->
@@ -292,27 +302,23 @@ private fun NoteEditor(screen: Screen.Editor, note: Note, state: UiState, snapsh
     }
 }
 
-/** The bar above the keyboard: it writes the Markdown markers, and opens the pickers that fill in names and pictures. */
+/** The bar above the keyboard: six keys. Undo (hold for redo), heading, bold, list, link to a note, and + for the rest. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Toolbar(editor: EditorState, command: (String, String?) -> Unit, show: (Panel) -> Unit, picture: () -> Unit) {
-    @Composable fun button(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) = IconButton(onClick, enabled = enabled) { Icon(icon, label) }
+private fun Toolbar(editor: EditorState, command: (String, String?) -> Unit, show: (Panel) -> Unit) {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    @Composable fun RowScope.key(icon: ImageVector, label: String, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) =
+        Box(Modifier.weight(1f).height(48.dp).combinedClickable(enabled = enabled, onClickLabel = label, onClick = onClick, onLongClick = onLongClick), contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = if (enabled) tint else tint.copy(alpha = 0.38f))
+        }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            button(Icons.Filled.Add, "Insert a block (slash menu)") { command("slash", null) }
-            button(Icons.AutoMirrored.Filled.Undo, "Undo", editor.undo) { command("undo", null) }
-            button(Icons.AutoMirrored.Filled.Redo, "Redo", editor.redo) { command("redo", null) }
-            button(Icons.Filled.Title, "Heading") { command("heading", null) }
-            button(Icons.Filled.FormatBold, "Bold") { command("bold", null) }
-            button(Icons.Filled.FormatItalic, "Italic") { command("italic", null) }
-            button(Icons.AutoMirrored.Filled.FormatListBulleted, "List") { command("list", null) }
-            button(Icons.AutoMirrored.Filled.FormatIndentIncrease, "Indent", editor.list) { command("indent", null) }
-            button(Icons.AutoMirrored.Filled.FormatIndentDecrease, "Outdent", editor.list) { command("outdent", null) }
-            button(Icons.Filled.Superscript, "Endnote") { command("endnote", null) }
-            button(Icons.Filled.FormatQuote, "Cite a source") { command("cite", null) }
-            button(Icons.Filled.DataArray, "Link to a note") { command("wikilink", null) }
-            button(Icons.Filled.Link, "Web link") { show(Panel.Url("")) }
-            button(Icons.Filled.Image, "Picture", onClick = picture)
-            button(Icons.Filled.TextFormat, "Style") { show(Panel.Style) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            key(Icons.AutoMirrored.Filled.Undo, "Undo", editor.undo || editor.redo, onLongClick = { command("redo", null) }) { command("undo", null) }
+            key(Icons.Filled.Title, "Heading") { command("heading", null) }
+            key(Icons.Filled.FormatBold, "Bold") { command("bold", null) }
+            key(Icons.AutoMirrored.Filled.FormatListBulleted, "List") { command("list", null) }
+            key(Icons.Filled.DataArray, "Link to a note") { command("wikilink", null) }
+            key(Icons.Filled.Add, "Insert") { show(Panel.Add(editor.list)) }
         }
     }
 }

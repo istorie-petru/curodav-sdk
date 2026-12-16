@@ -75,8 +75,7 @@ fun HomeTab(state: MediaState, model: MediaViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         if (searching) SearchRow(query, { query = it }, "Search the library") { leave() }
-        else TopRow("Home", kinds, kind, { kind = it; keyword = ""; allWords = false }) {
-            IconButton({ searching = true }) { Icon(Icons.Filled.Search, "Search") }
+        else TopRow("Search the library", kinds, kind, { kind = it; keyword = ""; allWords = false }, { searching = true }) {
             IconButton({ model.show(Screen.Add) }) { Icon(Icons.Filled.Add, "Add to the library") }
         }
         if (state.opening != null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Side))

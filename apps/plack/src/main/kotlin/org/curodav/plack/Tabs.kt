@@ -79,12 +79,11 @@ fun LibraryTab(state: MediaState, model: MediaViewModel) {
     val narrow = Catalogue.Narrow(tag, author, series)
     Column(Modifier.fillMaxSize()) {
             if (searching) SearchRow(query, { query = it }, "Search the library") { searching = false; query = "" }
-            else TopRow("Library", walls.mapIndexed { i, wall -> i to wall.label }, pager.currentPage, { i -> scope.launch { pager.animateScrollToPage(i) } }) {
-                IconButton(onClick = { searching = true }) { Icon(Icons.Filled.Search, "Search") }
+            else TopRow("Search the library", walls.mapIndexed { i, wall -> i to wall.label }, pager.currentPage, { i -> scope.launch { pager.animateScrollToPage(i) } }, { searching = true }) {
                 IconButton(onClick = { filters = true }) { Icon(Icons.Filled.FilterList, "Sort and filter", tint = if (status != null || narrow.any) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
                 IconButton(onClick = { model.show(Screen.Add) }) { Icon(Icons.Filled.Add, "Add to the library") }
             }
-            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+            HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = false) { page ->
                 val wall = walls[page]
                 val shown = remember(state.items, query, sort, status, kind, wall, narrow) {
                     Catalogue.sorted(state.items.filter { item -> Catalogue.inWall(item, wall) && (status == null || item.status == status) &&

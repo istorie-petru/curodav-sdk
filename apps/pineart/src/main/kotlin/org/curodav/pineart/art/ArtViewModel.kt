@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.curodav.pineart.data.Logic
 import org.curodav.pineart.data.Search
 import org.curodav.sdk.ApiException
 import org.curodav.sdk.ArtCollection
@@ -62,9 +63,16 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
     private var client: CurodavClient? = null
     private var address: String? = null
     private val _state = MutableStateFlow(ArtState(
-        runCatching { json.decodeFromString(ArtCollection.serializer(), cache.readText()) }.getOrDefault(ArtCollection()),
+        runCatching { Logic.keepable(json.decodeFromString(ArtCollection.serializer(), cache.readText())) }.getOrDefault(ArtCollection()),
         prefs.getBoolean("nsfw", false) && !prefs.getBoolean("lock", true), locked = prefs.getBoolean("lock", true)))
     val state = _state.asStateFlow()
+
+    init {
+        // Before 2026-12-16 pictures seen in NSFW mode were kept in the picture cache like any other; it is emptied once.
+        if (!prefs.getBoolean("nsfw_cache_emptied", false)) {
+            viewModelScope.launch(Dispatchers.IO) { File(app.cacheDir, "covers").deleteRecursively(); prefs.edit().putBoolean("nsfw_cache_emptied", true).apply() }
+        }
+    }
 
     override fun onCleared() { client?.close() }
 
@@ -85,10 +93,11 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
     private var readAt = 0L
 
     private suspend fun read(c: CurodavClient) {
-        // A large collection is unpacked away from the screen, and written down only when it differs.
-        val found = withContext(Dispatchers.Default) { c.art() }
+        // A large collection is unpacked away from the screen, and written down only when it differs. Sensitive pictures are asked
+        // for only in NSFW mode, and never written down: the phone's storage holds none of them.
+        val found = withContext(Dispatchers.Default) { c.art(sensitive = _state.value.nsfw) }
         val changed = withContext(Dispatchers.Default) { found != _state.value.art }
-        if (changed) withContext(Dispatchers.IO) { cache.writeText(json.encodeToString(ArtCollection.serializer(), found)); org.curodav.pineart.refreshWidgets(getApplication()) }
+        if (changed) withContext(Dispatchers.IO) { cache.writeText(json.encodeToString(ArtCollection.serializer(), Logic.keepable(found))); org.curodav.pineart.refreshWidgets(getApplication()) }
         readAt = System.currentTimeMillis()
         _state.update { it.copy(art = if (changed) found else it.art, offline = false) }
     }
@@ -106,7 +115,12 @@ class ArtViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun nsfw(on: Boolean) { prefs.edit().putBoolean("nsfw", on).apply(); _state.update { it.copy(nsfw = on) } }
+    /** Turning NSFW mode off forgets the sensitive pictures at once; either way the collection is read again for the mode. */
+    fun nsfw(on: Boolean) {
+        prefs.edit().putBoolean("nsfw", on).apply()
+        _state.update { it.copy(nsfw = on, art = if (on) it.art else Logic.keepable(it.art)) }
+        readAt = 0L; refresh()
+    }
     fun lock(on: Boolean) { prefs.edit().putBoolean("lock", on).apply(); _state.update { it.copy(locked = on) } }
 
     private var leftAt = 0L

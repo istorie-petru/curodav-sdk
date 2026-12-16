@@ -8,6 +8,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.curodav.sdk.CurodavClient
 import org.curodav.sdk.Play
@@ -47,6 +49,15 @@ class MusicStore private constructor(context: Context) {
         private set
     @Volatile var playlists: Playlists = read("playlists.json", Playlists.serializer(), Playlists())
         private set
+
+    /** Artists with a picture of their own, each with the picture's time, so their circles show it without a connection too. */
+    @Volatile var artistPictures: Map<String, Long> = read("artists.json", MapSerializer(String.serializer(), Long.serializer()), emptyMap())
+        private set
+
+    @Synchronized fun keepArtistPictures(next: Map<String, Long>) {
+        if (next == artistPictures) return
+        artistPictures = next; write("artists.json", MapSerializer(String.serializer(), Long.serializer()), next)
+    }
 
     @Synchronized fun keepTracks(next: List<Track>) { tracks = next; write("tracks.json", ListSerializer(Track.serializer()), next) }
     @Synchronized fun keepPlaylists(next: Playlists) { playlists = next; write("playlists.json", Playlists.serializer(), next) }
@@ -90,7 +101,7 @@ class MusicStore private constructor(context: Context) {
         }
     }
 
-    fun clear() { folder.deleteRecursively(); tracks = emptyList(); playlists = Playlists() }
+    fun clear() { folder.deleteRecursively(); tracks = emptyList(); playlists = Playlists(); artistPictures = emptyMap() }
 
     companion object {
         @Volatile private var one: MusicStore? = null

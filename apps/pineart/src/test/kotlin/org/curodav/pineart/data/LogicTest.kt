@@ -17,11 +17,12 @@ class LogicTest {
 
     private fun uids(search: Search, nsfw: Boolean = false) = Logic.find(art, nsfw, search.copy(sort = Sort.Title)).map { it.uid }
 
-    @Test fun nsfwModeHidesOrShowsOnlyAndNamingTheKeywordFindsIt() {
+    @Test fun nsfwModeHidesOrShowsOnlyAndNamingTheKeywordDoesNotLiftIt() {
         assertEquals(listOf("a", "c"), uids(Search()))
         assertEquals(listOf("b"), uids(Search(), nsfw = true))
-        assertEquals(listOf("b"), uids(Search(keywords = setOf("Spicy"))))
-        assertEquals(listOf("b"), uids(Search(text = "spicy")))
+        assertEquals(emptyList<String>(), uids(Search(keywords = setOf("Spicy"))))
+        assertEquals(emptyList<String>(), uids(Search(text = "spicy")))
+        assertEquals(listOf("b"), uids(Search(keywords = setOf("Spicy")), nsfw = true))
         assertEquals(listOf("a"), uids(Search(text = "haikyu")))
     }
 
@@ -72,5 +73,13 @@ class LogicTest {
         val links = listOf(ArtLink("1", group_name = "Shops"), ArtLink("2", group_name = "Art (NSFW)"))
         assertEquals(listOf("Shops"), Logic.links(links, false).map { it.first })
         assertEquals(listOf("Art (NSFW)"), Logic.links(links, true).map { it.first })
+    }
+
+    @Test fun thePhoneKeepsNoSensitivePictureOrNsfwLink() {
+        val links = listOf(ArtLink("1", group_name = "Shops"), ArtLink("2", group_name = "Art NSFW"))
+        val kept = Logic.keepable(art.copy(boards = listOf(org.curodav.sdk.Board("x", "Mixed", items = listOf("a", "b"))), links = links))
+        assertEquals(listOf("a", "c"), kept.items.map { it.uid })
+        assertEquals(listOf("a"), kept.boards.single().items)
+        assertEquals(listOf("1"), kept.links.map { it.uid })
     }
 }

@@ -13,6 +13,8 @@
         <package android:name="org.curodav.captures" />
     </queries>
     <application>
+        <!-- Starts before each app's own code, in every process, to keep crashes for the server log (Crashes.kt). -->
+        <provider android:name="org.curodav.sdk.CrashCatcher" android:authorities="${applicationId}.crashes" android:exported="false" android:initOrder="1000" />
         <receiver android:name="org.curodav.sdk.PairReceiver" android:exported="true" android:permission="org.curodav.permission.PAIR">
             <intent-filter><action android:name="org.curodav.action.PAIR" /></intent-filter>
         </receiver>

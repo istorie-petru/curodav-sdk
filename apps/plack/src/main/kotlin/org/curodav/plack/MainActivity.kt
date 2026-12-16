@@ -3,6 +3,8 @@ package org.curodav.plack
 import org.curodav.design.ReaderKeys
 import android.content.Intent
 import android.os.Bundle
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.Refresh
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -63,7 +65,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) { pair(intent); widget(intent) }
-        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { plackSignOut(model) })
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { plackSignOut(model) }, app = "Plack", places = {
+            listOf(org.curodav.design.CurodavShortcut("Downloads", androidx.compose.material.icons.Icons.Filled.DownloadDone) { model.show(Screen.Downloads) },
+                org.curodav.design.CurodavShortcut("Refresh", androidx.compose.material.icons.Icons.Filled.Refresh, model.state.value.items.size.toString()) { model.refresh() })
+        })
         setContent {
             val saved = rememberSaveableStateHolder()
             val settings by model.settingsStore.flow.collectAsState()

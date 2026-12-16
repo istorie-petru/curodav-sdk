@@ -234,6 +234,20 @@ class PlaybackService : MediaLibraryService() {
             return Futures.immediateFuture(mediaItems.mapNotNull { item -> byPath[item.mediaId]?.let { playable(it, store, client) } }.toMutableList())
         }
 
+        /**
+         * The same, for a whole new queue: songs the index no longer has are left out, so the song asked to start is looked up
+         * again among those kept. The start index as sent would point past the end, or at another song, and the player throws.
+         */
+        override fun onSetMediaItems(mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: MutableList<MediaItem>, startIndex: Int,
+                                     startPositionMs: Long): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val byPath = store.tracks.associateBy { it.path }
+            val kept = mediaItems.withIndex().mapNotNull { (i, item) -> byPath[item.mediaId]?.let { i to playable(it, store, client) } }
+            val start = if (startIndex == C.INDEX_UNSET) C.INDEX_UNSET else kept.indexOfFirst { it.first >= startIndex }.let { if (it < 0) 0 else it }
+            val moved = start != C.INDEX_UNSET && kept.getOrNull(start)?.first != startIndex
+            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(kept.map { it.second }, if (kept.isEmpty()) C.INDEX_UNSET else start,
+                if (moved) 0 else startPositionMs))
+        }
+
         override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val s = store.settings()
             val items = Music.named(store.tracks, s.queue).map { playable(it, store, client) }

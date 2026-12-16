@@ -2,7 +2,6 @@ package org.curodav.mini.tasks
 
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.unit.dp
-import org.curodav.mini.HeaderRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -117,7 +116,14 @@ fun HabitsTab(state: UiState, model: TasksViewModel, switch: List<org.curodav.mi
     val context = androidx.compose.ui.platform.LocalContext.current
     // The habit and day whose sheet is open.
     var editing by remember { mutableStateOf<Pair<String, String>?>(null) }
-    Scaffold(topBar = { HeaderRow("Habits", choices = switch) }) { pad ->
+    Scaffold(topBar = {
+        org.curodav.design.CurodavHeader("Search tasks", { switch.firstOrNull { it.name == "Tasks" }?.pick?.invoke() }) {
+            // The same line as Tasks: its chips lead back there.
+            val tasks = switch.firstOrNull { it.name == "Tasks" }
+            listOf("Today", "Upcoming", "All").forEach { name -> org.curodav.design.CurodavChip(name, false) { tasks?.pick?.invoke() } }
+            org.curodav.design.CurodavChip("Habits", true) {}
+        }
+    }) { pad ->
         PullToRefreshBox(state.syncing, model::refresh, Modifier.padding(pad).fillMaxSize()) {
             val habits = state.data.habits.sortedWith(compareBy({ !it.due_today }, { it.title.lowercase() }))
             LazyColumn(Modifier.fillMaxSize()) {

@@ -140,7 +140,7 @@ fun SearchPage(state: MusicState, model: MusicViewModel, current: String?) {
             if (all || kind == "Artists") {
                 if (all && found.artists.isNotEmpty()) item { SectionTitle("Artists", if (found.artists.size > 3) ({ kind = "Artists" }) else null) }
                 items(found.artists.take(some(found.artists.size, 3)), key = { it.key }) { g ->
-                    Line(g.title, "Artist", { used(); open(g.key) }, { Art(g.cover, Modifier.size(48.dp), 120, CircleShape) })
+                    Line(g.title, "Artist", { used(); open(g.key) }, { Art(g.cover, Modifier.size(48.dp), 120, CircleShape, artistPicture(g.title)) })
                 }
             }
             if (all || kind == "Albums") {
@@ -240,7 +240,7 @@ fun ArtistPage(name: String, state: MusicState, model: MusicViewModel, current: 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PageEnd) {
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
-                    Art(all.firstOrNull { it.has_cover }, Modifier.width(120.dp), 500, CircleShape)
+                    Art(all.firstOrNull { it.has_cover }, Modifier.width(120.dp), 500, CircleShape, artistPicture(name))
                     Text(name, style = MaterialTheme.typography.headlineSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
                         Button({ model.player.play(all.map { it.path }) }, enabled = all.isNotEmpty()) { Text("Play") }
@@ -276,7 +276,8 @@ fun GroupPage(key: String, state: MusicState, model: MusicViewModel, current: St
     // The cover and its line, then the play row: above the songs on a phone, beside them on a wide screen.
     val header: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Xs)) {
-            Art(group?.cover ?: tracks.firstOrNull { it.has_cover }, Modifier.width(176.dp), 700, MaterialTheme.shapes.large)
+            if (collection != null) MixArt(collection.name, collection.key, tracks, Modifier.width(176.dp), 700, MaterialTheme.shapes.large)
+            else Art(group?.cover ?: tracks.firstOrNull { it.has_cover }, Modifier.width(176.dp), 700, MaterialTheme.shapes.large)
             Text(collection?.name ?: group?.title.orEmpty(), Modifier.padding(top = CurodavSpacing.Md), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (album) Text(group?.subtitle.orEmpty(), Modifier.clickable { open("artist:${group?.subtitle}") }, color = MaterialTheme.colorScheme.primary)
             val minutes = (tracks.sumOf { it.duration } / 60).toInt()
@@ -389,9 +390,10 @@ fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: (() -> Unit)? 
     val byPath = remember(state.tracks) { state.tracks.associateBy { it.path } }
     fun first(paths: List<String>) = paths.firstNotNullOfOrNull { p -> byPath[p]?.takeIf { it.has_cover } }
     @Composable
-    fun cell(name: String, songs: String, cover: Track?, picture: String?, key: String) {
+    fun cell(name: String, songs: String, cover: Track?, picture: String?, key: String, mix: List<Track>? = null) {
         Column(Modifier.curodavPress { open(key) }) {
-            Art(cover, Modifier.fillMaxWidth(), 400, MaterialTheme.shapes.large, picture)
+            if (mix != null) MixArt(name, key.removePrefix("collection:"), mix, Modifier.fillMaxWidth(), 400, MaterialTheme.shapes.large)
+            else Art(cover, Modifier.fillMaxWidth(), 400, MaterialTheme.shapes.large, picture)
             Text(name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(songs, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
@@ -409,7 +411,7 @@ fun PlaylistsPage(state: MusicState, model: MusicViewModel, back: (() -> Unit)? 
                     p.picture.takeIf { it.isNotEmpty() }?.let { covers?.client?.playlistPictureUrl(p) }, "playlist:${p.uid}")
             }
             if (state.playlists.collections.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("From your listening", style = MaterialTheme.typography.titleMedium) }
-            items(state.playlists.collections, key = { it.key }) { c -> cell(c.name, "${c.tracks.size} songs", first(c.tracks), null, "collection:${c.key}") }
+            items(state.playlists.collections, key = { it.key }) { c -> cell(c.name, "${c.tracks.size} songs", null, null, "collection:${c.key}", c.tracks.mapNotNull { byPath[it] }) }
         }
     }
     when (making) {

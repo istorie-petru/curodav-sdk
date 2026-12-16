@@ -10,7 +10,6 @@ import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Widgets
 import org.curodav.design.CurodavSignOut
 import org.curodav.design.CurodavAboutScreen
-import org.curodav.design.curodavSwipeTabs
 import org.curodav.pineart.data.Logic
 import android.app.Application
 import android.content.Intent
@@ -205,7 +204,7 @@ class ShellViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, message = null) }
             try {
-                client.art()
+                client.art(sensitive = false)
                 connections.save(connection)
                 _state.update { it.copy(connection = connection, loading = false) }
             } catch (e: Exception) {
@@ -242,24 +241,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) { pair(intent); receive(intent); widget(intent) }
-        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { pineartSignOut(model) })
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { pineartSignOut(model) }, app = "Pineart")
         setContent {
             val settings by model.settingsStore.flow.collectAsState()
-            CurodavTheme(mode = settings.theme, app = org.curodav.design.CurodavApp.Pineart) { PineartTheme(settings.theme) {
+            CurodavTheme(mode = settings.theme, app = org.curodav.design.CurodavApp.Pineart) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val state by model.state.collectAsState()
-                    val covers = remember(state.connection) { state.connection?.let { covers(applicationContext, CurodavClient(it)) } }
+                    val pictures by art.state.collectAsState()
+                    val covers = remember(state.connection, pictures.nsfw) { state.connection?.let { covers(applicationContext, CurodavClient(it), private = pictures.nsfw) } }
                     LaunchedEffect(state.connection) { if (state.connection == null) art.signedOut() else art.connected() }
-                    CompositionLocalProvider(LocalCovers provides covers) {
+                    CompositionLocalProvider(LocalCovers provides covers, org.curodav.pineart.art.LocalNsfw provides pictures.nsfw) {
                         if (state.connection == null) ConnectScreen(state, model)
                         else {
-                            val pictures by art.state.collectAsState()
                             PineartApp(state, model, art, pictures)
                             if (pictures.incoming.isNotEmpty()) SaveSheet(pictures, art)
                         }
                     }
                 }
-            } }
+            }
         }
     }
 
@@ -337,7 +336,7 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
         art.shared()
     }
     LaunchedEffect(state.message) { state.message?.let { alerts.show(it); model.clearMessage() } }
-    BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Feed) { model.back() }
+    org.curodav.design.CurodavBackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Feed) { model.back() }
     val saved = rememberSaveableStateHolder()
     var kept by rememberSaveable { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(state.screens) {
@@ -378,7 +377,7 @@ fun PineartApp(state: ShellState, model: ShellViewModel, art: ArtViewModel, pict
             }
         }) {
         CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else screenKey(screens) },
-            Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]); art.refreshIfOld() },
+            Modifier.padding(pad).fillMaxSize(),
             order = { it.first.ordinal }) { (tab, screens) ->
             val screen = screens.lastOrNull()
             saved.SaveableStateProvider(if (screen == null) tab.name else screenKey(screens)) {

@@ -1,6 +1,5 @@
 package org.curodav.pineart.art
 
-import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavSheet
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Person

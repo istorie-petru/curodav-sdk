@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -170,6 +172,37 @@ fun TonalIcon(icon: ImageVector, size: Dp = 40.dp, shape: androidx.compose.ui.gr
               tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer) {
     Box(Modifier.size(size).clip(shape).background(container), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size(size / 2 + 2.dp), tint = tint)
+    }
+}
+
+/** A group of rows on a card, under a small heading: the one layout of settings, the account card's pages and lists of places. */
+@Composable
+fun CurodavGroup(title: String? = null, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth()) {
+        if (title != null) Text(title.uppercase(), Modifier.padding(start = CurodavSpacing.Xl, end = CurodavSpacing.Xl, top = CurodavSpacing.Lg, bottom = CurodavSpacing.Sm),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        androidx.compose.material3.Surface(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Md), shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow) { Column(content = content) }
+    }
+}
+
+/** One row of a [CurodavGroup]: an icon in a soft square, the title, a line under it and what sits at the end. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CurodavRow(icon: ImageVector?, title: String, summary: String = "", trailing: String = "", onLongClick: (() -> Unit)? = null,
+               leading: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = CurodavSpacing.Lg, vertical = CurodavSpacing.Sm),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg)) {
+        when {
+            leading != null -> leading()
+            icon != null -> TonalIcon(icon, size = 36.dp, shape = RoundedCornerShape(12.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+            if (summary.isNotEmpty()) Text(summary, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (trailing.isNotEmpty()) Text(trailing, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        end?.invoke()
     }
 }
 

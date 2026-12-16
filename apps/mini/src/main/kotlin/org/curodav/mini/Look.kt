@@ -31,30 +31,8 @@ import org.curodav.design.CurodavSearchBar
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.TonalIcon
 
-/** Search and add in one row, at the top of the Notes and Files pages. */
-@Composable
-fun SearchAddRow(query: String, onQuery: (String) -> Unit, hint: String, addLabel: String, onAdd: () -> Unit, modifier: Modifier = Modifier, onSearch: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(start = CurodavSpacing.Lg, end = CurodavSpacing.Lg, bottom = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-        CurodavSearchBar(query, onQuery, hint, Modifier.weight(1f), onSearch = onSearch)
-        FilledIconButton(onAdd, Modifier.size(52.dp)) { Icon(Icons.Filled.Add, addLabel) }
-    }
-}
-
-/** A folder on a page's first screen: a space of the notes, a collection, a folder of Home or a device. */
-@Composable
-fun FolderTile(name: String, detail: String, icon: ImageVector, container: Color, tint: Color, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().aspectRatio(1.25f).clickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = tint)) {
-        Column(Modifier.fillMaxSize().padding(CurodavSpacing.Lg), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(icon, null, Modifier.size(32.dp))
-            Column {
-                Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
+/** One of the pages a chip can switch to (Tasks and Habits share a tab). */
+class TitleChoice(val name: String, val chosen: Boolean, val pick: () -> Unit)
 
 /** The square at the start of a file, folder or note row. */
 @Composable

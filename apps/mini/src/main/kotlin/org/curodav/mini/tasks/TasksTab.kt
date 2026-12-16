@@ -1,7 +1,6 @@
 package org.curodav.mini.tasks
 
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import org.curodav.mini.HeaderRow
 import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
@@ -17,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -70,29 +70,27 @@ fun TasksTab(state: UiState, model: TasksViewModel, switch: List<org.curodav.min
     fun stop() { selecting = false; selected = emptySet() }
     BackHandler(selecting) { stop() }
     val tags = remember(state.data.tasks) { state.data.tasks.filter { !it.finished }.flatMap { it.tags }.distinct().sortedBy { it.lowercase() } }
+    var query by rememberSaveable { mutableStateOf("") }
+    val words = query.trim()
     val shown = filtered(state.tasks, filter, LocalDate.now()).filter { tag.isEmpty() || tag in it.tags }
+        .filter { words.isEmpty() || it.title.contains(words, ignoreCase = true) || it.tags.any { t -> t.contains(words, ignoreCase = true) } }
     val chosen = shown.filter { it.uid in selected }
     Scaffold(topBar = {
         if (selecting) CurodavTopBar("${chosen.size} selected", onBack = { stop() }) {
             IconButton({ model.complete(chosen); stop() }, enabled = chosen.isNotEmpty()) { Icon(Icons.Filled.Check, "Mark done") }
             IconButton({ model.delete(tasks = chosen.map { it.uid }); stop() }, enabled = chosen.isNotEmpty()) { Icon(Icons.Filled.Delete, "Delete") }
-        } else HeaderRow("Tasks", {
+        } else org.curodav.design.CurodavHeader(query, { query = it }, "Search tasks", actions = {
             IconButton({ selecting = true }) { Icon(Icons.Filled.Checklist, "Select tasks") }
-        }, switch) {
-            // One line of filters: when, then a tag picked from a menu (a second row of every tag made the page start too low).
-            var tagsOpen by remember { mutableStateOf(false) }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = CurodavSpacing.Lg), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                TaskFilter.entries.forEach { f -> FilterChip(filter == f, { filter = f }, { Text(f.name) }) }
-                if (tags.isNotEmpty()) Box {
-                    FilterChip(tag.isNotEmpty(), { if (tag.isNotEmpty()) tag = "" else tagsOpen = true }, { Text(if (tag.isEmpty()) "Tag" else "#$tag") },
-                        trailingIcon = { Icon(if (tag.isEmpty()) Icons.Filled.ArrowDropDown else Icons.Filled.Close, null, Modifier.size(18.dp)) })
-                    DropdownMenu(tagsOpen, { tagsOpen = false }) {
-                        tags.forEach { t -> DropdownMenuItem({ Text(t) }, { tag = t; tagsOpen = false }) }
-                    }
-                }
-            }
+            IconButton({ model.add() }) { Icon(Icons.Filled.Add, "New task") }
+        }) {
+            // One line: when, Habits beside it, then Done and the tags in one menu.
+            listOf(TaskFilter.Today, TaskFilter.Upcoming, TaskFilter.All).forEach { f -> org.curodav.design.CurodavChip(f.name, filter == f) { filter = f } }
+            switch.firstOrNull { it.name == "Habits" }?.let { h -> org.curodav.design.CurodavChip("Habits", false, h.pick) }
+            org.curodav.design.CurodavMenuChip(when { tag.isNotEmpty() -> "#$tag"; filter == TaskFilter.Done -> "Done"; else -> "More" },
+                listOf("Done" to { filter = TaskFilter.Done }) + (if (tag.isNotEmpty()) listOf("Every tag" to { tag = "" }) else emptyList()) + tags.map { t -> "#$t" to { tag = t } },
+                selected = tag.isNotEmpty() || filter == TaskFilter.Done, checked = { (it == "Done" && filter == TaskFilter.Done) || it == "#$tag" })
         }
-    }, floatingActionButton = { if (!selecting) NewButton(model) }) { pad ->
+    }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             PullToRefreshBox(state.syncing, model::refresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {

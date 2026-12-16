@@ -37,20 +37,21 @@ object Logic {
 
     private fun sensitive(keywords: List<Keyword>) = keywords.filter { it.sensitive }.map { it.name.lowercase() }.toSet()
 
-    /** The sensitive keywords a search does not name: naming one lifts the rule for it. */
-    private fun held(keywords: List<Keyword>, search: Search): Set<String> {
-        val named = search.keywords.map { it.lowercase() }.toSet() + search.text.lowercase().split(' ')
-        return sensitive(keywords).filter { it !in named && !(search.text.isNotBlank() && it == search.text.trim().lowercase()) }.toSet()
+    /**
+     * Pineart's NSFW mode: off leaves sensitive pictures out, on shows only them. Strict: naming a sensitive keyword in a search
+     * does not lift the rule (István 2026-12-16).
+     */
+    fun visible(pictures: List<Picture>, keywords: List<Keyword>, nsfw: Boolean, @Suppress("UNUSED_PARAMETER") search: Search = Search()): List<Picture> {
+        val hidden = sensitive(keywords)
+        if (hidden.isEmpty()) return if (nsfw) emptyList() else pictures
+        return pictures.filter { p -> p.tags.any { it.lowercase() in hidden } == nsfw }
     }
 
-    /**
-     * Pineart's NSFW mode: off leaves sensitive pictures out, on shows only them. A search that names a sensitive keyword
-     * finds its pictures either way.
-     */
-    fun visible(pictures: List<Picture>, keywords: List<Keyword>, nsfw: Boolean, search: Search = Search()): List<Picture> {
-        val hidden = held(keywords, search)
-        if (hidden.isEmpty()) return pictures
-        return pictures.filter { p -> p.tags.any { it.lowercase() in hidden } == nsfw }
+    /** What the phone may keep on its storage: never a sensitive picture or an NSFW link, whatever the mode. */
+    fun keepable(art: ArtCollection): ArtCollection {
+        val items = visible(art.items, art.keywords, false)
+        val uids = items.mapTo(HashSet()) { it.uid }
+        return art.copy(items = items, boards = art.boards.map { b -> b.copy(items = b.items.filter { it in uids }) }, links = art.links.filter { !it.group_name.contains("nsfw", true) })
     }
 
     fun find(art: ArtCollection, nsfw: Boolean, search: Search, among: List<Picture> = art.items): List<Picture> {

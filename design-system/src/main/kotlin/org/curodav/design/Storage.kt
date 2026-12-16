@@ -31,14 +31,24 @@ object CurodavStorage {
         return listOfNotNull(phone, card?.let { CurodavPlace("card", "SD card", it) })
     }
 
-    /** The place downloads go now; the phone when the chosen card is out. */
+    /**
+     * The place downloads go now; the phone when the chosen card is out. Finding the places asks Android for its storage
+     * volumes, which is slow, and apps ask for a book's or song's file once per item in their lists, on the main thread too:
+     * thousands of asks froze Plack's More and Settings and Sound's player. So the place is found once, and again only when
+     * the chosen place changes or its folder is gone (a card taken out).
+     */
     fun place(context: Context): CurodavPlace {
+        val wanted = CurodavSettingsStore.get(context).location
+        known?.takeIf { it.first == wanted && it.second.root.isDirectory }?.let { return it.second }
         val all = places(context)
-        return all.firstOrNull { it.key == CurodavSettingsStore.get(context).location } ?: all.first()
+        return (all.firstOrNull { it.key == wanted } ?: all.first()).also { known = wanted to it }
     }
 
+    @Volatile private var known: Pair<String, CurodavPlace>? = null
+    private val made = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     /** The folder [name] in the chosen place, made if missing. */
-    fun dir(context: Context, name: String): File = File(place(context).root, name).apply { mkdirs() }
+    fun dir(context: Context, name: String): File = File(place(context).root, name).also { if (it.path !in made || !it.isDirectory) { it.mkdirs(); made.add(it.path) } }
 
     /** Whether [bytes] more still leave the free room the person asked to keep. */
     fun hasRoom(context: Context, bytes: Long): Boolean = place(context).free - bytes > CurodavSettingsStore.get(context).keepFreeMb * 1024L * 1024L

@@ -138,10 +138,9 @@ private fun FilesBody(state: FilesState, settings: AppSettings, model: FilesView
     }
     else Box {
         val chips: @Composable () -> Unit = {
-            Row(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                FilterChip(tab != Tab.Saved, { model.selectTab(Tab.Explore) }, { Text("Browse") })
-                FilterChip(tab == Tab.Saved, { model.selectTab(Tab.Saved) }, { Text("On this phone") })
-            }
+            org.curodav.design.CurodavChip("Browse", tab != Tab.Saved) { model.selectTab(Tab.Explore) }
+            org.curodav.design.CurodavChip("On this phone", tab == Tab.Saved) { model.selectTab(Tab.Saved) }
+            org.curodav.design.CurodavChip("All files", false) { model.openRoot() }
         }
         when (tab) {
             Tab.Explore -> ExploreScreen(state, settings, model, chips) { menu = it }

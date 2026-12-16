@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import java.time.LocalDate
-import org.curodav.design.CurodavBell
 import org.curodav.design.CurodavEmpty
 import org.curodav.design.curodavPress
 import org.curodav.sdk.Track
@@ -57,7 +56,7 @@ val Side = 20.dp
 private val Between = 28.dp
 
 /** Something Home can play at once or open. */
-private data class Shortcut(val name: String, val open: String, val tracks: List<Track>, val picture: String? = null) {
+private data class Shortcut(val name: String, val open: String, val tracks: List<Track>, val picture: String? = null, val mix: String? = null) {
     val cover get() = tracks.firstOrNull { it.has_cover }
 }
 
@@ -90,22 +89,14 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
         }.take(4)
     }
     val made = remember(state.tracks, state.playlists, day, tiles) {
-        listOf(Shortcut("Daily mix", "", Picks.daily(state.tracks, day))) +
-            state.playlists.collections.map { Shortcut(it.name, "collection:${it.key}", songs(it.tracks)) }
+        listOf(Shortcut("Daily mix", "", Picks.daily(state.tracks, day), mix = "daily")) +
+            state.playlists.collections.map { Shortcut(it.name, "collection:${it.key}", songs(it.tracks), mix = it.key) }
     }.filter { it.tracks.isNotEmpty() }
     val grid = remember(state.tracks, seed) { Picks.grid(state.tracks, seed) }
     fun play(s: Shortcut) { model.player.play(s.tracks.map { it.path }) }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = Side, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = search).padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Filled.Search, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Artists, albums, songs", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(6.dp))
-            org.curodav.design.CurodavHeaderEnd()
-        }
+    Column(Modifier.fillMaxSize()) {
+        org.curodav.design.CurodavHeader("Artists, albums, songs", search)
         PullToRefreshBox(state.refreshing, model::refresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
             if (state.tracks.isEmpty()) item { CurodavEmpty(NO_MUSIC, Modifier.fillMaxWidth()) }
@@ -170,7 +161,7 @@ fun HomePage(state: MusicState, model: MusicViewModel, search: () -> Unit, setti
                     LazyRow(contentPadding = PaddingValues(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         items(artists, key = { it.key }) { g ->
                             Column(Modifier.width(96.dp).curodavPress { open(g.key) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                Art(g.cover, Modifier.size(96.dp), 300, CircleShape)
+                                Art(g.cover, Modifier.size(96.dp), 300, CircleShape, artistPicture(g.title))
                                 Text(g.title, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             }
                         }
@@ -197,7 +188,8 @@ private fun Covers(list: List<Shortcut>, onClick: (Shortcut) -> Unit, onHold: (S
     LazyRow(contentPadding = PaddingValues(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(list, key = { it.open.ifEmpty { it.name } }) { s ->
             Column(Modifier.width(128.dp).combinedClickable(onLongClick = { onHold(s) }) { onClick(s) }) {
-                Art(s.cover, Modifier.size(128.dp), 400, MaterialTheme.shapes.large, s.picture)
+                if (s.mix != null) MixArt(s.name, s.mix, s.tracks, Modifier.size(128.dp), 400, MaterialTheme.shapes.large)
+                else Art(s.cover, Modifier.size(128.dp), 400, MaterialTheme.shapes.large, s.picture)
                 Text(s.name, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

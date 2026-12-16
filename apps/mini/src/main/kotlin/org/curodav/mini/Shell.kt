@@ -2,7 +2,6 @@ package org.curodav.mini
 
 import org.curodav.design.CurodavAppIdentity
 import org.curodav.design.CurodavConnectScreen
-import org.curodav.design.curodavSwipeTabs
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
@@ -51,13 +49,11 @@ import org.curodav.design.CurodavBottomBarSlot
 import org.curodav.design.CurodavBrandMark
 import org.curodav.design.CurodavButton
 import org.curodav.design.CurodavScanButton
-import org.curodav.design.CurodavSectionHeader
 import org.curodav.design.CurodavSheet
 import org.curodav.design.CurodavSpacing
 import org.curodav.design.CurodavStatusStrip
 import org.curodav.mini.files.FilesApp
 import org.curodav.mini.files.FilesViewModel
-import org.curodav.mini.notes.NoteRow
 import org.curodav.mini.notes.NotesApp
 import org.curodav.mini.notes.NotesViewModel
 import org.curodav.mini.notes.ordinary
@@ -92,7 +88,7 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     val fileSettings by files.settings.collectAsState()
     val snapshot by notes.store.snapshot.collectAsState()
     // Back from another part's first screen leads to Today; each part handles its own screens before this.
-    BackHandler(enabled = state.place != Place.Today) { mini.go(Place.Today); tasks.tab(TaskTab.Agenda) }
+    BackHandler(enabled = state.place != Place.Today && state.place != Place.More) { mini.go(Place.Today); tasks.tab(TaskTab.Agenda) }
 
     fun go(place: Place) {
         when (place) {
@@ -108,23 +104,18 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     // Notes and the tasks wait on the phone; they are counted when they cannot go.
     val offline = taskState.offline || noteState.offline || fileState.offline
     val waiting = if (!offline) 0 else taskState.pending.size + remember(snapshot) { snapshot.unsent().size + snapshot.edits.size }
-    var atRoot by remember { mutableStateOf(true) } // the bar knows whether its part shows a first screen
     // Wide screens: a rail on the left instead of the bottom bar (design-system Adaptive.kt).
     val wide = org.curodav.design.curodavWide()
     val places = listOf(Place.Today to (Icons.Filled.Today to Icons.Outlined.Today), Place.Tasks to (Icons.Filled.CheckCircle to Icons.Outlined.CheckCircle),
-        Place.Notes to (Icons.Filled.Description to Icons.Outlined.Description), Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder),
-        Place.More to (Icons.Filled.Menu to Icons.Filled.Menu))
+        Place.Notes to (Icons.Filled.Description to Icons.Outlined.Description), Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder))
     val bar: @Composable (Boolean, Boolean, Boolean) -> Unit = { root, partOffline, syncing ->
-        SideEffect { atRoot = root }
         val away = partOffline || waiting > 0
         Column(if (root || !away) Modifier else Modifier.navigationBarsPadding()) {
             CurodavStatusStrip(partOffline, syncing = syncing, waiting = waiting, offlineText = "Offline, showing what this phone saved",
                 onRetry = { tasks.refresh(); notes.refresh(); files.refresh() })
             if (!wide) CurodavBottomBarSlot(root) {
                 NavigationBar {
-                    listOf(Place.Today to (Icons.Filled.Today to Icons.Outlined.Today), Place.Tasks to (Icons.Filled.CheckCircle to Icons.Outlined.CheckCircle),
-                        Place.Notes to (Icons.Filled.Description to Icons.Outlined.Description), Place.Files to (Icons.Filled.Folder to Icons.Outlined.Folder),
-                        Place.More to (Icons.Filled.Menu to Icons.Filled.Menu)).forEach { (place, icons) ->
+                    places.forEach { (place, icons) ->
                         NavigationBarItem(state.place == place, { go(place) }, { Icon(if (state.place == place) icons.first else icons.second, null) }, label = { Text(place.name) })
                     }
                 }
@@ -135,20 +126,12 @@ fun MiniApp(state: MiniState, mini: MiniViewModel, tasks: TasksViewModel, notes:
     var review by rememberSaveable { mutableStateOf(false) }
     val saved = rememberSaveableStateHolder()
     org.curodav.design.CurodavRailFrame(wide, {
-        org.curodav.design.CurodavRail(places.map { (place, icons) -> org.curodav.design.CurodavNavItem(place.name, icons.second, icons.first) }, state.place.ordinal) { go(Place.entries[it]) }
+        org.curodav.design.CurodavRail(places.map { (place, icons) -> org.curodav.design.CurodavNavItem(place.name, icons.second, icons.first) }, places.indexOfFirst { it.first == (if (state.place == Place.More) state.from else state.place) }) { go(places[it].first) }
     }) {
-    Box(Modifier.fillMaxSize().curodavSwipeTabs(state.place.ordinal, Place.entries.size, atRoot) { go(Place.entries[it]) }) {
+    Box(Modifier.fillMaxSize()) {
     saved.SaveableStateProvider(state.place.name) {
         when (state.place) {
-            Place.Today, Place.Tasks -> TasksApp(taskState, tasks, bar) {
-                val recent = snapshot.ordinary().sortedByDescending { it.meta.updated_at }.take(3)
-                if (recent.isNotEmpty()) {
-                    item(key = "notes-head") { CurodavSectionHeader("Recent notes") }
-                    items(recent, key = { "note-${it.uid}" }) { note ->
-                        NoteRow(note, snapshot, notes, onClick = { mini.go(Place.Notes); notes.tab(NoteTab.Explore); notes.show(NoteScreen.Editor(note.uid)) })
-                    }
-                }
-            }
+            Place.Today, Place.Tasks -> TasksApp(taskState, tasks, bar)
             // Notes are files in Collections/Notes: each part leads to the other at the same place.
             Place.Notes -> NotesApp(noteState, notes, bar) { path -> mini.go(Place.Files); files.openFolder(path) }
             Place.Files -> FilesApp(fileState, fileSettings, files, bar) { item ->

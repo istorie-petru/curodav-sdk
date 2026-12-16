@@ -82,8 +82,8 @@ import org.curodav.design.CurodavScanButton
 
 /** Today, Tasks and Habits, and the screens above them. `bar` is the app's bottom bar, shown at the root. */
 @Composable
-fun TasksApp(state: UiState, model: TasksViewModel, bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit, afterToday: LazyListScope.() -> Unit) {
-    BackHandler(enabled = state.screens.isNotEmpty()) { model.back() }
+fun TasksApp(state: UiState, model: TasksViewModel, bar: @Composable (root: Boolean, offline: Boolean, syncing: Boolean) -> Unit) {
+    org.curodav.design.CurodavBackHandler(enabled = state.screens.isNotEmpty()) { model.back() }
     val saved = rememberSaveableStateHolder()
     val screen = state.screens.lastOrNull()
     Scaffold(
@@ -103,7 +103,7 @@ fun TasksApp(state: UiState, model: TasksViewModel, bar: @Composable (root: Bool
             if (screen == null) saved.SaveableStateProvider(tab.name) {
                 val switch = listOf(Tab.Tasks to "Tasks", Tab.Habits to "Habits").map { (part, name) -> org.curodav.mini.TitleChoice(name, tab == part) { model.tab(part) } }
                 when (tab) {
-                    Tab.Agenda -> AgendaTab(state, model, afterToday)
+                    Tab.Agenda -> AgendaTab(state, model)
                     Tab.Tasks -> TasksTab(state, model, switch)
                     Tab.Habits -> HabitsTab(state, model, switch)
                 }

@@ -15,6 +15,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
+import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.HorizontalRule
+import androidx.compose.material.icons.filled.TextFormat
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -70,7 +82,6 @@ import org.curodav.sdk.Source
 
 private val turns = listOf("paragraph" to "Text", "h1" to "Heading 1", "h2" to "Heading 2", "h3" to "Heading 3", "bullet" to "Bulleted list",
     "ordered" to "Numbered list", "check" to "Checklist", "quote" to "Quote", "code" to "Code")
-private val additions = turns + listOf("callout" to "Callout", "timeline" to "Timeline", "table" to "Table", "divider" to "Divider")
 private val textColors = listOf("gray", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink")
 private val citeKinds = listOf("auto" to "Automatic", "full" to "Full", "cf." to "Cf.", "idem" to "Idem", "passim" to "Passim", "apud" to "Apud")
 
@@ -100,18 +111,36 @@ fun NotePanel(panel: Panel, note: Note, state: UiState, snapshot: Snapshot, libr
     fun command(name: String, argument: String? = null) = page("command(${quoted(name)}${argument?.let { ", " + quoted(it) }.orEmpty()})")
     fun done(script: String) { page(script); close() }
     when (panel) {
-        Panel.Add -> CurodavSheet("Add", close) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                additions.forEach { (kind, name) -> AssistChip({ command("add", kind); close() }, { Text(name) }) }
+        // Everything the six keys leave out, each with the Markdown it writes, so it can be typed next time.
+        is Panel.Add -> CurodavSheet("Insert", close) {
+            @Composable fun row(label: String, icon: ImageVector, markdown: String = "", action: () -> Unit) =
+                Row(Modifier.fillMaxWidth().clickable(onClick = action).padding(vertical = CurodavSpacing.Md), horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Lg),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(label, Modifier.weight(1f))
+                    if (markdown.isNotEmpty()) Text(markdown, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.outline)
+                }
+            fun add(kind: String) { command("add", kind); close() }
+            if (panel.list) {
+                row("Indent", Icons.AutoMirrored.Filled.FormatIndentIncrease) { command("indent"); close() }
+                row("Outdent", Icons.AutoMirrored.Filled.FormatIndentDecrease) { command("outdent"); close() }
             }
-            CurodavAction("Picture", Icons.Filled.Image) { close(); picture() }
-            CurodavAction("Endnote", Icons.Filled.Superscript) { done("insertEndnote(null)") }
-            CurodavAction("Cite a source", Icons.Filled.FormatQuote) { show(Panel.Cite()) }
-            CurodavAction("Link to a note or entry", Icons.Filled.Link) { show(Panel.Link) }
+            row("Cite a source", Icons.AutoMirrored.Filled.MenuBook, "[@") { command("cite"); close() }
+            row("Endnote", Icons.Filled.Superscript, "[^") { command("endnote"); close() }
+            row("Web link", Icons.Filled.Link, "[ ]( )") { show(Panel.Url("")) }
+            row("Picture", Icons.Filled.Image, "![ ]") { close(); picture() }
+            row("Checklist", Icons.Filled.Checklist, "- [ ]") { add("check") }
+            row("Quote", Icons.Filled.FormatQuote, ">") { add("quote") }
+            row("Callout", Icons.Filled.Info, "> [!note]") { add("callout") }
+            row("Table", Icons.Filled.TableChart, "|") { add("table") }
+            row("Code", Icons.Filled.Code, "```") { add("code") }
+            row("Timeline", Icons.Filled.Timeline, ":::") { add("timeline") }
+            row("Divider", Icons.Filled.HorizontalRule, "***") { add("divider") }
+            row("Italic, highlight, colour", Icons.Filled.TextFormat) { show(Panel.Style) }
         }
         Panel.Style -> CurodavSheet("Style", close) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Sm)) {
-                listOf("bold" to "Bold", "italic" to "Italic", "underline" to "Underline", "strike" to "Strike", "code" to "Code").forEach { (name, label) -> AssistChip({ command(name); close() }, { Text(label) }) }
+                listOf("italic" to "Italic", "highlight" to "Highlight", "underline" to "Underline", "strike" to "Strike", "code" to "Code").forEach { (name, label) -> AssistChip({ command(name); close() }, { Text(label) }) }
             }
             Text("Text colour", style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md), verticalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {

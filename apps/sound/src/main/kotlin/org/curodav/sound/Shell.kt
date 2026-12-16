@@ -10,7 +10,6 @@ import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Lyrics
 import org.curodav.design.CurodavSignOut
 import org.curodav.design.CurodavAboutScreen
-import org.curodav.design.curodavSwipeTabs
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -234,7 +233,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) pair(intent)
-        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { soundSignOut(model) })
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { soundSignOut(model) }, app = "Sound")
         setContent {
             val settings by model.settingsStore.flow.collectAsState()
             CurodavTheme(dynamicColor = settings.dynamicColor, mode = settings.theme, app = org.curodav.design.CurodavApp.Sound) {
@@ -292,7 +291,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
         alerts.show(org.curodav.design.CurodavAlert("“${gone.name}” deleted", org.curodav.design.AlertKind.Undo, "Undo", music::undoDelete, music::forgetRemoved))
     }
     LaunchedEffect(state.message) { state.message?.let { alerts.show(it); model.clearMessage() } }
-    BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Home) { model.back() }
+    org.curodav.design.CurodavBackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Home) { model.back() }
     val saved = rememberSaveableStateHolder()
     // Wide screens: a rail instead of the bottom bar, and an album, artist or playlist opens in the right panel.
     val wide = org.curodav.design.curodavWide()
@@ -301,7 +300,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
         Tab.Library to (Icons.Filled.LibraryMusic to Icons.Outlined.LibraryMusic))
     val panel = state.screens.singleOrNull()?.takeIf { wide && (it is Screen.Songs || it is Screen.Artist || it is Screen.Playlist) }
     val stack = if (panel != null) emptyList() else state.screens
-    CompositionLocalProvider(LocalOpen provides open) {
+    CompositionLocalProvider(LocalOpen provides open, org.curodav.sound.music.LocalArtistPictures provides songs.artistPictures) {
         Box {
             Scaffold(
                 snackbarHost = { CurodavAlertHost(alerts) },
@@ -333,7 +332,7 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                         state.tab.ordinal) { model.tab(Tab.entries[it]) }
                 }) {
                 CurodavScreens(state.tab to stack, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
-                    Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
+                    Modifier.padding(pad).fillMaxSize(),
                     order = { it.first.ordinal }) { (tab, screens) ->
                     val screen = screens.lastOrNull()
                     val all: (String) -> Unit = { name -> model.show(if (name == "folders") Screen.Folder("") else Screen.Section(name)) }

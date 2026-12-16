@@ -1,5 +1,9 @@
 package org.curodav.mini
 
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Sync
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
@@ -40,14 +44,26 @@ class MainActivity : ComponentActivity() {
     private val files: FilesViewModel by viewModels()
     private val contacts: ContactsViewModel by viewModels()
 
+    private fun unsent() = tasks.state.value.pending.size + files.state.value.queued.size + contacts.state.value.data.ops.size +
+        notes.store.snapshot.value.unsent().size + notes.store.snapshot.value.edits.size
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
-        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ mini.go(Place.More); mini.open(MorePage.Settings) }, { mini.go(Place.More); mini.open(MorePage.Statistics) }, {
-            val unsent = tasks.state.value.pending.size + files.state.value.queued.size + contacts.state.value.data.ops.size +
-                notes.store.snapshot.value.unsent().size + notes.store.snapshot.value.edits.size
-            miniSignOut(mini, tasks, notes, files, contacts, unsent)
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ mini.page(MorePage.Settings) }, { mini.page(MorePage.Statistics) }, {
+            miniSignOut(mini, tasks, notes, files, contacts, unsent())
+        }, app = "Mini", places = {
+            val waiting = unsent()
+            listOf(
+                org.curodav.design.CurodavShortcut("Contacts", androidx.compose.material.icons.Icons.Outlined.Person, contacts.state.value.list.size.toString()) { mini.page(MorePage.Contacts) },
+                org.curodav.design.CurodavShortcut("Templates", androidx.compose.material.icons.Icons.Outlined.ContentCopy) { mini.go(Place.Notes); notes.show(NoteScreen.Templates) },
+                org.curodav.design.CurodavShortcut("Trash", androidx.compose.material.icons.Icons.Outlined.Delete) { files.loadTrash(); mini.page(MorePage.Trash) },
+                org.curodav.design.CurodavShortcut("Waiting", androidx.compose.material.icons.Icons.Outlined.Sync, waiting.toString()) { mini.page(MorePage.Changes) },
+            )
+        }, status = {
+            val waiting = unsent()
+            if (waiting == 0) "Everything is on the server" else "$waiting changes waiting"
         })
         setContent {
             val appearance by mini.appearance.flow.collectAsState()

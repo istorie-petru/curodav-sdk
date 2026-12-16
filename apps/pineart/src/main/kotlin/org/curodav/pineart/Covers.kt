@@ -19,8 +19,9 @@ class Covers(val loader: ImageLoader, val client: CurodavClient)
 
 val LocalCovers = staticCompositionLocalOf<Covers?> { null }
 
-fun covers(context: Context, client: CurodavClient): Covers =
-    Covers(curodavImageLoader(context, client.coverUrl("x", "", 0).substringBefore("/api/v1/"), { client.authorization }), client)
+/** In NSFW mode (`private`) pictures are kept in memory only, never on the phone's storage. */
+fun covers(context: Context, client: CurodavClient, private: Boolean = false): Covers =
+    Covers(curodavImageLoader(context, client.coverUrl("x", "", 0).substringBefore("/api/v1/"), { client.authorization }, disk = !private), client)
 
 @Composable
 fun Cover(item: MediaItem, modifier: Modifier = Modifier, subtitle: String = item.authors.joinToString(", "), size: Int = 400, caption: Boolean = true, onClick: () -> Unit) {

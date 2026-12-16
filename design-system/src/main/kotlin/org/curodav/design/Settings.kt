@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.text.format.Formatter
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -125,8 +124,8 @@ fun CurodavSettingsScreen(
 ) {
     val context = LocalContext.current
     val prefs by CurodavSettingsStore.flow(context).collectAsState()
-    var page by rememberSaveable { mutableStateOf(HUB) }
-    BackHandler(page != HUB) { page = HUB }
+    var page by rememberSaveable { mutableStateOf(CurodavAvatar.takeStart() ?: HUB) }
+    CurodavBackHandler(page != HUB) { page = HUB }
     val serverVersion by produceState("", connection) { value = CurodavUpdates.serverVersion(connection?.baseUrl.orEmpty()) }
     val update by produceState<CurodavUpdate?>(null) { value = CurodavUpdates.check(context, app.name.lowercase()) }
     val release = remember { CurodavRelease.of(context) }
@@ -170,12 +169,7 @@ fun CurodavSettingsScreen(
 }
 
 @Composable
-private fun HubRow(icon: ImageVector, title: String, summary: String, onClick: () -> Unit) = ListItem(
-    headlineContent = { Text(title) },
-    supportingContent = { Text(summary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    leadingContent = { TonalIcon(icon, size = 36.dp) },
-    modifier = Modifier.clickable(onClick = onClick),
-)
+private fun HubRow(icon: ImageVector, title: String, summary: String, onClick: () -> Unit) = CurodavRow(icon, title, summary, onClick = onClick)
 
 @Composable
 private fun Hub(app: CurodavAppIdentity, connection: Connection?, prefs: CurodavPrefs, pages: List<CurodavSettingsPage>, downloads: CurodavDownloads?,
@@ -183,11 +177,10 @@ private fun Hub(app: CurodavAppIdentity, connection: Connection?, prefs: Curodav
                 update: CurodavUpdate?, open: (String) -> Unit) {
     val context = LocalContext.current
     CurodavProfileRow(connection) { connection?.person() }
-    if (pages.isNotEmpty()) {
-        CurodavSectionHeader(app.name)
+    if (pages.isNotEmpty()) CurodavGroup(app.name) {
         pages.forEach { p -> HubRow(p.icon, p.title, p.summary) { p.onOpen?.invoke() ?: open("app:" + p.title) } }
     }
-    CurodavSectionHeader("General")
+    CurodavGroup("General") {
     HubRow(Icons.Outlined.Palette, "Appearance", lookSummary(prefs, mode)) { open("appearance") }
     val channels = remember { CurodavSettingsStore.channels(context) }
     HubRow(Icons.Outlined.Notifications, "Notifications", notifySummary(context, prefs, channels)) { open("notifications") }
@@ -204,6 +197,7 @@ private fun Hub(app: CurodavAppIdentity, connection: Connection?, prefs: Curodav
             !CurodavVersion.serverIsEnough(serverVersion, release.minServer) -> "Curodav $serverVersion, too old"
             else -> "Curodav $serverVersion" }).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Not connected" }) { open("server") }
     HubRow(Icons.Outlined.Info, "About", "Version ${release.title}" + if (update != null) " · update available" else "") { open("about") }
+    }
 }
 
 private fun host(url: String) = runCatching { Uri.parse(url).host }.getOrNull() ?: url

@@ -89,7 +89,6 @@ import org.curodav.design.CurodavSwitchRow
 import org.curodav.design.CurodavTheme
 import org.curodav.design.CurodavTopBar
 import org.curodav.design.CurodavValueRow
-import org.curodav.design.curodavSwipeTabs
 import org.curodav.design.rememberCurodavAlerts
 import org.curodav.sdk.ApiException
 import org.curodav.sdk.Capture
@@ -200,7 +199,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Backup.channels(this)
         if (savedInstanceState == null) { pair(intent); opened(intent); shared(intent) }
-        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { capturesSignOut(model) })
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.show(Screen.Settings) }, { model.show(Screen.Statistics) }, { capturesSignOut(model) }, app = "Captures")
         setContent {
             val settings by model.settings.flow.collectAsState()
             CurodavTheme(mode = settings.theme, app = CurodavApp.Captures) {
@@ -362,7 +361,7 @@ fun CapturesApp(state: ShellState, settings: AppSettings, model: ShellViewModel,
         }, redate = { redating = it })
     }
     LaunchedEffect(state.message) { state.message?.let { alerts.show(it); model.clearMessage() } }
-    BackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Photos) { model.back() }
+    org.curodav.design.CurodavBackHandler(enabled = state.screens.isNotEmpty() || state.tab != Tab.Photos) { model.back() }
     val saved = rememberSaveableStateHolder()
     val viewer = state.screens.lastOrNull().let { it is Screen.Viewer || it is Screen.PhoneViewer }
     // Wide screens: a rail instead of the bottom bar; the grid keeps the full width.
@@ -395,7 +394,7 @@ fun CapturesApp(state: ShellState, settings: AppSettings, model: ShellViewModel,
             ), state.tab.ordinal) { model.tab(Tab.entries[it]) }
         }) {
         CurodavScreens(state.tab to state.screens, { it.second.size }, { (tab, screens) -> if (screens.isEmpty()) tab else "${screens.size}:${screens.last()}" },
-            Modifier.padding(pad).fillMaxSize().curodavSwipeTabs(state.tab.ordinal, Tab.entries.size, state.screens.isEmpty()) { model.tab(Tab.entries[it]) },
+            Modifier.padding(pad).fillMaxSize(),
             order = { it.first.ordinal }) { (tab, screens) ->
             val screen = screens.lastOrNull()
             saved.SaveableStateProvider(if (screen == null) tab.name else "${screens.size}:$screen") {

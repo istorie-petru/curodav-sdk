@@ -182,13 +182,20 @@ fun <T> Choice(label: String, options: List<Pair<T, String>>, selected: T, selec
     }
 }
 
-/** Keywords as pills to pick, found by typing; with `create`, a new one can be typed in. */
+/** Whether Pineart's NSFW mode is on, for the pieces that offer keywords. */
+val LocalNsfw = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * Keywords as pills to pick, found by typing; with `create`, a new one can be typed in. With NSFW mode off a sensitive keyword is
+ * offered only when typed in full, so a picture can still be marked.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KeywordPicker(art: ArtCollection, picked: List<String>, label: String = "Keywords", create: Boolean = true, change: (List<String>) -> Unit) {
     var query by remember { mutableStateOf("") }
-    val all = art.keywords.map { it.name }
+    val nsfw = LocalNsfw.current
     val typed = query.trim()
+    val all = art.keywords.filter { nsfw || !it.sensitive || it.name.equals(typed, true) }.map { it.name }
     val shown = (picked + all.filter { it !in picked && it.contains(typed, true) }.take(if (typed.isEmpty()) 12 else 30))
     Column {
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true)

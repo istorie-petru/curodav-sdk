@@ -116,6 +116,9 @@
   --ease-standard:cubic-bezier(.25,.1,.25,1);
   --dur-fast:100ms;
   --dur-normal:160ms;
+  /* Sidebars and side panels opening and closing (one motion in every app): quick, slowing into place. */
+  --dur-panel:200ms;
+  --ease-panel:cubic-bezier(.2,0,0,1);
 
   /* Spacing scale -- a real 4pt grid. Before this, margin/padding/gap
      across the file were one-off pixel values chosen per-component (3,5,
@@ -252,131 +255,134 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{max-width:860px; margin-i
 body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) var(--space-5);}
 
 /* Text rhythm: one line height, one gap between blocks, headings with more air above than below. */
-#notebook-editor .tiptap{outline:none; min-height:60vh; padding:0; line-height:1.65; font-size:var(--text-base);}
-#notebook-editor .tiptap > *{margin-top:0; margin-bottom:0;}
-#notebook-editor .tiptap{--nb-indent:1.5em; --nb-gap:1em; --nb-gap-text:.65em;}
-#notebook-editor .tiptap > * + *{margin-top:var(--nb-gap);}
-#notebook-editor .tiptap > p + p{margin-top:var(--nb-gap-text);}
-#notebook-editor .tiptap > p + ul,#notebook-editor .tiptap > p + ol,#notebook-editor .tiptap > ul + p,#notebook-editor .tiptap > ol + p{margin-top:var(--nb-gap-text);}
-#notebook-editor .tiptap li p,#notebook-editor .tiptap td p,#notebook-editor .tiptap th p,#notebook-editor .tiptap blockquote p:first-child{margin:0;}
-#notebook-editor .tiptap h1,#notebook-editor .tiptap h2,#notebook-editor .tiptap h3,#notebook-editor .tiptap h4,#notebook-editor .tiptap h5{line-height:1.25; margin-bottom:0;}
-#notebook-editor .tiptap h1{font-size:2em;} #notebook-editor .tiptap h2{font-size:1.65em;} #notebook-editor .tiptap h3{font-size:1.4em;}
-#notebook-editor .tiptap h4{font-size:1.2em;} #notebook-editor .tiptap h5{font-size:1.05em;}
-#notebook-editor .tiptap > h1:not(:first-child){margin-top:2.2em;} #notebook-editor .tiptap > h2:not(:first-child){margin-top:1.8em;}
-#notebook-editor .tiptap > h3:not(:first-child){margin-top:1.5em;} #notebook-editor .tiptap > h4:not(:first-child){margin-top:1.2em;}
-#notebook-editor .tiptap > h5:not(:first-child){margin-top:1em;}
-#notebook-editor .tiptap > h1 + *,#notebook-editor .tiptap > h2 + *,#notebook-editor .tiptap > h3 + *,#notebook-editor .tiptap > h4 + *,#notebook-editor .tiptap > h5 + *{margin-top:.35em;}
-#notebook-editor .tiptap ul,#notebook-editor .tiptap ol{padding-left:var(--nb-indent);}
-#notebook-editor .tiptap li > p{margin:0;}
-#notebook-editor .tiptap li + li{margin-top:.2em;}
-#notebook-editor .tiptap li > ul,#notebook-editor .tiptap li > ol{margin-top:.2em;}
-#notebook-editor .tiptap ul[data-type="taskList"]{list-style:none; padding-left:0;}
-#notebook-editor .tiptap ul[data-type="taskList"] li{display:flex; align-items:baseline; gap:var(--space-2);}
-#notebook-editor .tiptap ul[data-type="taskList"] li > label{flex:none;}
-#notebook-editor .tiptap ul[data-type="taskList"] li > div{flex:1; min-width:0;}
-#notebook-editor .tiptap ul[data-type="taskList"] ul[data-type="taskList"]{padding-left:var(--nb-indent);}
-#notebook-editor .tiptap a{color:var(--tag-blue-fg);}
-#notebook-editor .tiptap code{font-family:var(--font-mono, ui-monospace, "SF Mono", Consolas, monospace); font-size:.9em; background:var(--bg-secondary); border-radius:var(--radius-xs, 4px); padding:.1em .35em;}
+:is(#notebook-editor, .md-field) .tiptap{outline:none; min-height:var(--nb-min-height, 60vh); padding:0; line-height:1.65; font-size:var(--text-base);}
+:is(#notebook-editor, .md-field) .tiptap > *{margin-top:0; margin-bottom:0;}
+:is(#notebook-editor, .md-field) .tiptap{--nb-indent:1.5em; --nb-gap:1em; --nb-gap-text:.65em;}
+:is(#notebook-editor, .md-field) .tiptap > * + *{margin-top:var(--nb-gap);}
+:is(#notebook-editor, .md-field) .tiptap > p + p{margin-top:var(--nb-gap-text);}
+:is(#notebook-editor, .md-field) .tiptap > p + ul,:is(#notebook-editor, .md-field) .tiptap > p + ol,:is(#notebook-editor, .md-field) .tiptap > ul + p,:is(#notebook-editor, .md-field) .tiptap > ol + p{margin-top:var(--nb-gap-text);}
+:is(#notebook-editor, .md-field) .tiptap li p,:is(#notebook-editor, .md-field) .tiptap td p,:is(#notebook-editor, .md-field) .tiptap th p,:is(#notebook-editor, .md-field) .tiptap blockquote p:first-child{margin:0;}
+:is(#notebook-editor, .md-field) .tiptap h1,:is(#notebook-editor, .md-field) .tiptap h2,:is(#notebook-editor, .md-field) .tiptap h3,:is(#notebook-editor, .md-field) .tiptap h4,:is(#notebook-editor, .md-field) .tiptap h5{line-height:1.25; margin-bottom:0;}
+:is(#notebook-editor, .md-field) .tiptap h1{font-size:2em;} :is(#notebook-editor, .md-field) .tiptap h2{font-size:1.65em;} :is(#notebook-editor, .md-field) .tiptap h3{font-size:1.4em;}
+:is(#notebook-editor, .md-field) .tiptap h4{font-size:1.2em;} :is(#notebook-editor, .md-field) .tiptap h5{font-size:1.05em;}
+:is(#notebook-editor, .md-field) .tiptap > h1:not(:first-child){margin-top:2.2em;} :is(#notebook-editor, .md-field) .tiptap > h2:not(:first-child){margin-top:1.8em;}
+:is(#notebook-editor, .md-field) .tiptap > h3:not(:first-child){margin-top:1.5em;} :is(#notebook-editor, .md-field) .tiptap > h4:not(:first-child){margin-top:1.2em;}
+:is(#notebook-editor, .md-field) .tiptap > h5:not(:first-child){margin-top:1em;}
+:is(#notebook-editor, .md-field) .tiptap > h1 + *,:is(#notebook-editor, .md-field) .tiptap > h2 + *,:is(#notebook-editor, .md-field) .tiptap > h3 + *,:is(#notebook-editor, .md-field) .tiptap > h4 + *,:is(#notebook-editor, .md-field) .tiptap > h5 + *{margin-top:.35em;}
+:is(#notebook-editor, .md-field) .tiptap ul,:is(#notebook-editor, .md-field) .tiptap ol{padding-left:var(--nb-indent);}
+:is(#notebook-editor, .md-field) .tiptap li > p{margin:0;}
+:is(#notebook-editor, .md-field) .tiptap li + li{margin-top:.2em;}
+:is(#notebook-editor, .md-field) .tiptap li > ul,:is(#notebook-editor, .md-field) .tiptap li > ol{margin-top:.2em;}
+:is(#notebook-editor, .md-field) .tiptap ul[data-type="taskList"]{list-style:none; padding-left:0;}
+:is(#notebook-editor, .md-field) .tiptap ul[data-type="taskList"] li{display:flex; align-items:baseline; gap:var(--space-2);}
+:is(#notebook-editor, .md-field) .tiptap ul[data-type="taskList"] li > label{flex:none;}
+:is(#notebook-editor, .md-field) .tiptap ul[data-type="taskList"] li > div{flex:1; min-width:0;}
+:is(#notebook-editor, .md-field) .tiptap ul[data-type="taskList"] ul[data-type="taskList"]{padding-left:var(--nb-indent);}
+:is(#notebook-editor, .md-field) .tiptap a{color:var(--tag-blue-fg);}
+:is(#notebook-editor, .md-field) .tiptap code{font-family:var(--font-mono, ui-monospace, "SF Mono", Consolas, monospace); font-size:.9em; background:var(--bg-secondary); border-radius:var(--radius-xs, 4px); padding:.1em .35em;}
 
 /* Code block: a card-like surface with Prism token colors from notebook_code.css. */
-#notebook-editor .tiptap pre{background:var(--nb-code-bg); color:var(--fg-primary); border:0; border-radius:var(--radius-md); padding:var(--space-4) var(--space-5); overflow:auto; font-family:var(--nb-code-font); font-size:13px; line-height:1.65; tab-size:4;}
-#notebook-editor .tiptap pre code{background:none; padding:0; border-radius:0; font-size:inherit; white-space:pre-wrap;}
+:is(#notebook-editor, .md-field) .tiptap pre{background:var(--nb-code-bg); color:var(--fg-primary); border:0; border-radius:var(--radius-md); padding:var(--space-4) var(--space-5); overflow:auto; font-family:var(--nb-code-font); font-size:13px; line-height:1.65; tab-size:4;}
+:is(#notebook-editor, .md-field) .tiptap pre code{background:none; padding:0; border-radius:0; font-size:inherit; white-space:pre-wrap;}
 
 /* Tables: a plain grid at rest. While the caret is inside, a grip sits above each column and beside each row, and plus
    buttons at the right and bottom edges add a column or a row. */
-#notebook-editor .tiptap .tableWrapper{--nb-table-pad:var(--space-4); --nb-table-room:32px; overflow-x:auto; padding:var(--nb-table-pad) var(--nb-table-room) var(--nb-table-room) var(--nb-table-pad); margin-inline:calc(-1 * var(--nb-table-pad)) calc(-1 * var(--nb-table-room)); margin-bottom:calc(-1 * var(--nb-table-room));}
-#notebook-editor .tiptap > .tableWrapper{margin-top:calc(var(--nb-gap) - var(--space-4));}
-#notebook-editor .tiptap > .tableWrapper:first-child{margin-top:calc(-1 * var(--space-4));}
-#notebook-editor .tiptap table{border-collapse:collapse; width:100%; table-layout:fixed;}
-#notebook-editor .tiptap th,#notebook-editor .tiptap td{position:relative; border:1px solid var(--border); padding:var(--space-1) var(--space-2); vertical-align:top; text-align:left; min-width:60px;}
-#notebook-editor .tiptap th{background:var(--bg-secondary); font-weight:var(--font-weight-bold);}
-#notebook-editor .tiptap td p,#notebook-editor .tiptap th p{margin:0;}
-#notebook-editor .tiptap [data-align="center"]{text-align:center;}
-#notebook-editor .tiptap [data-align="right"]{text-align:right;}
-#notebook-editor .tiptap .selectedCell{background:var(--accent-neutral-subtle);}
-#notebook-editor .tiptap .column-resize-handle{background:var(--accent); width:2px; position:absolute; top:0; bottom:0; right:-1px; pointer-events:none;}
-#notebook-editor .tiptap.resize-cursor{cursor:col-resize;}
-#notebook-editor .tiptap .nbtc-grip,#notebook-editor .tiptap .nbtc-add{position:absolute; z-index:2; padding:0; border:0; cursor:pointer; background:var(--accent-neutral-subtle-strong); user-select:none;}
-#notebook-editor .tiptap .nbtc-grip{opacity:.6; border-radius:var(--radius-pill, 999px);}
-#notebook-editor .tiptap .nbtc-grip:hover{opacity:1; background:var(--accent-neutral-hover);}
-#notebook-editor .tiptap .nbtc-col{top:-9px; left:25%; right:25%; height:5px;}
-#notebook-editor .tiptap .nbtc-row{left:-9px; top:25%; bottom:25%; width:5px;}
-#notebook-editor .tiptap .nbtc-add{display:flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; color:var(--fg-secondary); font-size:14px; line-height:1;}
-#notebook-editor .tiptap .nbtc-add::before{content:"+";}
-#notebook-editor .tiptap .nbtc-add:hover{background:var(--accent); color:var(--bg-elevated);}
-#notebook-editor .tiptap .nbtc-add-col{top:0; right:-26px;}
-#notebook-editor .tiptap .nbtc-add-row{left:0; bottom:-26px;}
+:is(#notebook-editor, .md-field) .tiptap .tableWrapper{--nb-table-pad:var(--space-4); --nb-table-room:32px; overflow-x:auto; padding:var(--nb-table-pad) var(--nb-table-room) var(--nb-table-room) var(--nb-table-pad); margin-inline:calc(-1 * var(--nb-table-pad)) calc(-1 * var(--nb-table-room)); margin-bottom:calc(-1 * var(--nb-table-room));}
+:is(#notebook-editor, .md-field) .tiptap > .tableWrapper{margin-top:calc(var(--nb-gap) - var(--space-4));}
+:is(#notebook-editor, .md-field) .tiptap > .tableWrapper:first-child{margin-top:calc(-1 * var(--space-4));}
+:is(#notebook-editor, .md-field) .tiptap table{border-collapse:collapse; width:100%; table-layout:fixed;}
+:is(#notebook-editor, .md-field) .tiptap th,:is(#notebook-editor, .md-field) .tiptap td{position:relative; border:1px solid var(--border); padding:var(--space-1) var(--space-2); vertical-align:top; text-align:left; min-width:60px;}
+:is(#notebook-editor, .md-field) .tiptap th{background:var(--bg-secondary); font-weight:var(--font-weight-bold);}
+:is(#notebook-editor, .md-field) .tiptap td p,:is(#notebook-editor, .md-field) .tiptap th p{margin:0;}
+:is(#notebook-editor, .md-field) .tiptap [data-align="center"]{text-align:center;}
+:is(#notebook-editor, .md-field) .tiptap [data-align="right"]{text-align:right;}
+:is(#notebook-editor, .md-field) .tiptap .selectedCell{background:var(--accent-neutral-subtle);}
+:is(#notebook-editor, .md-field) .tiptap .column-resize-handle{background:var(--accent); width:2px; position:absolute; top:0; bottom:0; right:-1px; pointer-events:none;}
+:is(#notebook-editor, .md-field) .tiptap.resize-cursor{cursor:col-resize;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-grip,:is(#notebook-editor, .md-field) .tiptap .nbtc-add{position:absolute; z-index:2; padding:0; border:0; cursor:pointer; background:var(--accent-neutral-subtle-strong); user-select:none;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-grip{opacity:.6; border-radius:var(--radius-pill, 999px);}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-grip:hover{opacity:1; background:var(--accent-neutral-hover);}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-col{top:-9px; left:25%; right:25%; height:5px;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-row{left:-9px; top:25%; bottom:25%; width:5px;}
+/* Add a column / a row: a quiet + like the block handle's, beside the first row's end and under the first column, drawn
+   from two strokes so it sits exactly in the middle of its square. */
+:is(#notebook-editor, .md-field) .tiptap .nbtc-add{display:block; width:22px; height:22px; border-radius:var(--radius-sm, 4px); background:none; color:var(--fg-tertiary); opacity:.8;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-add::before,:is(#notebook-editor, .md-field) .tiptap .nbtc-add::after{content:""; position:absolute; left:50%; top:50%; width:12px; height:1.75px; border-radius:1px; background:currentColor; translate:-50% -50%;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-add::after{rotate:90deg;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-add:hover{background:var(--row-hover); color:var(--fg-primary); opacity:1;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-add-col{top:50%; right:-28px; margin-top:-11px;}
+:is(#notebook-editor, .md-field) .tiptap .nbtc-add-row{left:-5px; bottom:-28px;}
 
-#notebook-editor .tiptap .is-empty::before{content:attr(data-placeholder); float:left; height:0; pointer-events:none; color:var(--fg-tertiary);}
+:is(#notebook-editor, .md-field) .tiptap .is-empty::before{content:attr(data-placeholder); float:left; height:0; pointer-events:none; color:var(--fg-tertiary);}
 /* An empty row or cell must not paint its hint: the pseudo-element would become an extra table cell and push the row over by one column. */
-#notebook-editor .tiptap tr.is-empty::before,#notebook-editor .tiptap td.is-empty::before,#notebook-editor .tiptap th.is-empty::before{content:none; display:none;}
-#notebook-editor .ProseMirror{position:relative; white-space:pre-wrap; white-space:break-spaces; word-wrap:break-word; font-variant-ligatures:none; font-feature-settings:"liga" 0;}
-#notebook-editor .ProseMirror pre{white-space:pre-wrap;}
-#notebook-editor .ProseMirror li{position:relative;}
-#notebook-editor .ProseMirror-hideselection *::selection{background:transparent;}
+:is(#notebook-editor, .md-field) .tiptap tr.is-empty::before,:is(#notebook-editor, .md-field) .tiptap td.is-empty::before,:is(#notebook-editor, .md-field) .tiptap th.is-empty::before{content:none; display:none;}
+:is(#notebook-editor, .md-field) .ProseMirror{position:relative; white-space:pre-wrap; white-space:break-spaces; word-wrap:break-word; font-variant-ligatures:none; font-feature-settings:"liga" 0;}
+:is(#notebook-editor, .md-field) .ProseMirror pre{white-space:pre-wrap;}
+:is(#notebook-editor, .md-field) .ProseMirror li{position:relative;}
+:is(#notebook-editor, .md-field) .ProseMirror-hideselection *::selection{background:transparent;}
 
 /* Quote, callout, divider: the colors come from notebook_blocks.css; these rules shape the editable versions. */
-#notebook-editor .tiptap blockquote.cdx-nb-quote{border-left:3px solid var(--nb-color-fg); padding:.2em 0 .2em var(--nb-indent);}
-#notebook-editor .tiptap blockquote.cdx-nb-quote p + p{margin-top:.5em;}
-#notebook-editor .tiptap .quote-caption{margin-top:.4em; font-size:.9em; color:var(--fg-secondary);}
-#notebook-editor .tiptap .quote-caption:not(.is-empty)::before{content:"\2014\00a0";}
-#notebook-editor .tiptap .cdx-nb-callout{}
-#notebook-editor .tiptap .cdx-nb-callout__body .callout-title{font-weight:var(--font-weight-bold); margin-bottom:2px;}
-#notebook-editor .tiptap .cdx-nb-callout[data-hide-title="true"] .callout-title{display:none;}
-#notebook-editor .tiptap hr.cdx-nb-delimiter{border:0; margin:1.2em 0 !important;}
-#notebook-editor .tiptap hr.cdx-nb-delimiter[data-style="line"]{border-top:1px solid var(--border-strong);}
+:is(#notebook-editor, .md-field) .tiptap blockquote.cdx-nb-quote{border-left:3px solid var(--nb-color-fg); padding:.2em 0 .2em var(--nb-indent);}
+:is(#notebook-editor, .md-field) .tiptap blockquote.cdx-nb-quote p + p{margin-top:.5em;}
+:is(#notebook-editor, .md-field) .tiptap .quote-caption{margin-top:.4em; font-size:.9em; color:var(--fg-secondary);}
+:is(#notebook-editor, .md-field) .tiptap .quote-caption:not(.is-empty)::before{content:"\2014\00a0";}
+:is(#notebook-editor, .md-field) .tiptap .cdx-nb-callout{}
+:is(#notebook-editor, .md-field) .tiptap .cdx-nb-callout__body .callout-title{font-weight:var(--font-weight-bold); margin-bottom:2px;}
+:is(#notebook-editor, .md-field) .tiptap .cdx-nb-callout[data-hide-title="true"] .callout-title{display:none;}
+:is(#notebook-editor, .md-field) .tiptap hr.cdx-nb-delimiter{border:0; margin:1.2em 0 !important;}
+:is(#notebook-editor, .md-field) .tiptap hr.cdx-nb-delimiter[data-style="line"]{border-top:0;}  /* one line: the centred one of notebook_blocks.css, like stars and dots */
 
 /* Timeline: a bullet on a line, title beside it and description below, optional date column. */
-#notebook-editor .tiptap .nbtl{position:relative; padding:var(--space-1) 0;}
-#notebook-editor .tiptap .nbtl[data-color="red"]{--nbtl-fg:var(--tag-red-fg);} #notebook-editor .tiptap .nbtl[data-color="orange"]{--nbtl-fg:var(--tag-orange-fg);}
-#notebook-editor .tiptap .nbtl[data-color="yellow"]{--nbtl-fg:var(--tag-yellow-fg);} #notebook-editor .tiptap .nbtl[data-color="green"]{--nbtl-fg:var(--tag-green-fg);}
-#notebook-editor .tiptap .nbtl[data-color="teal"]{--nbtl-fg:var(--tag-teal-fg);} #notebook-editor .tiptap .nbtl[data-color="blue"]{--nbtl-fg:var(--tag-blue-fg);}
-#notebook-editor .tiptap .nbtl[data-color="purple"]{--nbtl-fg:var(--tag-purple-fg);} #notebook-editor .tiptap .nbtl[data-color="pink"]{--nbtl-fg:var(--tag-pink-fg);}
-#notebook-editor .tiptap .nbtl[data-color="gray"]{--nbtl-fg:var(--tag-gray-fg);}
-#notebook-editor .tiptap .nbtl[data-color]{--nbtl-line:color-mix(in srgb, var(--nbtl-fg) 45%, transparent);}
-#notebook-editor .tiptap .nbtl-item{position:relative; display:grid; grid-template-columns:auto 12px 1fr; column-gap:var(--space-3); padding:2px 0 var(--space-2);}
-#notebook-editor .tiptap .nbtl-item::before{content:""; grid-column:2; grid-row:1; width:12px; height:12px; border-radius:50%; background:var(--nbtl-fg, var(--fg-tertiary)); margin-top:.45em;}
-#notebook-editor .tiptap .nbtl-item::after{content:""; position:absolute; top:calc(.45em + 14px); bottom:-1px; left:calc(var(--nbtl-date-width, 0px) + var(--space-3) + 5px); width:2px; background:var(--nbtl-line, var(--border));}
-#notebook-editor .tiptap .nbtl-item:last-child::after{display:none;}
-#notebook-editor .tiptap .nbtl[data-dates="true"]{--nbtl-date-width:96px;}
-#notebook-editor .tiptap .timeline-date{grid-column:1; grid-row:1; width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--fg-tertiary); font-size:var(--text-sm); text-align:right;}
-#notebook-editor .tiptap .nbtl[data-dates="true"] .timeline-date{width:96px;}
-#notebook-editor .tiptap .timeline-title{grid-column:3; grid-row:1; color:var(--fg-primary);}
-#notebook-editor .tiptap .timeline-desc{grid-column:3; grid-row:2; color:var(--fg-secondary);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl{position:relative; padding:var(--space-1) 0;}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="red"]{--nbtl-fg:var(--tag-red-fg);} :is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="orange"]{--nbtl-fg:var(--tag-orange-fg);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="yellow"]{--nbtl-fg:var(--tag-yellow-fg);} :is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="green"]{--nbtl-fg:var(--tag-green-fg);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="teal"]{--nbtl-fg:var(--tag-teal-fg);} :is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="blue"]{--nbtl-fg:var(--tag-blue-fg);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="purple"]{--nbtl-fg:var(--tag-purple-fg);} :is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="pink"]{--nbtl-fg:var(--tag-pink-fg);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-color="gray"]{--nbtl-fg:var(--tag-gray-fg);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-color]{--nbtl-line:color-mix(in srgb, var(--nbtl-fg) 45%, transparent);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl-item{position:relative; display:grid; grid-template-columns:auto 12px 1fr; column-gap:var(--space-3); padding:2px 0 var(--space-2);}
+:is(#notebook-editor, .md-field) .tiptap .nbtl-item::before{content:""; grid-column:2; grid-row:1; width:12px; height:12px; border-radius:50%; background:var(--nbtl-fg, var(--fg-tertiary)); margin-top:.45em;}
+:is(#notebook-editor, .md-field) .tiptap .nbtl-item::after{content:""; position:absolute; top:calc(.45em + 14px); bottom:-1px; left:calc(var(--nbtl-date-width, 0px) + var(--space-3) + 5px); width:2px; background:var(--nbtl-line, var(--border));}
+:is(#notebook-editor, .md-field) .tiptap .nbtl-item:last-child::after{display:none;}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-dates="true"]{--nbtl-date-width:96px;}
+:is(#notebook-editor, .md-field) .tiptap .timeline-date{grid-column:1; grid-row:1; width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--fg-tertiary); font-size:var(--text-sm); text-align:right;}
+:is(#notebook-editor, .md-field) .tiptap .nbtl[data-dates="true"] .timeline-date{width:96px;}
+:is(#notebook-editor, .md-field) .tiptap .timeline-title{grid-column:3; grid-row:1; color:var(--fg-primary);}
+:is(#notebook-editor, .md-field) .tiptap .timeline-desc{grid-column:3; grid-row:2; color:var(--fg-secondary);}
 
 /* Endnote markers are numbered by CSS so the number follows the text; figures show their pictures. */
-#notebook-editor .tiptap{counter-reset:endnote;}
-#notebook-editor .tiptap sup.cdx-footnote-ref{counter-increment:endnote; cursor:pointer;}
-#notebook-editor .tiptap sup.cdx-footnote-ref::after{content:counter(endnote);}
-#notebook-editor .tiptap .nbfig{margin:0; text-align:center;}
-#notebook-editor .tiptap .nbfig-grid{display:grid; gap:var(--space-2); grid-template-columns:repeat(var(--cols, 1), 1fr);}
-#notebook-editor .tiptap .nbfig-grid[data-columns="2"]{--cols:2;} #notebook-editor .tiptap .nbfig-grid[data-columns="3"]{--cols:3;} #notebook-editor .tiptap .nbfig-grid[data-columns="4"]{--cols:4;}
-#notebook-editor .tiptap .nbfig-grid img{max-width:100%; border-radius:var(--radius-md);}
-#notebook-editor .tiptap .nbfig figcaption{margin-top:var(--space-1); font-size:var(--text-sm); color:var(--fg-secondary);}
-#notebook-editor .tiptap .cdx-nb-callout__icon{font-size:20px; line-height:1;}
+:is(#notebook-editor, .md-field) .tiptap{counter-reset:endnote;}
+:is(#notebook-editor, .md-field) .tiptap sup.cdx-footnote-ref{counter-increment:endnote; cursor:pointer;}
+:is(#notebook-editor, .md-field) .tiptap sup.cdx-footnote-ref::after{content:counter(endnote);}
+:is(#notebook-editor, .md-field) .tiptap .nbfig{margin:0; text-align:center;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig-grid{display:grid; gap:var(--space-2); grid-template-columns:repeat(var(--cols, 1), 1fr);}
+:is(#notebook-editor, .md-field) .tiptap .nbfig-grid[data-columns="2"]{--cols:2;} :is(#notebook-editor, .md-field) .tiptap .nbfig-grid[data-columns="3"]{--cols:3;} :is(#notebook-editor, .md-field) .tiptap .nbfig-grid[data-columns="4"]{--cols:4;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig-grid img{max-width:100%; border-radius:var(--radius-md);}
+:is(#notebook-editor, .md-field) .tiptap .nbfig figcaption{margin-top:var(--space-1); font-size:var(--text-sm); color:var(--fg-secondary);}
+:is(#notebook-editor, .md-field) .tiptap .cdx-nb-callout__icon{font-size:20px; line-height:1;}
 
 /* Figures: width steps and automatic numbering. */
-#notebook-editor .tiptap .nbfig{margin-inline:auto;}
-#notebook-editor .tiptap{counter-reset:endnote figure;}
-#notebook-editor .tiptap .nbfig[data-numbered] figcaption::before{counter-increment:figure; content:"Figure " counter(figure) ". "; font-weight:var(--font-weight-bold);}
-#notebook-editor .tiptap .nbfig.ProseMirror-selectednode{outline:2px solid var(--accent, var(--tag-blue-fg)); outline-offset:2px;}
-#notebook-editor .tiptap .nbfig[data-width="20"]{max-width:20%;}
-#notebook-editor .tiptap .nbfig[data-width="25"]{max-width:25%;}
-#notebook-editor .tiptap .nbfig[data-width="30"]{max-width:30%;}
-#notebook-editor .tiptap .nbfig[data-width="35"]{max-width:35%;}
-#notebook-editor .tiptap .nbfig[data-width="40"]{max-width:40%;}
-#notebook-editor .tiptap .nbfig[data-width="45"]{max-width:45%;}
-#notebook-editor .tiptap .nbfig[data-width="50"]{max-width:50%;}
-#notebook-editor .tiptap .nbfig[data-width="55"]{max-width:55%;}
-#notebook-editor .tiptap .nbfig[data-width="60"]{max-width:60%;}
-#notebook-editor .tiptap .nbfig[data-width="65"]{max-width:65%;}
-#notebook-editor .tiptap .nbfig[data-width="70"]{max-width:70%;}
-#notebook-editor .tiptap .nbfig[data-width="75"]{max-width:75%;}
-#notebook-editor .tiptap .nbfig[data-width="80"]{max-width:80%;}
-#notebook-editor .tiptap .nbfig[data-width="85"]{max-width:85%;}
-#notebook-editor .tiptap .nbfig[data-width="90"]{max-width:90%;}
-#notebook-editor .tiptap .nbfig[data-width="95"]{max-width:95%;}
-#notebook-editor .tiptap .nbfig[data-width="100"]{max-width:100%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig{margin-inline:auto;}
+:is(#notebook-editor, .md-field) .tiptap{counter-reset:endnote figure;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-numbered] figcaption::before{counter-increment:figure; content:"Figure " counter(figure) ". "; font-weight:var(--font-weight-bold);}
+:is(#notebook-editor, .md-field) .tiptap .nbfig.ProseMirror-selectednode{outline:2px solid var(--accent, var(--tag-blue-fg)); outline-offset:2px;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="20"]{max-width:20%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="25"]{max-width:25%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="30"]{max-width:30%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="35"]{max-width:35%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="40"]{max-width:40%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="45"]{max-width:45%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="50"]{max-width:50%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="55"]{max-width:55%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="60"]{max-width:60%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="65"]{max-width:65%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="70"]{max-width:70%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="75"]{max-width:75%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="80"]{max-width:80%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="85"]{max-width:85%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="90"]{max-width:90%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="95"]{max-width:95%;}
+:is(#notebook-editor, .md-field) .tiptap .nbfig[data-width="100"]{max-width:100%;}
 
 /* Toolbar: attached to the top edge, flush with the page; the first row is always there, further rows only for what the cursor is in. */
 .nbtb{position:sticky; top:0; z-index:5; background:var(--bg-elevated); border-bottom:1px solid var(--border); padding:0; margin:0 0 var(--space-3);}
@@ -397,7 +403,7 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 .nbtb-menu{display:inline-flex;}
 .nbtb-panel-actions{min-width:180px;}
 .nbtb-panel-actions .multiselect-option input[type="radio"]{display:none;}
-.nbtb-panel-actions .multiselect-option .nbtb-glyph{color:var(--fg-secondary); width:16px; text-align:center;}
+.nbtb-panel-actions .multiselect-option .nbtb-glyph{display:inline-flex; align-items:center; justify-content:center; flex:none; color:var(--fg-secondary); width:16px; height:16px;}
 .nbtb-panel-actions .multiselect-option .nbtb-key{margin-left:auto; padding-left:var(--space-4); font:inherit; font-size:var(--text-xs, 11px); color:var(--fg-tertiary); white-space:nowrap;}
 .nbtb-input{height:var(--icon-btn-size); border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-elevated); color:var(--fg-primary); font:inherit; padding:0 var(--space-2);}
 .nbtb-text{height:var(--icon-btn-size); border:0; border-radius:var(--radius-md); background:transparent; color:var(--fg-primary); font:inherit; padding:0 var(--space-2); cursor:pointer;}
@@ -407,14 +413,16 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 .nbtb .nb-color-swatch{width:20px; height:20px; padding:0; border:0; border-radius:50%; background:var(--nb-color-bg); box-shadow:inset 0 0 0 2px var(--nb-color-fg); cursor:pointer;}
 .nbtb .nb-color-swatch--active{box-shadow:inset 0 0 0 3px var(--nb-color-fg);}
 @media (max-width:720px){.nbtb-row{flex-wrap:nowrap; overflow-x:auto; padding-inline:var(--space-2);} body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-3);}}
-.nbtb-glyph{font-family:"Lucide Glyphs"; font-size:16px; line-height:1; display:inline-block;}
+/* The icon font draws its glyphs a quarter of their size above the middle of their box (measured: 4px high at 16px), so every
+   glyph is moved down by that much and sits centred like the app's SVG icons. `translate` adds to any transform (a menu's
+   caret still turns in place). */
+.nbtb-glyph{font-family:"Lucide Glyphs"; font-size:16px; line-height:1; display:inline-block; translate:0 .25em;}
 
-#notebook-editor .tiptap .ProseMirror-selectednode,#notebook-editor .tiptap .nbtl.ProseMirror-selectednode,#notebook-editor .tiptap hr.ProseMirror-selectednode{outline:2px solid var(--accent, var(--tag-blue-fg)); outline-offset:3px; border-radius:var(--radius-sm);}
+:is(#notebook-editor, .md-field) .tiptap .ProseMirror-selectednode,:is(#notebook-editor, .md-field) .tiptap .nbtl.ProseMirror-selectednode,:is(#notebook-editor, .md-field) .tiptap hr.ProseMirror-selectednode{outline:2px solid var(--accent, var(--tag-blue-fg)); outline-offset:3px; border-radius:var(--radius-sm);}
 
-#notebook-editor .tiptap [data-toc-num]::before{content:attr(data-toc-num) "\00a0\00a0"; color:var(--fg-tertiary); font-weight:var(--font-weight-regular);}
-#notebook-editor .tiptap a{cursor:text;}
+:is(#notebook-editor, .md-field) .tiptap a{cursor:text;}
 #notebook-editor.nb-mod-down .tiptap a{cursor:pointer;}
-#notebook-editor .tiptap sup.cdx-footnote-ref{color:var(--tag-blue-fg);}
+:is(#notebook-editor, .md-field) .tiptap sup.cdx-footnote-ref{color:var(--tag-blue-fg);}
 .page-header-rows > .nbtb{position:static; margin:0; background:var(--bg-elevated); border-bottom:0;}
 .page-header-rows > .nbtb .nbtb-row{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;}
 .page-header-rows > .nbtb .nbtb-row::-webkit-scrollbar{display:none;}
@@ -433,10 +441,17 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 .nb-readonly-banner a{color:var(--tag-blue-fg);}
 
 /* Slash menu: the list of blocks that can be added, opened by typing "/" on an empty line. */
-.nbslash{position:fixed; z-index:60; width:240px; max-height:min(320px, 60vh); overflow-y:auto; padding:var(--space-1); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-control); box-shadow:var(--shadow-md, 0 6px 20px rgba(0,0,0,.18));}
+.nbslash{position:fixed; z-index:10050; width:240px; max-height:min(320px, 60vh); overflow-y:auto; padding:var(--space-1); background:var(--bg-elevated); border:1px solid var(--border); border-radius:var(--radius-control); box-shadow:var(--shadow-md, 0 6px 20px rgba(0,0,0,.18));}
 .nbslash-item{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-1) var(--space-2); border-radius:var(--radius-md); color:var(--fg-primary); cursor:pointer;}
 .nbslash-item.is-active,.nbslash-item:hover{background:var(--bg-secondary);}
 .nbslash-hint{color:var(--fg-tertiary); font-size:var(--text-sm); font-family:var(--font-mono, ui-monospace, monospace);}
+/* Figure: pictures or a map from Atlas (notebook_atlas.js), in the slash menu's look. */
+.nb-atlas-menu{width:300px;}
+.nb-atlas-item{width:100%; border:0; background:none; font:inherit; text-align:left;}
+.nb-atlas-text{display:flex; flex-direction:column; min-width:0;}
+.nb-atlas-text > span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.nb-atlas-sub{font-family:inherit; font-size:var(--text-xs);}
+.nb-atlas-head{margin:var(--space-2) var(--space-2) var(--space-1); color:var(--fg-tertiary); font-size:var(--text-xs); letter-spacing:.06em; text-transform:uppercase;}
 
 .nbtb-dot.nb-color-swatch{width:14px; height:14px; min-width:14px; min-height:14px; margin:0; border:0; border-radius:50%; background:var(--nb-color-fg, transparent); box-shadow:inset 0 0 0 2px var(--nb-color-fg, var(--fg-tertiary)); flex:none; display:inline-block;}
 .nbtb-dot.is-none{background:transparent; box-shadow:inset 0 0 0 2px var(--fg-tertiary);}
@@ -444,7 +459,7 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 .nbtb-color-option:has(input:checked){background:var(--bg-secondary);}
 .nbtb .nbtb-labeled-trigger{display:inline-flex; align-items:center; gap:var(--space-1);}
 .nbtb-menu-sep{height:1px; margin:var(--space-1) 0; background:var(--border);}
-.nbtb .nbtb-labeled .nbtb-glyph, .nbtb .nbtb-labeled-trigger > .nbtb-glyph{transform:translateY(1px);}
+
 
 .cdx-nb-quote[data-color="blue"],
 .cdx-nb-callout[data-color="blue"],
@@ -707,32 +722,32 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 /* Inline text tools (notebook_inline.js): colors, strikethrough, sub and
    superscript, alignment, and the toolbar polish that goes with them. */
 
-#notebook-editor mark{background:transparent; color:inherit; border-radius:var(--radius-xs, 4px); padding:0 2px;}
-#notebook-editor s{text-decoration:line-through;}
-#notebook-editor sup:not(.cdx-footnote-ref){font-size:.75em; vertical-align:super;}
-#notebook-editor sub{font-size:.75em; vertical-align:sub;}
-#notebook-editor .nb-align[data-align="center"]{text-align:center;}
-#notebook-editor .nb-align[data-align="right"]{text-align:right;}
+:is(#notebook-editor, .md-field) mark{background:transparent; color:inherit; border-radius:var(--radius-xs, 4px); padding:0 2px;}
+:is(#notebook-editor, .md-field) s{text-decoration:line-through;}
+:is(#notebook-editor, .md-field) sup:not(.cdx-footnote-ref){font-size:.75em; vertical-align:super;}
+:is(#notebook-editor, .md-field) sub{font-size:.75em; vertical-align:sub;}
+:is(#notebook-editor, .md-field) .nb-align[data-align="center"]{text-align:center;}
+:is(#notebook-editor, .md-field) .nb-align[data-align="right"]{text-align:right;}
 
 /* Text and highlight colors reuse the app's tag color pairs. */
-#notebook-editor mark.nb-tc-red{color:var(--tag-red-fg);}
-#notebook-editor mark.nb-hl-red{background:var(--tag-red-bg);}
-#notebook-editor mark.nb-tc-orange{color:var(--tag-orange-fg);}
-#notebook-editor mark.nb-hl-orange{background:var(--tag-orange-bg);}
-#notebook-editor mark.nb-tc-yellow{color:var(--tag-yellow-fg);}
-#notebook-editor mark.nb-hl-yellow{background:var(--tag-yellow-bg);}
-#notebook-editor mark.nb-tc-green{color:var(--tag-green-fg);}
-#notebook-editor mark.nb-hl-green{background:var(--tag-green-bg);}
-#notebook-editor mark.nb-tc-teal{color:var(--tag-teal-fg);}
-#notebook-editor mark.nb-hl-teal{background:var(--tag-teal-bg);}
-#notebook-editor mark.nb-tc-blue{color:var(--tag-blue-fg);}
-#notebook-editor mark.nb-hl-blue{background:var(--tag-blue-bg);}
-#notebook-editor mark.nb-tc-purple{color:var(--tag-purple-fg);}
-#notebook-editor mark.nb-hl-purple{background:var(--tag-purple-bg);}
-#notebook-editor mark.nb-tc-pink{color:var(--tag-pink-fg);}
-#notebook-editor mark.nb-hl-pink{background:var(--tag-pink-bg);}
-#notebook-editor mark.nb-tc-gray{color:var(--tag-gray-fg);}
-#notebook-editor mark.nb-hl-gray{background:var(--tag-gray-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-red{color:var(--tag-red-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-red{background:var(--tag-red-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-orange{color:var(--tag-orange-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-orange{background:var(--tag-orange-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-yellow{color:var(--tag-yellow-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-yellow{background:var(--tag-yellow-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-green{color:var(--tag-green-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-green{background:var(--tag-green-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-teal{color:var(--tag-teal-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-teal{background:var(--tag-teal-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-blue{color:var(--tag-blue-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-blue{background:var(--tag-blue-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-purple{color:var(--tag-purple-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-purple{background:var(--tag-purple-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-pink{color:var(--tag-pink-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-pink{background:var(--tag-pink-bg);}
+:is(#notebook-editor, .md-field) mark.nb-tc-gray{color:var(--tag-gray-fg);}
+:is(#notebook-editor, .md-field) mark.nb-hl-gray{background:var(--tag-gray-bg);}
 
 /* Swatch panel under the inline toolbar. */
 .nb-color-panel, .nb-more-panel{display:flex; flex-direction:column; gap:6px; padding:8px;}
@@ -763,7 +778,7 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{padding:var(--space-4) va
 
 
 /* Inline code in the accent blue (the text-safe tone), in both themes. */
-#notebook-editor code.inline-code, [data-theme="dark"] #notebook-editor code.inline-code{
+:is(#notebook-editor, .md-field) code.inline-code, [data-theme="dark"] :is(#notebook-editor, .md-field) code.inline-code{
   background:var(--accent-neutral-subtle); color:var(--cal-text-blue); border-radius:var(--radius-xs, 4px);
   padding:1px 4px; font-family:var(--font-mono, monospace); font-size:.92em;
 }
@@ -818,72 +833,87 @@ html .ce-inline-toolbar .ce-popover-item[data-item-name="convert-to"] .ce-popove
    that hold. One readable column, one left edge, one step between blocks, justified text, quiet blocks. The print view
    (note_print.css) follows the same measures. */
 body:has(.nbtb) .notebook-page-main > #notebook-editor{max-width:calc(70ch + 2 * var(--space-5));}
-#notebook-editor .tiptap.tiptap{--nb-step:1em; font-size:16px; line-height:1.7; letter-spacing:.003em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap{--nb-step:1em; font-size:var(--nb-font, 16px); line-height:var(--nb-line, 1.7); letter-spacing:.003em;}
+/* A note reads like a book: its text in Literata (shipped in static/fonts/literata, OFL), its headings and the app's pieces
+   (tables, timelines, pills, code) in the app's sans. A short field in a window keeps the app's type. */
+@font-face{font-family:"Literata"; font-style:normal; font-weight:200 900; font-display:swap; src:url("/static/fonts/literata/literata-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:"Literata"; font-style:normal; font-weight:200 900; font-display:swap; src:url("/static/fonts/literata/literata-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Literata"; font-style:italic; font-weight:200 900; font-display:swap; src:url("/static/fonts/literata/literata-latin-wght-italic.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:"Literata"; font-style:italic; font-weight:200 900; font-display:swap; src:url("/static/fonts/literata/literata-latin-ext-wght-italic.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+:root{--nb-serif:"Lucide Glyphs", "Literata", Georgia, "Times New Roman", serif;}
+:is(#notebook-editor, .md-field.md-note, .md-field.md-file) .tiptap.tiptap{font-family:var(--nb-serif); letter-spacing:0;}
+:is(#notebook-editor, .md-field.md-note, .md-field.md-file) .tiptap.tiptap :is(h1, h2, h3, h4, h5, th, td, .nbtl, .callout-title, .cdx-mention, figcaption){font-family:var(--font-system);}
 
 /* Justified paragraphs with hyphenation; headings, tables, code and timelines stay left. */
-#notebook-editor .tiptap.tiptap :is(p, li){text-align:justify; text-justify:inter-word; hyphens:auto; -webkit-hyphens:auto;}
-#notebook-editor .tiptap.tiptap :is(th, td, .nbtl, figcaption, .quote-caption, h1, h2, h3, h4, h5) :is(p, li),
-#notebook-editor .tiptap.tiptap :is(th, td) p{text-align:inherit; hyphens:manual;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(p, li){text-align:var(--nb-align, justify); text-justify:inter-word; hyphens:auto; -webkit-hyphens:auto;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(th, td, .nbtl, figcaption, .quote-caption, h1, h2, h3, h4, h5) :is(p, li),
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(th, td) p{text-align:inherit; hyphens:manual;}
 
 /* One rhythm: the same step between any two blocks; a heading has three steps above and a third below. */
-#notebook-editor .tiptap.tiptap > *{margin-block:0;}
-#notebook-editor .tiptap.tiptap > * + *{margin-top:var(--nb-step);}
-#notebook-editor .tiptap.tiptap > :is(h1, h2, h3, h4, h5):not(:first-child){margin-top:calc(var(--nb-step) * 2.6);}
-#notebook-editor .tiptap.tiptap > :is(h1, h2, h3, h4, h5) + *{margin-top:calc(var(--nb-step) * .6);}
-#notebook-editor .tiptap.tiptap > .tableWrapper{margin-top:calc(var(--nb-step) - var(--space-4));}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > *{margin-block:0;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > * + *{margin-top:var(--nb-step);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > :is(h1, h2, h3, h4, h5):not(:first-child){margin-top:calc(var(--nb-step) * 2.6);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > :is(h1, h2, h3, h4, h5) + *{margin-top:calc(var(--nb-step) * .6);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > .tableWrapper{margin-top:calc(var(--nb-step) - var(--space-4));}
 /* Boxed blocks (pictures, callouts, quotes, tables, timelines, code, dividers) get twice the step above and below, so they never
    touch the text or each other. */
-#notebook-editor .tiptap.tiptap{--nb-block-gap:calc(var(--nb-step) * 2);}
-#notebook-editor .tiptap.tiptap > :is(.nbfig, .cdx-nb-callout, blockquote, .nbtl, pre, hr):not(:first-child),
-#notebook-editor .tiptap.tiptap > :is(.nbfig, .cdx-nb-callout, blockquote, .tableWrapper, .nbtl, pre, hr) + *{margin-top:var(--nb-block-gap);}
-#notebook-editor .tiptap.tiptap > .tableWrapper:not(:first-child){margin-top:calc(var(--nb-block-gap) - var(--space-4));}
-#notebook-editor .tiptap.tiptap > :is(.nbfig, .cdx-nb-callout, blockquote, .nbtl, pre, hr) + .tableWrapper{margin-top:calc(var(--nb-block-gap) - var(--space-4));}
-#notebook-editor .tiptap.tiptap li + li, #notebook-editor .tiptap.tiptap li > :is(ul, ol){margin-top:.15em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap{--nb-block-gap:calc(var(--nb-step) * 2);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > :is(.nbfig, .cdx-nb-callout, blockquote, .nbtl, pre, hr):not(:first-child),
+:is(#notebook-editor, .md-field) .tiptap.tiptap > :is(.nbfig, .cdx-nb-callout, blockquote, .tableWrapper, .nbtl, pre, hr) + *{margin-top:var(--nb-block-gap);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > .tableWrapper:not(:first-child){margin-top:calc(var(--nb-block-gap) - var(--space-4));}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > :is(.nbfig, .cdx-nb-callout, blockquote, .nbtl, pre, hr) + .tableWrapper{margin-top:calc(var(--nb-block-gap) - var(--space-4));}
+:is(#notebook-editor, .md-field) .tiptap.tiptap li + li, :is(#notebook-editor, .md-field) .tiptap.tiptap li > :is(ul, ol){margin-top:.15em;}
 
 /* Simpler headings: a modest size scale, one weight, the number small and quiet beside the text. */
-#notebook-editor .tiptap.tiptap :is(h1, h2, h3, h4, h5){font-weight:600; line-height:1.3; letter-spacing:-.005em;}
-#notebook-editor .tiptap.tiptap h1{font-size:1.55em;} #notebook-editor .tiptap.tiptap h2{font-size:1.32em;}
-#notebook-editor .tiptap.tiptap h3{font-size:1.14em;} #notebook-editor .tiptap.tiptap h4{font-size:1.02em;}
-#notebook-editor .tiptap.tiptap h5{font-size:1em; font-weight:500; color:var(--fg-secondary);}
-#notebook-editor .tiptap.tiptap [data-toc-num]::before{font-size:.72em; font-weight:500; letter-spacing:.02em; vertical-align:.12em; color:var(--fg-tertiary);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(h1, h2, h3, h4, h5){font-weight:600; line-height:1.3; letter-spacing:-.005em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap h1{font-size:1.55em;} :is(#notebook-editor, .md-field) .tiptap.tiptap h2{font-size:1.32em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap h3{font-size:1.14em;} :is(#notebook-editor, .md-field) .tiptap.tiptap h4{font-size:1.02em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap h5{font-size:1em; font-weight:500; color:var(--fg-secondary);}
 
 /* Lists and checklists: markers hang left of the text edge, so list text lines up with paragraphs. */
-#notebook-editor .tiptap.tiptap :is(ul, ol){padding-left:1.35em;}
-#notebook-editor .tiptap.tiptap ul[data-type="taskList"]{padding-left:0; margin-left:-1.6em;}
-#notebook-editor .tiptap.tiptap ul[data-type="taskList"] li{gap:.6em;}
-#notebook-editor .tiptap.tiptap ul[data-type="taskList"] li > label{width:1em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(ul, ol){padding-left:1.35em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap ul[data-type="taskList"]{padding-left:0; margin-left:-1.6em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap ul[data-type="taskList"] li{gap:.6em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap ul[data-type="taskList"] li > label{width:1em;}
 
 /* Quiet blocks: a bar on the left edge and a faint tint, no frame, no icon, square corners. */
-#notebook-editor .tiptap.tiptap .cdx-nb-callout{margin:0; padding:.7em 1em; border-radius:0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0; border-left:3px solid var(--nb-color-fg);
+:is(#notebook-editor, .md-field) .tiptap.tiptap .cdx-nb-callout{margin:0; padding:.7em 1em; border-radius:0 var(--radius-sm, 4px) var(--radius-sm, 4px) 0; border-left:3px solid var(--nb-color-fg);
   background:color-mix(in srgb, var(--nb-color-fg) 7%, transparent);}
-#notebook-editor .tiptap.tiptap .cdx-nb-callout__icon{display:none;}
-#notebook-editor .tiptap.tiptap .cdx-nb-callout__body .callout-title{font-size:.86em; letter-spacing:.01em; color:var(--nb-color-fg); margin-bottom:.15em;}
-#notebook-editor .tiptap.tiptap blockquote.cdx-nb-quote{padding:.1em 0 .1em 1em; font-style:italic;}
-#notebook-editor .tiptap.tiptap .quote-caption{font-style:normal;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .cdx-nb-callout__icon{display:none;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .cdx-nb-callout__body .callout-title{font-size:.86em; letter-spacing:.01em; color:var(--nb-color-fg); margin-bottom:.15em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap blockquote.cdx-nb-quote{padding:.1em 0 .1em 1em; font-style:italic;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .quote-caption{font-style:normal;}
 
 /* Tables: hairlines between rows only, a stronger rule under the header, no fills, text aligned to the column edge. */
-#notebook-editor .tiptap.tiptap :is(th, td){border:0; border-bottom:1px solid var(--border); padding:.45em .75em; font-size:.94em; line-height:1.5;}
-#notebook-editor .tiptap.tiptap :is(th, td):first-child{padding-left:0;}
-#notebook-editor .tiptap.tiptap :is(th, td):last-child{padding-right:0;}
-#notebook-editor .tiptap.tiptap th{background:none; font-weight:600; border-bottom:1.5px solid var(--fg-secondary);}
-#notebook-editor .tiptap.tiptap tr:last-child :is(td){border-bottom-color:var(--border-strong, var(--border));}
-#notebook-editor .tiptap.tiptap .selectedCell{background:var(--accent-subtle);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(th, td){border:0; border-bottom:1px solid var(--border); padding:.45em .75em; font-size:.94em; line-height:1.5;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(th, td):first-child{padding-left:0;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(th, td):last-child{padding-right:0;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap th{background:none; font-weight:600; border-bottom:1.5px solid var(--fg-secondary);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap tr:last-child :is(td){border-bottom-color:var(--border-strong, var(--border));}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .selectedCell{background:var(--accent-subtle);}
+/* While the caret is in a table (only then does it carry its add buttons), faint lines show where the columns are, and the
+   empty cells carry no "Start writing" hint. */
+:is(#notebook-editor, .md-field) .tiptap.tiptap table:has(.nbtc-add) :is(th, td) + :is(th, td){box-shadow:inset 1px 0 0 var(--border);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(th, td) .is-empty::before{content:none; display:none;}
+/* A note's table is text, not a list of records: the app's row hover does not apply to it. */
+:is(#notebook-editor, .md-field) .tiptap.tiptap tbody tr:hover{background:none;}
 
 /* Timeline: one grid for all items, so the date column fits the longest date up to 35% of the width and the
    texts take the rest; the line runs through the dots' column. An empty description shows nothing until it is focused. */
-#notebook-editor .tiptap.tiptap .nbtl{display:grid; grid-template-columns:0 12px minmax(0, 1fr); column-gap:var(--space-3); padding:0;}
-#notebook-editor .tiptap.tiptap .nbtl[data-dates="true"]{grid-template-columns:fit-content(35%) 12px minmax(0, 1fr);}
-#notebook-editor .tiptap.tiptap .nbtl-item{grid-column:1 / -1; display:grid; grid-template-columns:subgrid; position:relative; padding:0 0 .7em;}
-#notebook-editor .tiptap.tiptap .nbtl-item::after{position:absolute; grid-column:2; grid-row:1 / span 2; left:5px; top:calc(.55em + 14px); bottom:-1px;}
-#notebook-editor .tiptap.tiptap .nbtl-item::before{margin-top:.55em;}
-#notebook-editor .tiptap.tiptap .timeline-date{width:auto; white-space:normal; overflow:visible; text-overflow:clip; text-align:right; font-size:.86em; line-height:1.6; padding-top:.1em; overflow-wrap:anywhere;}
-#notebook-editor .tiptap.tiptap .nbtl:not([data-dates="true"]) .timeline-date{display:none;}
-#notebook-editor .tiptap.tiptap .timeline-title{font-weight:600;}
-#notebook-editor .tiptap.tiptap .timeline-desc{font-size:.95em;}
-#notebook-editor .tiptap.tiptap .timeline-desc.is-empty:not(:focus-within)::before{content:none;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbtl{display:grid; grid-template-columns:0 12px minmax(0, 1fr); column-gap:var(--space-3); padding:0;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbtl[data-dates="true"]{grid-template-columns:fit-content(35%) 12px minmax(0, 1fr);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbtl-item{grid-column:1 / -1; display:grid; grid-template-columns:subgrid; position:relative; padding:0 0 .7em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbtl-item::after{position:absolute; grid-column:2; grid-row:1 / span 2; left:5px; top:calc(.55em + 14px); bottom:calc(-.7em - .55em + 2px);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbtl-item::before{margin-top:.55em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .timeline-date{width:auto; white-space:normal; overflow:visible; text-overflow:clip; text-align:right; font-size:.86em; line-height:1.6; padding-top:.1em; overflow-wrap:anywhere;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbtl:not([data-dates="true"]) .timeline-date{display:none;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .timeline-title{font-weight:600;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .timeline-desc{font-size:.95em;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .timeline-desc.is-empty:not(.is-current){height:0; overflow:hidden;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .timeline-desc.is-empty:not(.is-current)::before{content:none;}
 
 /* Endnote markers sit tight against the word they follow. */
-#notebook-editor .tiptap.tiptap sup.cdx-footnote-ref{margin-left:.05em; font-size:.68em; line-height:0;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap sup.cdx-footnote-ref{margin-left:.05em; font-size:.68em; line-height:0;}
 
 /* The selection bubble: a small floating bar over selected text, holding the text style, marks, lists and the link or colour field. */
 .nbtb.nbtb-blockbar{position:fixed; top:0; left:0; z-index:var(--z-overlay-panel, 60); display:flex; align-items:center; margin:0; max-width:min(760px, calc(100vw - 16px));
@@ -899,13 +929,19 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{max-width:calc(70ch + 2 *
 .nbtb-bubble .nbtb-context{flex-basis:100%; display:flex; align-items:center; gap:var(--space-1); padding:4px 2px 2px; margin-top:2px;}
 .nbtb-bubble .nbtb-context[hidden]{display:none;}
 
-/* The block handle: + and a grip, in the margin left of the block under the mouse, faint until hovered. */
-.nbtb-handle{position:absolute; z-index:4; display:flex; align-items:center; gap:0; opacity:.45; transition:opacity .12s ease;}
+/* The block handle: + and a grip, in the margin left of the block under the mouse, centred on its first line. Both are quiet until
+   hovered; the grip drags the block and opens its menu. The block the menu or a drag acts on keeps a soft mark. */
+.nbtb-handle{position:absolute; z-index:4; display:flex; align-items:center; gap:2px; height:24px;}
 .nbtb-handle[hidden]{display:none;}
-.nbtb-handle:hover, .nbtb-handle:focus-within{opacity:1;}
-.nbtb-handle .nbtb-btn, .nbtb-handle .multiselect-trigger{width:24px; min-width:24px; height:26px; padding:0; border:0; background:none; color:var(--fg-tertiary); box-shadow:none;}
-.nbtb-handle .nbtb-btn:hover, .nbtb-handle .multiselect-trigger:hover{background:var(--row-hover); color:var(--fg-primary);}
-.nbtb-handle .filter-caret, .nbtb-handle .nbtb-menu-text{display:none;}
+.nbtb-handle .nbtb-btn, .nbtb-handle .multiselect-trigger{display:inline-flex; align-items:center; justify-content:center; width:22px; min-width:22px; height:24px;
+  padding:0; border:0; border-radius:var(--radius-sm, 4px); background:none; color:var(--fg-tertiary); box-shadow:none; opacity:.7; transition:opacity .12s ease, background .12s ease;}
+.nbtb-handle .nbtb-btn:hover, .nbtb-handle .multiselect-trigger:hover, .nbtb-handle .nbtb-menu.is-open > .multiselect-trigger{background:var(--row-hover); color:var(--fg-primary); opacity:1;}
+.nbtb-handle .nbtb-handle-icon{width:16px; height:16px; min-width:16px; min-height:16px; vertical-align:0; display:block;}
+.nbtb-handle .nbtb-grip > .multiselect-trigger{cursor:grab;}
+.nbtb-handle.is-dragging .nbtb-grip > .multiselect-trigger{cursor:grabbing;}
+.nbtb-handle .nbtb-grip > .multiselect-panel{left:0; right:auto;}
+.nbtb-block-mark{position:absolute; z-index:3; pointer-events:none; border-radius:var(--radius-sm, 4px); background:color-mix(in srgb, var(--accent) 9%, transparent);}
+.nbtb-block-mark[hidden]{display:none;}
 *:has(> #notebook-editor){position:relative;}
 .nbtb-bubble .nbtb-labeled-trigger{display:inline-flex; align-items:center; gap:4px; height:30px; padding:0 8px; font-size:var(--text-sm); line-height:1; color:var(--fg-primary); background:none; border:0; box-shadow:none;}
 .nbtb-bubble .nbtb-labeled-trigger > *{display:inline-flex; align-items:center; height:16px; line-height:1;}
@@ -918,42 +954,46 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{max-width:calc(70ch + 2 *
 .nbtb-panel-actions{max-height:min(60vh, 440px); overflow-y:auto;}
 /* Phones: a narrow column cannot justify without wide gaps, so text sits ragged right there; the handle stays clear of the text. */
 @media (max-width:720px){
-  #notebook-editor .tiptap.tiptap :is(p, li){text-align:left; hyphens:auto;}
-  .nbtb-handle{opacity:.8;}
-}
-@media (max-width:720px) and (pointer:coarse){
-  body:has(.nbtb) .notebook-page-main > #notebook-editor{padding-left:30px;}
-  .nbtb-handle .nbtb-handle-btn{display:none;}
+  :is(#notebook-editor, .md-field) .tiptap.tiptap :is(p, li){text-align:left; hyphens:auto;}
 }
 
 /* Figures: an even grid of picture tiles. One picture keeps its own shape; several share one tile shape so the grid lines up. Each tile
    shows move and remove buttons on hover, a + tile adds more, an empty figure is a drop zone, and the right edge drags the width. */
-#notebook-editor .tiptap.tiptap .nbfig{position:relative; margin-inline:auto;}
-#notebook-editor .tiptap.tiptap .nbfig-grid{display:grid; gap:6px; grid-template-columns:repeat(var(--cols, 1), minmax(0, 1fr));}
-#notebook-editor .tiptap.tiptap .nbfig-tile{position:relative; overflow:hidden; border-radius:var(--radius-sm, 4px); background:var(--bg-secondary);}
-#notebook-editor .tiptap.tiptap .nbfig-tile img{display:block; width:100%; height:auto; border-radius:0; max-height:70vh; object-fit:contain;}
-#notebook-editor .tiptap.tiptap .nbfig-grid:not([data-columns="1"]) .nbfig-tile img{aspect-ratio:4 / 3; height:100%; object-fit:cover;}
-#notebook-editor .tiptap.tiptap .nbfig-tools{position:absolute; top:6px; right:6px; display:flex; gap:4px; opacity:0; transition:opacity .12s ease;}
-#notebook-editor .tiptap.tiptap .nbfig-tile:hover .nbfig-tools, #notebook-editor .tiptap.tiptap .nbfig-tile:focus-within .nbfig-tools{opacity:1;}
-#notebook-editor .tiptap.tiptap .nbfig-tool{width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:50%;
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig{position:relative; margin-inline:auto;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-grid{display:grid; gap:6px; grid-template-columns:repeat(var(--cols, 1), minmax(0, 1fr));}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tile{position:relative; overflow:hidden; border-radius:var(--radius-sm, 4px); background:var(--bg-secondary);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tile img{display:block; width:100%; height:auto; border-radius:0; max-height:70vh; object-fit:contain;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-grid:not([data-columns="1"]) .nbfig-tile img{aspect-ratio:4 / 3; height:100%; object-fit:cover;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tools{position:absolute; top:6px; right:6px; display:flex; gap:4px; opacity:0; transition:opacity .12s ease;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tile:hover .nbfig-tools, :is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tile:focus-within .nbfig-tools{opacity:1;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tool{width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:50%;
   background:rgba(0,0,0,.6); color:#fff; font-size:16px; line-height:1; cursor:pointer;}
-#notebook-editor .tiptap.tiptap .nbfig-tool:hover{background:rgba(0,0,0,.8);}
-#notebook-editor .tiptap.tiptap .nbfig-remove:hover{background:var(--danger);}
-#notebook-editor .tiptap.tiptap .nbfig-add{position:absolute; right:8px; bottom:8px; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tool:hover{background:rgba(0,0,0,.8);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-remove:hover{background:var(--danger);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-add{position:absolute; right:8px; bottom:8px; width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;
   padding:0; border:0; border-radius:50%; background:var(--accent); color:var(--accent-contrast, #fff); font-size:20px; line-height:1; box-shadow:var(--elevation-2);
   cursor:pointer; opacity:0; transition:opacity .12s ease;}
-#notebook-editor .tiptap.tiptap .nbfig:has(figcaption) .nbfig-add{bottom:calc(8px + 1.6em);}
-#notebook-editor .tiptap.tiptap .nbfig:hover .nbfig-add, #notebook-editor .tiptap.tiptap .nbfig.ProseMirror-selectednode .nbfig-add{opacity:1;}
-#notebook-editor .tiptap.tiptap .nbfig-add:hover{filter:brightness(1.08);}
-#notebook-editor .tiptap.tiptap .nbfig-empty{width:100%; padding:2.2em 1em; border:1.5px dashed var(--border-strong, var(--border)); border-radius:var(--radius-md); background:none;
+/* The × and + are drawn as two bars each, so they sit in the exact centre whatever the font's glyph metrics; the text stays for screen readers. */
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(.nbfig-remove, .nbfig-add){position:absolute; font-size:0; color:transparent;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tools .nbfig-remove{position:relative;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap :is(.nbfig-remove, .nbfig-add)::before, :is(#notebook-editor, .md-field) .tiptap.tiptap :is(.nbfig-remove, .nbfig-add)::after{
+  content:""; position:absolute; top:50%; left:50%; width:12px; height:2px; margin:-1px 0 0 -6px; border-radius:1px; background:#fff;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-add::before, :is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-add::after{width:14px; margin-left:-7px; background:var(--accent-contrast, #fff);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-remove::before{transform:rotate(45deg);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-remove::after{transform:rotate(-45deg);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-add::after{transform:rotate(90deg);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig:has(figcaption) .nbfig-add{bottom:calc(8px + 1.6em);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig:hover .nbfig-add, :is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig.ProseMirror-selectednode .nbfig-add{opacity:1;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-add:hover{filter:brightness(1.08);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-empty{width:100%; padding:2.2em 1em; border:1.5px dashed var(--border-strong, var(--border)); border-radius:var(--radius-md); background:none;
   color:var(--fg-secondary); font:inherit; font-size:.92em; cursor:pointer;}
-#notebook-editor .tiptap.tiptap .nbfig-empty:hover{border-color:var(--accent); color:var(--fg-primary);}
-#notebook-editor .tiptap.tiptap .nbfig-resize{position:absolute; top:0; bottom:0; right:-10px; width:14px; cursor:ew-resize; touch-action:none; opacity:0; transition:opacity .12s ease;}
-#notebook-editor .tiptap.tiptap .nbfig-resize::after{content:""; position:absolute; top:50%; left:5px; width:4px; height:44px; margin-top:-22px; border-radius:2px; background:var(--accent);}
-#notebook-editor .tiptap.tiptap .nbfig:hover .nbfig-resize, #notebook-editor .tiptap.tiptap .nbfig.is-resizing .nbfig-resize{opacity:1;}
-#notebook-editor .tiptap.tiptap .nbfig.is-resizing{outline:1px dashed var(--accent); outline-offset:4px;}
-@media (pointer:coarse){#notebook-editor .tiptap.tiptap .nbfig-tools, #notebook-editor .tiptap.tiptap .nbfig-add, #notebook-editor .tiptap.tiptap .nbfig-resize{opacity:1;}}
-#notebook-editor .tiptap.tiptap > hr.cdx-nb-delimiter{margin:var(--nb-block-gap) 0 0 !important;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-empty:hover{border-color:var(--accent); color:var(--fg-primary);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-resize{position:absolute; top:0; bottom:0; right:-10px; width:14px; cursor:ew-resize; touch-action:none; opacity:0; transition:opacity .12s ease;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-resize::after{content:""; position:absolute; top:50%; left:5px; width:4px; height:44px; margin-top:-22px; border-radius:2px; background:var(--accent);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig:hover .nbfig-resize, :is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig.is-resizing .nbfig-resize{opacity:1;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig.is-resizing{outline:1px dashed var(--accent); outline-offset:4px;}
+@media (pointer:coarse){:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tools, :is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-add, :is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-resize{opacity:1;}}
+:is(#notebook-editor, .md-field) .tiptap.tiptap > hr.cdx-nb-delimiter{margin:var(--nb-block-gap) 0 0 !important;}
 
 /* Floating bars: groups are set apart by space, not lines; a menu's caret turns in place when it opens. */
 .nbtb-blockbar .nbtb-group{border-right:0; margin-right:var(--space-2); padding-right:0;}
@@ -961,6 +1001,84 @@ body:has(.nbtb) .notebook-page-main > #notebook-editor{max-width:calc(70ch + 2 *
   transition:transform var(--dur-fast) var(--ease-standard);}
 .nbtb-menu .filter-caret .nbtb-glyph{display:inline-flex; align-items:center; justify-content:center; width:1em; height:1em; line-height:1;}
 .nbtb-menu.is-open > .multiselect-trigger .filter-caret{transform:rotate(180deg);}
+
+/* The title on the page and the one line of properties under it (notebook_props.js), on the text's own left edge. */
+.notebook-page-main > .nb-head{max-width:calc(70ch + 2 * var(--space-5)); margin:0 auto; padding:var(--space-5) var(--space-5) var(--space-2); box-sizing:border-box; width:100%;}
+.nb-head .nb-title{display:block; width:100%; border:0; background:none; box-shadow:none; padding:0; height:auto; font-size:1.9rem; font-weight:650; line-height:1.25; letter-spacing:-.01em; color:var(--fg-primary);}
+.nb-head .nb-title:focus{outline:none; box-shadow:none;}
+.nb-props{display:flex; flex-wrap:wrap; align-items:center; gap:2px var(--space-3); margin-top:var(--space-2); font-size:var(--text-sm); color:var(--fg-secondary);}
+.nb-prop{display:inline-flex; align-items:center; gap:4px; min-height:28px;}
+.nb-prop-k{display:inline-flex; align-items:center; color:var(--fg-tertiary);}
+.nb-prop[data-prop-key] .nb-prop-k::after{content:":";}
+.nb-prop-v{display:inline-flex; align-items:center; min-height:28px; padding:0 4px; border-radius:var(--radius-sm); cursor:pointer;}
+.nb-prop-v:hover, .nb-prop-v:focus-visible{background:var(--bg-hover);}
+.nb-prop-v.is-editing{padding:0; background:none;}
+.nb-prop-v .vi-display:not([hidden]){display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap;}
+.nb-prop-v .vi-edit input.vi-input{height:28px; min-width:12ch; padding:0 6px; font-size:var(--text-sm);}
+.nb-prop-v .vi-edit .multiselect-trigger{height:28px; font-size:var(--text-sm);}
+.nb-prop-add .multiselect-trigger{height:28px; border:0; background:none; box-shadow:none; color:var(--fg-tertiary); font-size:var(--text-sm); padding:0 4px;}
+.nb-prop-add .multiselect-trigger:hover{color:var(--fg-primary); background:var(--bg-hover);}
+.nb-prop-add .filter-caret{display:none;}
+.nb-prop-static .vi-text{padding:0 4px;}
+/* Even spacing: every value's text starts 6px after its icon, and every item starts 16px after the text before it. A value's
+   hover box reaches 4px either side of its text without moving the text. */
+.nb-props{gap:2px 16px;}
+.nb-props .nb-prop{gap:6px;}
+.nb-props .nb-prop-v, .nb-props .nb-prop-static .vi-text{margin:0 -4px; padding:0 4px;}
+.nb-props .nb-prop-add .multiselect-trigger{margin-left:-4px; gap:6px;}
+
+/* The right panel's tabs: icons, with the chosen tab's name beside its icon. */
+.notebook-sidebar-tabs.segmented{flex:1; min-width:0; flex-wrap:nowrap; justify-content:space-between;}
+.notebook-sidebar-tab{display:inline-flex; align-items:center; gap:6px; padding:6px 8px; white-space:nowrap;}
+.notebook-sidebar-tab:not(.active) .notebook-sidebar-tab-label{display:none;}
+.nb-panel-title{margin:var(--space-3) 0 var(--space-1); font-size:var(--text-xs); font-weight:var(--font-weight-bold); letter-spacing:.06em; text-transform:uppercase; color:var(--fg-tertiary);}
+.nb-panel-title:first-child{margin-top:0;}
+.nb-panel-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px;}
+.nb-panel-row{display:flex; align-items:center; gap:var(--space-2); padding:5px 6px; border-radius:var(--radius-sm); color:var(--fg-primary); font-size:var(--text-sm); text-decoration:none;}
+.nb-panel-row:hover{background:var(--bg-hover); text-decoration:none;}
+.nb-sources{gap:var(--space-3);}
+.nb-source-ref{font-size:var(--text-sm); line-height:1.45; color:var(--fg-primary);}
+.nb-source-pages{display:flex; flex-wrap:wrap; align-items:center; gap:4px var(--space-2); margin-top:4px; font-size:var(--text-xs); color:var(--fg-secondary);}
+.nb-source-read{display:inline-flex; align-items:center; gap:4px; font-weight:var(--font-weight-bold);}
+.nb-panel-highlights .highlight-item{width:100%; text-align:left;}
+
+/* Room for the block handle where the page leaves no margin beside the text (narrow windows, side panels open): the text and
+   the title above it move in together, so they stay on one left edge. Touch screens show only the grip (the menu has "Add a
+   block below"), so they need less room. */
+@media (max-width:1100px){
+  body:has(.nbtb) .notebook-page-main > #notebook-editor, body:has(.nbtb) .notebook-page-main > .nb-head{padding-left:58px;}
+}
+@media (pointer:coarse){
+  .nbtb-handle .nbtb-handle-btn{display:none;}
+}
+@media (max-width:1100px) and (pointer:coarse){
+  body:has(.nbtb) .notebook-page-main > #notebook-editor, body:has(.nbtb) .notebook-page-main > .nb-head{padding-left:34px;}
+}
+
+/* The outline: each heading's number, quiet, then the heading. */
+.notebook-toc-item .notebook-toc-num{display:inline-block; min-width:1.6em; margin-right:var(--space-2); color:var(--fg-tertiary); font-variant-numeric:tabular-nums;}
+.notebook-toc-item .notebook-toc-num:empty{display:none;}
+
+/* A switched-on button in the floating bars (a column's alignment, bold in the selection) shows as pressed. */
+:is(.nbtb-blockbar, .nbtb-bubble) .icon-btn.nbtb-btn.is-active{background:var(--accent-neutral-subtle-strong, var(--bg-secondary)); color:var(--fg-primary);}
+/* Phones: the table keeps its room for the add-column button inside the text column, so it never makes the page wider than
+   the screen (which let the whole note slide sideways). */
+@media (max-width:720px){
+  :is(#notebook-editor, .md-field) .tiptap.tiptap .tableWrapper{margin-right:0;}
+}
+
+/* A figure's empty place: a dashed frame the size of a picture, with "Add a picture" in the middle. It keeps the grid's shape
+   until a picture goes in, and prints as nothing. */
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-tile.nbfig-slot{display:flex; align-items:center; justify-content:center; aspect-ratio:4 / 3; background:none;
+  border:1.5px dashed var(--border-strong, var(--border)); box-sizing:border-box;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-grid[data-columns="1"] .nbfig-tile.nbfig-slot{aspect-ratio:16 / 9;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-slot-add{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; width:100%; height:100%;
+  padding:0; border:0; background:none; color:var(--fg-tertiary); font:inherit; font-family:var(--font-system); font-size:.86em; cursor:pointer;}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-slot:hover{border-color:var(--accent);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-slot:hover .nbfig-slot-add{color:var(--fg-primary);}
+:is(#notebook-editor, .md-field) .tiptap.tiptap .nbfig-slot .nbfig-tools{z-index:1;}
+/* An empty date's hint sits where the date will, against the line. */
+:is(#notebook-editor, .md-field) .tiptap.tiptap .timeline-date.is-empty::before{float:right;}
 
 /* The Notebook's raw (Markdown) view: shown in place of the live editor, with only the view switch left on the toolbar. */
 body.nb-raw #notebook-editor,
@@ -1027,10 +1145,14 @@ body:has(.nbtb) .notebook-page-main > .nb-raw-editor{max-width:calc(70ch + 2 * v
 .nb-raw-editor .cm-md-fence *{color:var(--fg-tertiary);}
 
 .cm-tooltip{background:var(--bg-elevated); color:var(--fg-primary); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--elevation-2);}
-.cm-tooltip.cm-tooltip-autocomplete > ul{font-family:inherit; max-height:50vh;}
-.cm-tooltip.cm-tooltip-autocomplete > ul > li{padding:6px 10px; border-radius:var(--radius-sm);}
-.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]{background:var(--accent-neutral-subtle); color:var(--fg-primary);}
-.cm-tooltip .cm-completionDetail{color:var(--fg-tertiary); font-style:normal; margin-left:8px;}
+/* The completion list (slash menu, links, citations) looks like the live view's slash menu: the app's own type, a hint on the right. */
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete{padding:var(--space-1); border-radius:var(--radius-control); box-shadow:var(--shadow-md, 0 6px 20px rgba(0,0,0,.18)); font-family:var(--font-system); font-size:var(--text-base);}
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul{font-family:inherit; min-width:232px; max-width:min(360px, 80vw); max-height:min(320px, 50vh);}
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul > li{display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-1) var(--space-2); border-radius:var(--radius-md); line-height:1.5; color:var(--fg-primary);}
+:is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected], :is(.cm-editor, body) .cm-tooltip.cm-tooltip-autocomplete > ul > li:hover{background:var(--bg-secondary); color:var(--fg-primary);}
+:is(.cm-editor, body) .cm-tooltip .cm-completionLabel{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+:is(.cm-editor, body) .cm-tooltip .cm-completionMatchedText{text-decoration:none; font-weight:var(--font-weight-medium, 500);}
+:is(.cm-editor, body) .cm-tooltip .cm-completionDetail{flex:none; margin-left:var(--space-2); color:var(--fg-tertiary); font-style:normal; font-size:var(--text-sm); font-family:var(--font-mono, ui-monospace, monospace);}
 .cm-md-hover{padding:6px 10px; max-width:420px;}
 
 /* The writing area runs on below the text: a click in the empty space below or beside it puts the caret there. */
@@ -1067,18 +1189,38 @@ body { font-family: "Roboto Flex", Roboto, sans-serif; font-size: 16px; line-hei
 .nbslash-item.is-active { background: var(--bg-secondary); }
 .nbslash-hint { color: var(--fg-secondary); font-size: 13px; }
 
-/* Writing: the note as Markdown text, in the web's Markdown editor with the phone's spacing. */
-#text { padding: 0 4px 96px 0; }
+/* Writing: the note as Markdown text, calm. The markers stay but step back; what they shape reads like the note. */
+#text { padding: 0 0 40vh 0; }
 #text[hidden], #editor[hidden] { display: none; }
 #text.nb-raw-editor { min-height: 50vh; }
-#text .cm-editor { min-height: 50vh; }
+#text .cm-editor { min-height: 50vh; font-size: 17px; line-height: 1.65; }
 #text .cm-scroller { font-family: "Roboto Flex", Roboto, sans-serif; }
 #text .cm-editor.cm-focused { outline: none; }
 #text .cm-foldGutter { display: none; }
-#text .cm-content { padding: 4px 14px; caret-color: var(--accent); }
+#text .cm-content { padding: 2px 24px; caret-color: var(--accent); }
+#text .cm-line { padding: 0; }
+#text .cm-cursor { border-left: 2px solid var(--accent); }
+#text .cm-md-mark, #text .cm-md-div, #text .cm-md-comment, #text .cm-md-fence, #text .cm-md-fence * { color: var(--fg-tertiary); opacity: .6; font-weight: 400; }
+#text .cm-md-h { font-weight: 600; line-height: 1.3; }
+#text .cm-md-h1 { font-size: 1.5em; }
+#text .cm-md-h2 { font-size: 1.25em; }
+#text .cm-md-h3 { font-size: 1.1em; }
+#text .cm-md-quote { color: var(--fg-secondary); }
+/* Links read as links, the dialect's pieces as one quiet kind of chip. */
+#text .cm-md-link, #text .cm-md-wikilink, #text .cm-md-mention { background: none; color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#text .cm-md-link .cm-md-mark, #text .cm-md-wikilink .cm-md-mark { text-decoration: none; }
+#text .cm-md-cite, #text .cm-md-noteref { background: var(--bg-secondary); color: var(--fg-secondary); border-radius: 6px; padding: 0 3px; font-size: .9em; }
+#text .cm-md-highlight { background: var(--tag-yellow-bg); border-radius: 4px; }
+#text .cm-md-code { font-size: .88em; }
+#text .cm-line.cm-md-codeline { font-size: 14px; padding: 0 12px; }
+#text .cm-content ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+
+/* Preview: the note as it will look, with the same type and margins as the text. */
+#editor, #endnotes { padding: 4px 24px; }
+#editor .ProseMirror { font-size: 17px; line-height: 1.65; }
 
 #text .cm-tooltip-autocomplete { border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elevated); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 #text .cm-tooltip-autocomplete ul li { padding: 8px 12px; font-family: "Roboto Flex", Roboto, sans-serif; }
 #text .cm-tooltip-autocomplete ul li[aria-selected] { background: var(--bg-secondary); color: var(--fg-primary); }
 #text .cm-panels { background: var(--bg-elevated); color: var(--fg-primary); }
-#text .cm-task-box { width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; accent-color: var(--accent); }
+#text .cm-task-box { width: 20px; height: 20px; margin: 0 8px 0 0; vertical-align: -4px; accent-color: var(--accent); }

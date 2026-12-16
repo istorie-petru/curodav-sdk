@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
-        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.push(Screen.Settings) }, null, { feedsSignOut(model.state.value.waiting, model) })
+        org.curodav.design.CurodavAvatar.actions = org.curodav.design.CurodavAvatarActions({ model.push(Screen.Settings) }, null, { feedsSignOut(model.state.value.waiting, model) }, app = "Feeds")
         setContent {
             val settings by model.settings.flow.collectAsState()
             val shell by model.shell.collectAsState()
