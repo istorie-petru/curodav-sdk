@@ -312,7 +312,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ConnectScreen(state: ShellState, model: ShellViewModel) {
     val context = LocalContext.current
-    CurodavConnectScreen(pineartApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+    CurodavConnectScreen(pineartApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "",
         { text -> org.curodav.sdk.Pairing.read(context, text)?.also { model.connect(it) } != null }, { url, token -> model.connect(Connection(url, token)) })
 }
 

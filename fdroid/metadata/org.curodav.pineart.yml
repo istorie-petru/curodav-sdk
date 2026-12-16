@@ -1,0 +1,14 @@
+Categories:
+  - Graphics
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curodav-site
+SourceCode: https://github.com/istorie-petru/curodav-sdk
+IssueTracker: https://github.com/istorie-petru/curodav-sdk/issues
+Changelog: https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md
+Name: Curodav Pineart
+Summary: "Pictures with boards, links and keywords from your Curodav server"
+Description: |
+  Browse and collect pictures: boards, links, keywords and a keyword graph, with a strict separate mode for sensitive pictures that are never written to the phone.
+
+  Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.

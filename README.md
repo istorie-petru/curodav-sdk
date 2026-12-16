@@ -17,7 +17,9 @@ Five native Android apps for [Curodav](https://github.com/istorie-petru/curodav)
 
 ## Install
 
-Download the APK of the app you want from the releases page of this repository, open it on the phone and allow the install when Android asks. Updates install over the old version.
+The easiest way is Droid-ify (or F-Droid, Neo Store): open https://istorie-petru.github.io/curodav-sdk/ on the phone and press "Add to Droid-ify", or add the repository by hand with the address and fingerprint shown there. Droid-ify then installs every Curodav app and keeps it up to date.
+
+You can also download the APK of the app you want from the releases page of this repository, open it on the phone and allow the install when Android asks. Updates install over the old version, from either place.
 
 All the apps are signed with the same key. Mixing builds signed with different keys stops them from sharing a pairing.
 

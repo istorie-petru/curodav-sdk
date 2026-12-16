@@ -102,7 +102,7 @@ fun SongRow(track: Track, model: MusicViewModel, current: Boolean, onPlay: () ->
     var adding by remember { mutableStateOf(false) }
     val open = LocalOpen.current
     val state by model.state.collectAsState()
-    val onPhone = remember(track.path, state.files, state.offline) { model.store.file(track).exists() }
+    val onPhone = remember(track.path, state.files, state.offline) { model.store.kept(track) }
     val away = state.offline && !onPhone
     Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onHold, onClick = { if (away) model.player.refused() else onPlay() }).alpha(if (away) 0.4f else 1f).padding(start = Side, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CurodavSpacing.Md)) {
@@ -117,7 +117,7 @@ fun SongRow(track: Track, model: MusicViewModel, current: Boolean, onPlay: () ->
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More for ${track.title}") }
             DropdownMenu(menu, { menu = false }) {
-                val kept = model.store.file(track).exists()
+                val kept = model.store.kept(track)
                 (listOf<Pair<String, () -> Unit>>("Play next" to { model.player.playNext(listOf(track.path)) }, "Add to queue" to { model.player.addToQueue(listOf(track.path)) },
                     "Add to playlist" to { adding = true }, "Go to album" to { open(Music.albums(listOf(track)).single().key) }, "Go to artist" to { open("artist:${Music.owner(track)}") },
                     (if (track.favourite) "Remove from favourites" else "Add to favourites") to { model.favourite(track.path) },

@@ -1,0 +1,14 @@
+Categories:
+  - Reading
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curodav-site
+SourceCode: https://github.com/istorie-petru/curodav-sdk
+IssueTracker: https://github.com/istorie-petru/curodav-sdk/issues
+Changelog: https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md
+Name: Curodav Plack
+Summary: "Books, films and series: a reader and a tracker for your Curodav library"
+Description: |
+  Read the books in your Curodav library (EPUB, MOBI, AZW3, FB2, PDF and comics), play its films and series, track what you read and watch, and add new titles.
+
+  Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.

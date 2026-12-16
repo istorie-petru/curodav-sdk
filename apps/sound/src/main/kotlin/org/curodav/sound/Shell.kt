@@ -230,6 +230,8 @@ class MainActivity : ComponentActivity() {
     private val music: MusicViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The kept song index is read on its own thread while the window is being made, instead of after, on the main thread.
+        if (savedInstanceState == null) Thread { org.curodav.sound.music.MusicStore.get(applicationContext) }.apply { priority = Thread.MAX_PRIORITY }.start()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) pair(intent)
@@ -269,7 +271,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ConnectScreen(state: ShellState, model: ShellViewModel) {
     val context = LocalContext.current
-    CurodavConnectScreen(soundApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+    CurodavConnectScreen(soundApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "",
         { text -> org.curodav.sdk.Pairing.read(context, text)?.also { model.connect(it) } != null }, { url, token -> model.connect(Connection(url, token)) })
 }
 
@@ -310,10 +312,10 @@ fun SoundApp(state: ShellState, model: ShellViewModel, music: MusicViewModel) {
                     Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                         val track = remember(songs.tracks, current) { songs.tracks.firstOrNull { it.path == current } }
                         MiniPlayer(playing, track, music) { player = true }
-                        val kept = remember(songs.files, songs.tracks, songs.offline) { if (songs.offline) songs.tracks.count { music.store.file(it).exists() } else 0 }
+                        val kept = remember(songs.files, songs.tracks, songs.offline) { if (songs.offline) songs.tracks.count { music.store.kept(it) } else 0 }
                         org.curodav.design.CurodavStatusStrip(songs.offline, onRetry = music::refresh,
                             offlineText = if (kept == 0) "Offline, no songs on this phone" else "Offline, $kept ${if (kept == 1) "song" else "songs"} on this phone",
-                            offlineAction = if (kept == 0) null else "Play them" to { music.player.play(songs.tracks.filter { music.store.file(it).exists() }.map { it.path }, shuffle = true) })
+                            offlineAction = if (kept == 0) null else "Play them" to { music.player.play(songs.tracks.filter { music.store.kept(it) }.map { it.path }, shuffle = true) })
                         // Settings and Statistics are pages of their own: the tabs step aside there, as in the other apps.
                         val ownPage = state.screens.lastOrNull().let { it == Screen.Settings || it == Screen.Statistics }
                         if (!wide && !ownPage) NavigationBar(containerColor = MaterialTheme.colorScheme.background) {

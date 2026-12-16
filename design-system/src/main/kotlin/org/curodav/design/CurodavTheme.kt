@@ -10,6 +10,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,8 @@ fun CurodavTheme(dynamicColor: Boolean = false, mode: ThemeMode = ThemeMode.Syst
     val context = LocalContext.current
     // The shared Appearance settings: the web theme (or the account's), the accent, the text size and screen privacy.
     val prefs by CurodavSettingsStore.flow(context).collectAsState()
+    // The account's name and picture start loading from the phone now, so the header and Settings have them in their first frame.
+    remember { PersonCache.warm(context) }
     LaunchedEffect(Unit) { CurodavSettingsStore.followAccount(context) }
     val look = prefs.shownLook
     val dark = look.forcedDark ?: when (mode) { ThemeMode.System -> isSystemInDarkTheme(); ThemeMode.Light -> false; ThemeMode.Dark -> true }

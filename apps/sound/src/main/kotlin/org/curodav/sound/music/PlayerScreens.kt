@@ -219,7 +219,7 @@ fun PlayerScreen(playing: Playing, state: MusicState, model: MusicViewModel, clo
                             var menu by remember { mutableStateOf(false) }
                             IconButton({ menu = true }) { Icon(Icons.Filled.MoreHoriz, "More") }
                             DropdownMenu(menu, { menu = false }) {
-                                val kept = track != null && model.store.file(track).exists()
+                                val kept = track != null && model.store.kept(track)
                                 listOfNotNull<Pair<String, () -> Unit>>(
                                     (if (track?.favourite == true) "Remove from favourites" else "Add to favourites") to { playing.path?.let(model::favourite); Unit },
                                     "Equaliser" to { panel = Panel.Equaliser },

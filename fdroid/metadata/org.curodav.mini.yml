@@ -1,0 +1,14 @@
+Categories:
+  - Time
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curodav-site
+SourceCode: https://github.com/istorie-petru/curodav-sdk
+IssueTracker: https://github.com/istorie-petru/curodav-sdk/issues
+Changelog: https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md
+Name: Curodav Mini
+Summary: "Files, notes, tasks, calendar and habits from your Curodav server"
+Description: |
+  Today, Tasks, Notes and Files of your Curodav: tasks and habits with reminders, a calm Markdown note editor, your files, a calendar that can sync with Android's own, and home screen widgets.
+
+  Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.

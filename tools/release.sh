@@ -2,7 +2,8 @@
 # One release of every Curodav Android app: RELEASE.WEB plus a city, e.g. "6.5.5.0 Focșani".
 #   tools/release.sh plan      what the next release is called and what it builds (changes nothing)
 #   tools/release.sh build     sets today's date in release.properties, builds the seven release APKs one at a time
-#   tools/release.sh publish --yes   tags vX, pushes main and the tag, makes the GitHub release with the APKs
+#   tools/release.sh publish --yes   tags vX, pushes main and the tag, makes the GitHub release with the APKs,
+#                                    then refreshes the F-Droid repo for Droid-ify (tools/fdroid.sh publish)
 #   tools/release.sh next      after publishing: release number + 1, released= emptied (a local edit, commit it)
 # Publishing needs István's go. Build BEFORE publishing: every release carries its APKs.
 set -euo pipefail
@@ -52,6 +53,7 @@ publish)
   git push origin main "$tag"
   gh release create "$tag" --repo "$REPO" --title "$title" --notes-file "$notes" "${apks[@]}"
   rm -f "$notes"
+  tools/fdroid.sh publish || echo "The F-Droid repo was not refreshed: run tools/fdroid.sh publish"
   ;;
 next)
   sed -i "s/^release=.*/release=$((release + 1))/; s/^released=.*/released=/" release.properties

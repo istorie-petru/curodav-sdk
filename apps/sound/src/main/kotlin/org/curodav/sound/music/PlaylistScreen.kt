@@ -132,7 +132,7 @@ fun PlaylistScreen(uid: String, state: MusicState, model: MusicViewModel, curren
                 Column {
                     Hero(playlist, tracks, back, byHand, { editing = true }, { model.player.addToQueue(tracks.map { it.path }) }, { deleting = true })
                     Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                        val kept = remember(state.files, tracks) { tracks.isNotEmpty() && tracks.all { model.store.file(it).exists() } }
+                        val kept = remember(state.files, tracks) { tracks.isNotEmpty() && tracks.all { model.store.kept(it) } }
                         if (kept) Control(Icons.Filled.DownloadDone, "On phone", true) { model.removeDownloads(tracks) }
                         else Control(Icons.Filled.Download, "Download", tracks.isNotEmpty()) { model.download(tracks) }
                         Control(Icons.Filled.Shuffle, "Shuffle", tracks.isNotEmpty()) { model.player.play(tracks.map { it.path }, shuffle = true) }

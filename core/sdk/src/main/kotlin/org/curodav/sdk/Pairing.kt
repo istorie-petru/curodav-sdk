@@ -101,7 +101,7 @@ class PairReceiver : BroadcastReceiver() {
         if (intent.action != Pairing.ACTION) return
         val url = intent.getStringExtra("url").orEmpty()
         val token = intent.getStringExtra("token").orEmpty()
-        if (!(url.startsWith("https://") || url.startsWith("http://")) || !token.startsWith("cdv_")) return
+        if (addressProblem(url) != null || !token.startsWith("cdv_")) return
         val store = ConnectionStore(context)
         val now = store.load()
         if (now == null || now.baseUrl.trimEnd('/') == url.trimEnd('/')) store.save(Connection(url, token))

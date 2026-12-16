@@ -63,7 +63,7 @@ fun CurodavConnectScreen(app: CurodavAppIdentity, connecting: Boolean, message: 
             CurodavScanButton("That code does not connect ${app.fullName}", !connecting, onScanned)
             OutlinedTextField(url, { url = it }, label = { Text("Server address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(token, { token = it.trim() }, label = { Text("Access token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            CurodavButton("Connect", { onConnect(url.trim(), token) }, enabled = token.isNotEmpty() && url.isNotBlank() && !connecting)
+            CurodavButton("Connect", { onConnect(org.curodav.sdk.serverAddress(url), token) }, enabled = token.isNotEmpty() && url.isNotBlank() && !connecting)
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }

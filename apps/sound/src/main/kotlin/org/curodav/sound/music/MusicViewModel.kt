@@ -83,8 +83,10 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     private val unwatch: () -> Unit
 
     init {
+        // What is kept on the phone is read once, away from the main thread; the pages then ask it from memory.
+        viewModelScope.launch(Dispatchers.IO) { store.rescanKept(); _state.update { it.copy(files = it.files + 1) } }
         watchDownloads()
-        player.playable = { path -> !_state.value.offline || _state.value.tracks.firstOrNull { it.path == path }?.let { store.file(it).exists() } == true }
+        player.playable = { path -> !_state.value.offline || _state.value.tracks.firstOrNull { it.path == path }?.let { store.kept(it) } == true }
         player.refused = { say("Not on this phone. Connect to play it.") }
         player.unmovable = { say("This song can't be moved through while it streams. Keep it on this phone, or update the server.") }
         unwatch = org.curodav.design.watchNetwork(app) { online ->
@@ -202,7 +204,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Keeps songs for listening without a connection; it goes on when the app is left. */
     fun download(tracks: List<Track>) {
-        val wanted = tracks.filter { !store.file(it).exists() }
+        val wanted = tracks.filter { !store.kept(it) }
         if (wanted.isEmpty()) { say("Already on this device"); return }
         Downloads.queueTracks(getApplication(), wanted)
         say(if (wanted.size == 1) "Downloading 1 song" else "Downloading ${wanted.size} songs")
@@ -222,7 +224,8 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                     DownloadQueue.Work(path, info.state, WIFI_TAG in info.tags || info.constraints.requiredNetworkType == NetworkType.UNMETERED)
                 }
                 val (queue, lost) = DownloadQueue.rows(works)
-                val gone = lost.filter { f -> _state.value.tracks.firstOrNull { it.path == f.path }?.let { store.file(it).exists() } != true }
+                withContext(Dispatchers.IO) { store.rescanKept() }
+                val gone = lost.filter { f -> _state.value.tracks.firstOrNull { it.path == f.path }?.let { store.kept(it) } != true }
                 _state.update { it.copy(downloading = left, files = it.files + 1, queue = queue, failed = gone,
                     message = if (failed && !first) "A song could not be downloaded" else it.message) }
                 first = false
@@ -250,7 +253,7 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Songs waiting for Wi-Fi download on any connection; songs that failed are asked for once more. */
     fun downloadNow(paths: List<String>) {
-        val tracks = Music.named(_state.value.tracks, paths).filter { !store.file(it).exists() }
+        val tracks = Music.named(_state.value.tracks, paths).filter { !store.kept(it) }
         if (tracks.isNotEmpty()) Downloads.queueTracks(getApplication(), tracks)
     }
 
@@ -264,12 +267,14 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         if (!_state.value.settings.keepPlaylists) return
         viewModelScope.launch(Dispatchers.IO) {
             val state = _state.value
-            val wanted = Music.named(state.tracks, state.playlists.items.flatMap { it.tracks }.distinct()).filter { !store.file(it).exists() }
+            val wanted = Music.named(state.tracks, state.playlists.items.flatMap { it.tracks }.distinct()).filter { !store.kept(it) }
             if (wanted.isNotEmpty()) Downloads.queueTracks(getApplication(), wanted, wifi = true)
         }
     }
 
-    fun removeDownloads(tracks: List<Track>) { tracks.forEach { store.file(it).delete() }; _state.update { it.copy(files = it.files + 1) } }
+    fun removeDownloads(tracks: List<Track>) {
+        viewModelScope.launch(Dispatchers.IO) { tracks.forEach { store.file(it).delete() }; store.rescanKept(); _state.update { it.copy(files = it.files + 1) } }
+    }
 
     private fun settings(change: (PlayerSettings) -> PlayerSettings) {
         val next = store.change(change)

@@ -68,10 +68,24 @@ class MusicStore private constructor(context: Context) {
     /** Where a downloaded track is kept. */
     fun file(track: Track): File = fileFor(track.path)
 
-    private fun fileFor(path: String): File {
+    private fun fileFor(path: String): File = File(songsDir(), nameFor(path))
+
+    private val names = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private fun nameFor(path: String): String = names.getOrPut(path) {
         val name = MessageDigest.getInstance("SHA-1").digest(path.toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(songsDir(), "$name.${path.substringAfterLast('.', "audio").lowercase().filter { it.isLetterOrDigit() }}")
+        "$name.${path.substringAfterLast('.', "audio").lowercase().filter { it.isLetterOrDigit() }}"
     }
+
+    /**
+     * The names of the songs kept on the phone, read with one look at the folder (off the main thread, by [rescanKept]),
+     * so pages ask [kept] from memory instead of touching the disk once per song.
+     */
+    @Volatile private var keptNames: Set<String>? = null
+
+    fun kept(track: Track): Boolean = keptNames?.let { nameFor(track.path) in it } ?: file(track).exists()
+
+    /** Reads the downloads folder again: when the app opens, after downloads finish, after songs are removed or moved. */
+    fun rescanKept() { keptNames = songsDir().list()?.toHashSet().orEmpty() }
 
     /** Songs renamed or moved on the server (old path to present path): their downloads and the resumed queue follow. */
     @Synchronized fun follow(moved: Map<String, String>) {
@@ -81,6 +95,7 @@ class MusicStore private constructor(context: Context) {
             val to = fileFor(new)
             if (from.exists() && !to.exists()) from.renameTo(to)
         }
+        rescanKept()
         val queue = settings().queue
         if (queue.any { it in moved }) change { it.copy(queue = queue.map { path -> moved[path] ?: path }) }
     }

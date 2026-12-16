@@ -1,0 +1,14 @@
+Categories:
+  - Multimedia
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curodav-site
+SourceCode: https://github.com/istorie-petru/curodav-sdk
+IssueTracker: https://github.com/istorie-petru/curodav-sdk/issues
+Changelog: https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md
+Name: Curodav Captures
+Summary: "Back up and browse the photos and videos you take, on your Curodav server"
+Description: |
+  The pictures and videos you take, backed up to your Curodav server: a timeline by day, the phone's own pictures kept apart, albums, resumable backup over Wi-Fi, and removing phone copies the server already holds (only through Android's own trash).
+
+  Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plain http:// is let through here because Android cannot name address ranges (a home network's 192.168.x.x, Tailscale's
+  100.64.0.0/10). The apps' own check (ServerAddress.kt) allows http:// only to such home and Tailscale addresses, so a
+  token never goes over the internet in clear. Only the system's certificates are trusted for https://.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

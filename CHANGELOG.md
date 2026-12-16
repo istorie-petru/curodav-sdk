@@ -4,6 +4,26 @@ All notable changes to this project are documented here, one entry per tagged re
 
 Every app shares one version, RELEASE.WEB plus a city: 6.5.5.0 Focșani is the sixth release and goes with Curodav web 5.5.0. The city's first letter follows the release number (1 = A), from `release-names.txt`. The releases before 6 were renamed in this scheme; their old numbers are in brackets.
 
+## [8.5.6.5] Histria
+
+Goes with Curodav server 5.6.5 and works with servers from 5.5.0.
+
+Every app:
+
+- Install and update the apps from Droid-ify. Add the repo https://istorie-petru.github.io/curodav-sdk/repo once.
+- Connects to a Docker or Tailscale install over plain http://. This works only for home network and Tailscale addresses (private IPs, 100.x, .local, .lan, .ts.net and bare names). Any other address still needs https://. An address typed without http:// or https:// gets the right one, and the address field starts empty.
+- No pop-in on opening: your picture and name show in the first frame, in the header and in Settings, and the server version is remembered.
+- No storage question on the main thread, so no freezes from it. The phone place needs no question. Downloads and storage learns about a memory card in the background.
+- A freeze from before an update is reported under the version that had it, not the new one.
+
+Curodav Sound:
+
+- The Library and song pages open without a delay. Kept songs come from memory instead of one disk check per song, and the song index is read while the window opens.
+
+Curodav Mini and Captures:
+
+- Thumbnails already in memory show at once in Files and Captures.
+
 ## [7.5.6.4] Galați
 
 Goes with Curodav server 5.6.4. Crash reports, artists' pictures and the mixes' covers in Sound need a 5.6.4 server; on an older server the apps work without them.

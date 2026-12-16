@@ -1,0 +1,14 @@
+Categories:
+  - Money
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curodav-site
+SourceCode: https://github.com/istorie-petru/curodav-sdk
+IssueTracker: https://github.com/istorie-petru/curodav-sdk/issues
+Changelog: https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md
+Name: Curodav Purse
+Summary: "Money: add an expense in seconds, even offline"
+Description: |
+  Your Curodav finances on the phone: add an expense in seconds, even offline, with accounts, tags, insights and widgets.
+
+  Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.

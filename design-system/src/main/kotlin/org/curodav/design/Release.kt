@@ -114,13 +114,24 @@ object CurodavUpdates {
         .let { if (it.getString("json", null) != null) it.getLong("at", 0) else 0L }
 
     /** The server's own version from /health ("5.5.0"), or empty when it does not say. */
-    suspend fun serverVersion(baseUrl: String): String = withContext(Dispatchers.IO) {
+    suspend fun serverVersion(baseUrl: String, context: Context? = null): String = withContext(Dispatchers.IO) {
         if (baseUrl.isBlank()) return@withContext ""
-        runCatching {
+        val asked = runCatching {
             (URL(baseUrl.trimEnd('/') + "/health").openConnection() as HttpURLConnection).run {
                 connectTimeout = 6000; readTimeout = 6000
                 try { JSONObject(inputStream.bufferedReader().readText()).optString("version") } finally { disconnect() }
             }
         }.getOrDefault("")
+        // Without an answer the last known version stays shown.
+        if (asked.isEmpty()) return@withContext knownServerVersion(context, baseUrl)
+        servers[baseUrl] = asked
+        context?.getSharedPreferences("curodav_updates", Context.MODE_PRIVATE)?.edit()?.putString("server:$baseUrl", asked)?.apply()
+        asked
     }
+
+    private val servers = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** The server's version as last seen, for the first frame of Settings and About (a quick read of the phone's settings). */
+    fun knownServerVersion(context: Context?, baseUrl: String): String =
+        servers[baseUrl] ?: context?.getSharedPreferences("curodav_updates", Context.MODE_PRIVATE)?.getString("server:$baseUrl", null)?.also { servers[baseUrl] = it }.orEmpty()
 }

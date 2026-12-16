@@ -121,7 +121,8 @@ fun CloudThumb(item: Capture, selecting: Boolean, selected: Boolean, onClick: ()
 fun PhoneThumb(item: LocalMedia, waiting: Boolean, selecting: Boolean, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val context = LocalContext.current
     var width by remember { mutableStateOf(0) }
-    val bitmap by produceState<Bitmap?>(null, item.uri, width) { if (width > 0) value = withContext(Dispatchers.IO) { Thumbnails.load(context, item, width) } }
+    // A thumbnail already in memory shows in the first frame; only new ones are read, away from the main thread.
+    val bitmap by produceState(Thumbnails.peek(item), item.uri, width) { if (width > 0) value = withContext(Dispatchers.IO) { Thumbnails.load(context, item, width) } ?: value }
     Box(Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceContainerHigh).onSizeChanged { width = it.width }
         .curodavPress(onLongClick, onClick)) {
         bitmap?.let { Image(it.asImageBitmap(), item.name, Modifier.fillMaxSize().then(if (selected) Modifier.padding(10.dp).clip(RoundedCornerShape(12.dp)) else Modifier),
@@ -153,6 +154,8 @@ object Thumbnails {
     private val memory = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+
+    fun peek(item: LocalMedia): Bitmap? = memory.get("${item.hashKey}:512") ?: memory.get("${item.hashKey}:256")
 
     fun load(context: Context, item: LocalMedia, px: Int): Bitmap? {
         val side = if (px <= 256) 256 else 512

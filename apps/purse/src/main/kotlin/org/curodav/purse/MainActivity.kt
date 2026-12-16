@@ -105,6 +105,6 @@ private fun LockScreen(model: PurseViewModel) {
 @Composable
 private fun ConnectScreen(shell: Shell, model: PurseViewModel) {
     val context = LocalContext.current
-    CurodavConnectScreen(purseApp(), shell.connecting, shell.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+    CurodavConnectScreen(purseApp(), shell.connecting, shell.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "",
         { text -> Pairing.read(context, text)?.also(model::connect) != null }, { url, token -> model.connect(Connection(url, token)) }, before = "switch Finance on")
 }

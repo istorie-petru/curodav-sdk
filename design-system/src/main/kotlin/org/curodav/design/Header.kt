@@ -198,37 +198,55 @@ fun CurodavHeaderEnd() {
     if (open && actions != null) AccountCard(connection, person, bell, actions) { open = false }
 }
 
-private class Person(val name: String, val picture: ImageBitmap?)
+internal class AccountPerson(val name: String, val picture: ImageBitmap?)
 
-/** The account's name and picture: from this process, else from the copy on the phone, then once from the server. */
-private object PersonCache {
-    var key: String = ""
-    var person: Person? = null
-    var asked = false
+/**
+ * The account's name and picture: from this process, else from the copy on the phone, then once from the server.
+ * [warm] starts reading the phone's copy as the app opens, so the avatar and the Settings profile row show in their first frame.
+ */
+internal object PersonCache {
+    @Volatile var key: String = ""
+    @Volatile var person: AccountPerson? = null
+    @Volatile var asked = false
+    @Volatile private var warming = false
     fun file(context: Context) = File(context.filesDir, "curodav-avatar.png")
     fun prefs(context: Context) = context.getSharedPreferences("curodav_avatar", Context.MODE_PRIVATE)
+
+    fun known(key: String): AccountPerson? = if (this.key == key) person else null
+
+    /** The copy kept on the phone, read off the main thread. */
+    fun fromDisk(context: Context, key: String): AccountPerson? {
+        known(key)?.let { return it }
+        val prefs = prefs(context)
+        if (key.isEmpty() || prefs.getString("server", "") != key) return null
+        val picture = file(context).takeIf { it.exists() }?.readBytes()?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+        return AccountPerson(prefs.getString("name", "").orEmpty(), picture).also { if (this.key.isEmpty() || this.key == key) { this.key = key; person = it } }
+    }
+
+    fun warm(context: Context) {
+        if (warming || person != null) return
+        warming = true
+        val app = context.applicationContext
+        Thread {
+            runCatching { ConnectionStore(app).load()?.let { fromDisk(app, it.baseUrl) } }
+            warming = false
+        }.apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }.start()
+    }
 }
 
 @Composable
-private fun rememberPerson(context: Context, connection: Connection?): Person? {
+internal fun rememberPerson(context: Context, connection: Connection?): AccountPerson? {
     val key = connection?.baseUrl.orEmpty()
-    val known = if (PersonCache.key == key) PersonCache.person else null
-    val person by produceState(known, key) {
+    val person by produceState(PersonCache.known(key), key) {
         if (connection == null) return@produceState
-        if (value == null) withContext(Dispatchers.IO) {
-            val prefs = PersonCache.prefs(context)
-            if (prefs.getString("server", "") == key) {
-                val picture = PersonCache.file(context).takeIf { it.exists() }?.readBytes()?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-                Person(prefs.getString("name", "").orEmpty(), picture)
-            } else null
-        }?.let { value = it; PersonCache.key = key; PersonCache.person = it }
-        if (PersonCache.asked && PersonCache.key == key) return@produceState
+        if (value == null) withContext(Dispatchers.IO) { PersonCache.fromDisk(context, key) }?.let { value = it }
+        if (PersonCache.asked && PersonCache.key == key) { PersonCache.person?.let { value = it }; return@produceState }
         val (name, bytes) = connection.person() ?: return@produceState
         PersonCache.asked = true
         val fresh = withContext(Dispatchers.IO) {
             if (bytes != null) PersonCache.file(context).writeBytes(bytes) else PersonCache.file(context).delete()
             PersonCache.prefs(context).edit().putString("server", key).putString("name", name).apply()
-            Person(name, bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() })
+            AccountPerson(name, bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() })
         }
         PersonCache.key = key; PersonCache.person = fresh
         value = fresh
@@ -236,8 +254,9 @@ private fun rememberPerson(context: Context, connection: Connection?): Person? {
     return person
 }
 
+/** The account's picture in a circle, or the plain person icon until there is one. */
 @Composable
-private fun Avatar(person: Person?, size: Int) {
+private fun Avatar(person: AccountPerson?, size: Int) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
         val picture = person?.picture
         if (picture != null) Image(picture, "Your account", Modifier.size(size.dp), contentScale = ContentScale.Crop)
@@ -259,7 +278,7 @@ private fun iconOf(drawable: android.graphics.drawable.Drawable): ImageBitmap {
 private class Installed(val name: String, val icon: ImageBitmap, val mine: Boolean, val open: () -> Unit)
 
 @Composable
-private fun AccountCard(connection: Connection?, person: Person?, bell: CurodavBellState, actions: CurodavAvatarActions, dismiss: () -> Unit) {
+private fun AccountCard(connection: Connection?, person: AccountPerson?, bell: CurodavBellState, actions: CurodavAvatarActions, dismiss: () -> Unit) {
     val context = LocalContext.current
     var leaving by remember { mutableStateOf(false) }
     val signOut = remember { actions.signOut() }

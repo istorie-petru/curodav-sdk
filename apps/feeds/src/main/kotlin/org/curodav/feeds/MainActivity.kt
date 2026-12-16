@@ -77,6 +77,6 @@ fun feedsApp() = CurodavAppIdentity("Feeds", colorResource(R.color.ic_launcher_b
 @Composable
 private fun ConnectScreen(shell: Shell, model: FeedsViewModel) {
     val context = LocalContext.current
-    CurodavConnectScreen(feedsApp(), shell.connecting, shell.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+    CurodavConnectScreen(feedsApp(), shell.connecting, shell.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "",
         { text -> Pairing.read(context, text)?.also(model::connect) != null }, { url, token -> model.connect(Connection(url, token)) })
 }

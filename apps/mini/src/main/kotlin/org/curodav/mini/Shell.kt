@@ -73,7 +73,7 @@ fun miniApp() = CurodavAppIdentity("Mini", colorResource(R.color.ic_launcher_bac
 @Composable
 fun ConnectScreen(state: MiniState, connect: (Connection) -> Unit) {
     val context = LocalContext.current
-    CurodavConnectScreen(miniApp(), state.connecting, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+    CurodavConnectScreen(miniApp(), state.connecting, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "",
         { text -> Pairing.read(context, text)?.also(connect) != null }, { url, token -> connect(Connection(url, token)) })
 }
 

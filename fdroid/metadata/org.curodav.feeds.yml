@@ -1,0 +1,14 @@
+Categories:
+  - Internet
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curodav-site
+SourceCode: https://github.com/istorie-petru/curodav-sdk
+IssueTracker: https://github.com/istorie-petru/curodav-sdk/issues
+Changelog: https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md
+Name: Curodav Feeds
+Summary: "Read the articles and links from your Curodav feeds"
+Description: |
+  Reads the RSS sources and saved links of your Curodav: full articles, read and star marks, quiet daily digests, and pages shared from the browser saved as links.
+
+  Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.

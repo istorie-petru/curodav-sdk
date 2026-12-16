@@ -24,6 +24,6 @@ import org.curodav.sdk.pairingConnection
 @Composable
 fun ConnectScreen(state: MediaState, model: MediaViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    CurodavConnectScreen(plackApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "https://",
+    CurodavConnectScreen(plackApp(), state.loading, state.message, if (BuildConfig.DEBUG) "http://10.0.2.2:8464" else "",
         { text -> org.curodav.sdk.Pairing.read(context, text)?.also { model.connect(it) } != null }, { url, token -> model.connect(Connection(url, token)) })
 }

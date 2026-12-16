@@ -165,7 +165,7 @@ fun LibraryPage(state: MusicState, model: MusicViewModel, all: (String) -> Unit)
     val artists = remember(state.tracks) { state.tracks.map(Music::owner).distinct().size }
     val albums = remember(state.tracks) { Music.albums(state.tracks).size }
     val genres = remember(state.tracks) { state.tracks.map { it.genre.ifBlank { "No genre" } }.distinct().size }
-    val kept = remember(state.files, state.tracks) { state.tracks.count { model.store.file(it).exists() } }
+    val kept = remember(state.files, state.tracks) { state.tracks.count { model.store.kept(it) } }
     PullToRefreshBox(state.refreshing, model::refresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 16.dp, bottom = CurodavSpacing.Xl * 2)) {
             val rows: List<Pair<Triple<String, String, ImageVector>, String>> = listOf(
@@ -314,7 +314,7 @@ fun GroupPage(key: String, state: MusicState, model: MusicViewModel, current: St
 fun PlayBar(tracks: List<Track>, model: MusicViewModel, state: MusicState, actions: @Composable () -> Unit = {}) {
     val paths = tracks.map { it.path }
     Row(Modifier.fillMaxWidth().padding(horizontal = CurodavSpacing.Md, vertical = CurodavSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
-        val kept = remember(state.files, paths) { tracks.isNotEmpty() && tracks.all { model.store.file(it).exists() } }
+        val kept = remember(state.files, paths) { tracks.isNotEmpty() && tracks.all { model.store.kept(it) } }
         IconButton(onClick = { if (kept) model.removeDownloads(tracks) else model.download(tracks) }, enabled = tracks.isNotEmpty()) {
             Icon(if (kept) Icons.Filled.DownloadDone else Icons.Filled.Download, if (kept) "Remove from this device" else "Keep on this device")
         }
@@ -331,7 +331,7 @@ fun PlayBar(tracks: List<Track>, model: MusicViewModel, state: MusicState, actio
 @Composable
 fun SongsPage(kind: String, state: MusicState, model: MusicViewModel, current: String?, back: () -> Unit) {
     val songs = remember(state.tracks, kind, state.files) {
-        state.tracks.filter { when (kind) { "favourites" -> it.favourite; "kept" -> model.store.file(it).exists(); else -> true } }.sortedBy { it.title.lowercase() }
+        state.tracks.filter { when (kind) { "favourites" -> it.favourite; "kept" -> model.store.kept(it); else -> true } }.sortedBy { it.title.lowercase() }
     }
     Column(Modifier.fillMaxSize()) {
         PageTitle(when (kind) { "favourites" -> "Favourites"; "kept" -> "On this phone"; else -> "Songs" }, back)

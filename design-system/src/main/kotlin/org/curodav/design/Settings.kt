@@ -126,7 +126,7 @@ fun CurodavSettingsScreen(
     val prefs by CurodavSettingsStore.flow(context).collectAsState()
     var page by rememberSaveable { mutableStateOf(CurodavAvatar.takeStart() ?: HUB) }
     CurodavBackHandler(page != HUB) { page = HUB }
-    val serverVersion by produceState("", connection) { value = CurodavUpdates.serverVersion(connection?.baseUrl.orEmpty()) }
+    val serverVersion by produceState(CurodavUpdates.knownServerVersion(context, connection?.baseUrl.orEmpty()), connection) { value = CurodavUpdates.serverVersion(connection?.baseUrl.orEmpty(), context) }
     val update by produceState<CurodavUpdate?>(null) { value = CurodavUpdates.check(context, app.name.lowercase()) }
     val release = remember { CurodavRelease.of(context) }
     val insets = if (edgeToEdge) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets
@@ -335,7 +335,10 @@ private fun ColumnScope.DownloadsPage(app: CurodavAppIdentity, prefs: CurodavPre
     var asking by remember { mutableStateOf("") }
     var moving by remember { mutableStateOf<Float?>(null) }
     var problem by remember { mutableStateOf("") }
-    val places = remember(prefs.location, moving) { CurodavStorage.places(context) }
+    // Asking Android for its cards is slow: the page opens with the place in use and learns of a card off the main thread.
+    val places by produceState(listOf(remember(prefs.location) { CurodavStorage.place(context) }), prefs.location, moving) {
+        value = withContext(Dispatchers.IO) { CurodavStorage.places(context) }
+    }
     val place = places.firstOrNull { it.key == prefs.location } ?: places.first()
     val folders = downloads?.folders.orEmpty()
     val mine by produceState(0L, prefs.location, moving) { value = withContext(Dispatchers.IO) { CurodavStorage.appData(context, folders) } }
@@ -475,7 +478,7 @@ private fun AboutBody(app: CurodavAppIdentity, server: String, serverVersion: St
 fun CurodavAboutScreen(app: CurodavAppIdentity, server: String, back: () -> Unit, edgeToEdge: Boolean = true) {
     val context = LocalContext.current
     val release = remember { CurodavRelease.of(context) }
-    val serverVersion by produceState("", server) { value = CurodavUpdates.serverVersion(server) }
+    val serverVersion by produceState(CurodavUpdates.knownServerVersion(context, server), server) { value = CurodavUpdates.serverVersion(server, context) }
     val update by produceState<CurodavUpdate?>(null) { value = CurodavUpdates.check(context, app.name.lowercase()) }
     Scaffold(topBar = { CurodavTopBar("About", onBack = back) }, contentWindowInsets = if (edgeToEdge) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = CurodavSpacing.Xl)) {

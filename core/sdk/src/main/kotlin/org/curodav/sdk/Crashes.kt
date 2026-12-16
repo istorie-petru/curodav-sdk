@@ -86,7 +86,9 @@ class CrashCatcher : ContentProvider() {
         folder.mkdirs()
         for (exit in freezes) {
             val dump = runCatching { exit.traceInputStream?.bufferedReader()?.use { it.readText() } }.getOrNull() ?: exit.description.orEmpty()
-            val report = CrashReport(Crashes.appName(context.packageName), version(context), device(), Instant.ofEpochMilli(exit.timestamp).toString(), Crashes.frozen(dump))
+            // A freeze from before the last update happened in the version before: it is not named as this one.
+            val shown = if (exit.timestamp < installed(context)) "a version before ${version(context)}" else version(context)
+            val report = CrashReport(Crashes.appName(context.packageName), shown, device(), Instant.ofEpochMilli(exit.timestamp).toString(), Crashes.frozen(dump))
             File(folder, "${exit.timestamp}-anr.json").writeText(Crashes.write(report))
         }
         prefs.edit().putLong("freezesSeen", freezes.maxOf { it.timestamp }).apply()
@@ -110,6 +112,9 @@ class CrashCatcher : ContentProvider() {
         }
         files.forEach { it.delete() }
     }
+
+    private fun installed(context: Context): Long =
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }.getOrDefault(0L)
 
     private fun version(context: Context): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()

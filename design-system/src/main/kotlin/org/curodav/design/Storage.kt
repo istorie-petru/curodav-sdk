@@ -40,6 +40,8 @@ object CurodavStorage {
     fun place(context: Context): CurodavPlace {
         val wanted = CurodavSettingsStore.get(context).location
         known?.takeIf { it.first == wanted && it.second.root.isDirectory }?.let { return it.second }
+        // The phone needs no question about cards at all (the freeze dumps of 2026-12-16 stopped in exactly that question).
+        if (wanted == "phone") return CurodavPlace("phone", "Phone", context.filesDir).also { known = wanted to it }
         val all = places(context)
         return (all.firstOrNull { it.key == wanted } ?: all.first()).also { known = wanted to it }
     }

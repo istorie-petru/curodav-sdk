@@ -52,7 +52,10 @@ class CurodavClient(private val connection: Connection, engine: io.ktor.client.e
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     }
 
-    internal fun url(path: String) = connection.baseUrl.trimEnd('/') + "/api/v1/" + path.trimStart('/')
+    internal fun url(path: String): String {
+        addressProblem(connection.baseUrl)?.let { throw AddressRefused(it) }
+        return connection.baseUrl.trimEnd('/') + "/api/v1/" + path.trimStart('/')
+    }
 
     internal suspend fun check(response: HttpResponse): HttpResponse {
         if (!response.status.isSuccess()) throw ApiException(response.status.value, response.bodyAsText())

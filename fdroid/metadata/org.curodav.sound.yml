@@ -1,0 +1,14 @@
+Categories:
+  - Multimedia
+License: AGPL-3.0-only
+AuthorName: István
+WebSite: https://istorie-petru.github.io/curodav-site
+SourceCode: https://github.com/istorie-petru/curodav-sdk
+IssueTracker: https://github.com/istorie-petru/curodav-sdk/issues
+Changelog: https://github.com/istorie-petru/curodav-sdk/blob/main/CHANGELOG.md
+Name: Curodav Sound
+Summary: "Music player for the songs on your Curodav server"
+Description: |
+  Plays the music on your Curodav server: playlists, synced lyrics, daily mixes, artists' pictures, an equaliser, a sleep timer, downloads for offline listening and a widget.
+
+  Needs your own Curodav server (https://github.com/istorie-petru/curodav), reached over HTTPS. The phone keeps only a cache. Pair it in the web app under Settings > Connections > Connect all.

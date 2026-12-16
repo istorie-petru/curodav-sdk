@@ -231,7 +231,7 @@ internal fun FilesTab(state: FilesState, settings: AppSettings, model: FilesView
                         val picked = item.path in state.selected
                         Column(Modifier.combinedClickable(onClick = { if (selecting) model.toggleSelect(item.path) else openItem(model, item, note) }, onLongClick = { model.toggleSelect(item.path) })) {
                             Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                                val bmp by produceState<ImageBitmap?>(null, item.path) { value = model.thumbnail(item, 384) }
+                                val bmp by produceState(model.cachedThumbnail(item), item.path) { value = model.thumbnail(item, 384) ?: value }
                                 val b = bmp
                                 if (b != null) Image(b, item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 else { val (c, t) = kindColors(kindOf(item)); Box(Modifier.fillMaxSize().background(c), contentAlignment = Alignment.Center) { Icon(iconFor(item), null, Modifier.size(40.dp), tint = t) } }
